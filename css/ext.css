@@ -386,3 +386,12 @@ body.perm-no-costs [data-k="cost_price"],body.perm-no-costs [data-k="average_cos
 .pp-ok td{color:#7b887f}
 @media (max-width:980px){.pos{grid-template-columns:1fr}.pos-right{position:static}.pos-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.pos-p{min-height:128px}.pos-p img,.pos-ini{width:52px;height:52px}}
 .theme-dark .pos-p,.theme-dark .pos-pay button,.theme-dark .pos-step button{background:#18211b;color:inherit;border-color:#2c3a30}
+/* V42 — Zones de livraison A / B / C */
+.dz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:16px}
+.dz-card{border-left:5px solid #348907;margin:0}.dz-orange{border-left-color:#DB820A}.dz-red{border-left-color:#D11A05}.dz-off{opacity:.6}
+.dz-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.dz-head h3{margin:0;font-size:17px}.dz-fee{font-size:20px;color:#033B02;white-space:nowrap}
+.dz-areas{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.dz-areas span{padding:4px 10px;border-radius:999px;background:#f4f0e3;font-size:12.5px}
+.dz-act{display:flex;gap:8px;align-items:center;justify-content:flex-end}.dz-on{margin-right:auto;display:flex;gap:6px;align-items:center;font-size:13px}
+.of-fee{grid-column:1/-1;margin:-4px 0 0;padding:8px 12px;border-radius:12px;background:#f3f9ea;font-size:13px;color:#22401f}
+.web-badge.pickup{background:#f4f0e3;color:#033B02}
+#orderForm [hidden],.dz-grid [hidden]{display:none!important}

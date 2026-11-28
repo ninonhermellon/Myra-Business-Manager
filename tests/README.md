@@ -22,6 +22,7 @@ node tests/e2e/v37.test.js        # 15 parcours : avis détaillés (boutique, av
 node tests/e2e/v38.test.js        # 14 parcours : équipe et accès (activer, rôle, créer un compte, mot de passe)
 node tests/e2e/v39.test.js        # 52 parcours : utilisateurs, droits, journal, caisse, résumé, livraisons, zones, coffrets, paniers, rentabilité, 2FA, boutique MoMo
 node tests/e2e/v41.test.js        # 41 parcours : trésorerie, bénéfice réel, sauvegardes, caisse rapide, partage WhatsApp/SMS/e-mail, reçu en ligne, retours, planning, sons, MoMo automatique
+node tests/e2e/v42.test.js        # 36 parcours : frais de livraison automatiques (zones A/B/C), retrait sur place, boutique, nouvelle commande, zones, suivi
 node tests/e2e/v36.test.js        # 26 parcours : centre de notifications, menu avatar, profil, paramètres, suivi de commande, pages publiques
 node tests/e2e/documents.test.js     # 28 vérifications : tous les documents imprimables au gabarit unique
 node tests/e2e/audit.test.js         # 55 vérifications : en-têtes de sécurité, Open Graph / SEO, responsive 320 → 1440 px

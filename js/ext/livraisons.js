@@ -1,4 +1,4 @@
-/* LSM Business Manager V39 — Suivi des livraisons (écran livreur), zones et frais de livraison par quartier,
+/* LSM Business Manager V39/V42 — Suivi des livraisons (écran livreur), zones A/B/C et frais de livraison automatiques,
    vérification des paiements Mobile Money et choix du livreur depuis la fiche commande. */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money } = X;
@@ -89,30 +89,85 @@
   };
 
   /* ---------- Zones de livraison ---------- */
+  /* ---------- V42 : calcul automatique des frais de livraison (zones A / B / C) ---------- */
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’\-_.]/g, ' ').replace(/\s+/g, ' ').trim();
+  const DOT = { green: '🟢', orange: '🟠', red: '🔴' };
+  let DZ = null; try { DZ = JSON.parse(localStorage.getItem('myra_delivery_zones') || 'null'); } catch (_) {}
+  window.MyraDelivery = {
+    norm, dot: c => DOT[c] || '📍',
+    /* Zones actives + réglages (livraison offerte, retrait) ; gardés sur l'appareil pour le mode hors connexion */
+    async load(sb) {
+      if (navigator.onLine && sb) {
+        const [{ data: z, error }, { data: sh }] = await Promise.all([sb.from('delivery_zones').select('id,name,fee,delay,color,neighborhoods,is_active,sort_order').eq('is_active', true).order('sort_order').order('name'),
+          sb.from('shop_settings').select('free_delivery_from,pickup_enabled,pickup_address').limit(1).maybeSingle()]);
+        if (!error && z) { DZ = { zones: z, shop: sh || {} }; try { localStorage.setItem('myra_delivery_zones', JSON.stringify(DZ)); } catch (_) {} }
+      }
+      return DZ || { zones: [], shop: {} };
+    },
+    get: () => DZ || { zones: [], shop: {} },
+    /* Quartier (ou nom de zone) → { zone, area, fee } */
+    quote(area) {
+      const n = norm(area); if (!n) return null;
+      for (const z of this.get().zones) {
+        const a = (z.neighborhoods || []).find(x => norm(x) === n);
+        if (a || norm(z.name) === n) return { zone: z, area: a || z.name, fee: Number(z.fee || 0), label: (a ? a + ' · ' : '') + z.name };
+      }
+      return null;
+    },
+    /* Trouve le quartier écrit dans une adresse (« Rue 12, près du marché Total ») */
+    detect(text) {
+      const t = ' ' + norm(text).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' '; let best = null;
+      for (const z of this.get().zones) for (const a of z.neighborhoods || []) { const n = norm(a); if (n && t.includes(' ' + n + ' ') && (!best || n.length > norm(best).length)) best = a; }
+      return best;
+    },
+    options(selected) {
+      const sel = norm(String(selected || '').split(' · ')[0]);
+      return this.get().zones.map(z => `<optgroup label="${esc(this.dot(z.color) + ' ' + z.name + ' · ' + money(z.fee))}">${(z.neighborhoods || []).map(a => `<option value="${esc(a)}" ${norm(a) === sel ? 'selected' : ''}>${esc(a)}</option>`).join('')}</optgroup>`).join('');
+    }
+  };
+
   EXT.pages.delivery_zones = {
     title: 'Zones de livraison',
     async render(host, app) {
       const edit = ['owner', 'admin', 'manager'].includes(app.state.profile?.role);
-      host.innerHTML = X.head('Zones de livraison', 'Frais et délais par quartier de Brazzaville. Le client choisit son quartier dans la boutique : les frais s’ajoutent automatiquement.', edit ? '<button type="button" class="btn primary" id="dzAdd"><i class="fa-solid fa-plus"></i> Ajouter un quartier</button>' : '')
-        + '<section class="card"><div id="dzList"></div></section><section class="card" id="dzFree"></section>';
+      host.innerHTML = X.head('Zones de livraison', 'Tarifs de livraison à Brazzaville par zone. Le quartier du client donne la zone : les frais s’ajoutent automatiquement à la commande (boutique en ligne et application).', edit ? '<button type="button" class="btn primary" id="dzAdd"><i class="fa-solid fa-plus"></i> Ajouter une zone</button>' : '')
+        + '<div id="dzList" class="dz-grid"></div><section class="card" id="dzTest"></section><section class="card" id="dzFree"></section>';
       const box = host.querySelector('#dzList');
       async function load() {
         X.loading(box);
-        const [{ data, error }, { data: shop }] = await Promise.all([app.sb.from('delivery_zones').select('*').order('sort_order').order('name'), app.sb.from('shop_settings').select('free_delivery_from').limit(1).maybeSingle()]);
+        const [{ data, error }, { data: shop }] = await Promise.all([app.sb.from('delivery_zones').select('*').order('sort_order').order('name'), app.sb.from('shop_settings').select('free_delivery_from,pickup_enabled,pickup_address').limit(1).maybeSingle()]);
         if (error) return X.errorPanel(box, error);
-        box.innerHTML = `<div class="table-wrap"><table class="cards-m"><thead><tr><th>Quartier</th><th>Frais</th><th>Délai</th><th>Actif</th>${edit ? '<th></th>' : ''}</tr></thead><tbody>${(data || []).map(z => `<tr data-id="${z.id}"><td data-label="Quartier"><b>${esc(z.name)}</b></td><td data-label="Frais">${Number(z.fee) ? money(z.fee) : 'Offerte'}</td><td data-label="Délai">${esc(z.delay || '—')}</td><td data-label="Actif">${edit ? `<input type="checkbox" class="switch" data-on ${z.is_active ? 'checked' : ''} aria-label="Zone active">` : (z.is_active ? 'Oui' : 'Non')}</td>${edit ? '<td><button type="button" class="btn light sm" data-ed aria-label="Modifier"><i class="fa-solid fa-pen"></i></button> <button type="button" class="btn light sm" data-del aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button></td>' : ''}</tr>`).join('')}</tbody></table></div>`;
-        host.querySelector('#dzFree').innerHTML = `<div class="card-head"><h3><i class="fa-solid fa-gift"></i> Livraison offerte</h3></div><form id="dzFreeForm" class="ext-inline"><label class="field">Offerte dès (FCFA d’achats, vide = jamais)<input name="free" type="number" min="0" step="500" value="${shop?.free_delivery_from ?? ''}" ${edit ? '' : 'disabled'}></label>${edit ? '<button class="btn light" type="submit">Enregistrer</button>' : ''}</form>`;
-        host.querySelector('#dzFreeForm').onsubmit = async e => { e.preventDefault(); const v = e.target.elements.free.value; const { error: er } = await app.sb.from('shop_settings').update({ free_delivery_from: v === '' ? null : Number(v), updated_at: new Date().toISOString() }).eq('id', true); if (er) return app.toast(X.explain(er), true); app.toast('Livraison offerte enregistrée.'); };
-        box.querySelectorAll('tr[data-id]').forEach(tr => {
-          const z = data.find(x => x.id === tr.dataset.id);
-          tr.querySelector('[data-on]')?.addEventListener('change', async e => { const { error: er } = await app.sb.from('delivery_zones').update({ is_active: e.target.checked }).eq('id', z.id); if (er) app.toast(X.explain(er), true); });
-          tr.querySelector('[data-ed]')?.addEventListener('click', () => form(z));
-          tr.querySelector('[data-del]')?.addEventListener('click', async () => { if (!confirm(`Supprimer la zone « ${z.name} » ?`)) return; const { error: er } = await app.sb.from('delivery_zones').delete().eq('id', z.id); if (er) return app.toast(X.explain(er), true); load(); });
+        await window.MyraDelivery.load(app.sb);
+        box.innerHTML = (data || []).map(z => `<section class="card dz-card dz-${esc(z.color || 'green')} ${z.is_active ? '' : 'dz-off'}" data-id="${z.id}">
+            <div class="dz-head"><div><h3>${DOT[z.color] || '📍'} ${esc(z.name)}</h3><small class="muted">${esc(z.delay || '')}${z.is_active ? '' : ' · désactivée'}</small></div><b class="dz-fee">${Number(z.fee) ? money(z.fee) : 'Offerte'}</b></div>
+            <p class="dz-areas">${(z.neighborhoods || []).length ? z.neighborhoods.map(a => `<span>${esc(a)}</span>`).join('') : '<em class="muted">Aucun quartier : ajoutez-en pour que la zone soit proposée.</em>'}</p>
+            ${edit ? `<div class="dz-act"><label class="dz-on"><input type="checkbox" class="switch" data-on ${z.is_active ? 'checked' : ''}> Active</label><button type="button" class="btn light sm" data-ed><i class="fa-solid fa-pen"></i> Modifier</button><button type="button" class="icon-action" data-del title="Supprimer" aria-label="Supprimer ${esc(z.name)}"><i class="fa-solid fa-trash"></i></button></div>` : ''}</section>`).join('') || '<section class="card"><p class="muted">Aucune zone.</p></section>';
+        host.querySelector('#dzTest').innerHTML = `<div class="card-head"><h3><i class="fa-solid fa-calculator"></i> Tester un quartier</h3></div><div class="ext-inline"><label class="field">Quartier ou adresse<input id="dzQ" placeholder="Ex. : Talangaï, ou « Rue 5, Château d’eau Sud »"></label></div><p id="dzR" class="muted" aria-live="polite">Le tarif s’affiche ici.</p>`;
+        host.querySelector('#dzQ').oninput = e => { const D = window.MyraDelivery; const q = D.quote(e.target.value) || D.quote(D.detect(e.target.value)); host.querySelector('#dzR').innerHTML = !e.target.value.trim() ? 'Le tarif s’affiche ici.' : q ? `<b>${esc(q.area)}</b> → ${esc(q.zone.name)} : <b>${money(q.fee)}</b>` : 'Quartier hors zones : les frais seront à confirmer avec le client.'; };
+        host.querySelector('#dzFree').innerHTML = `<div class="card-head"><h3><i class="fa-solid fa-store"></i> Retrait sur place et livraison offerte</h3></div>
+          <form id="dzFreeForm" class="form-grid">
+            <label class="field"><span><input type="checkbox" name="pickup" ${shop?.pickup_enabled !== false ? 'checked' : ''} ${edit ? '' : 'disabled'}> Le client peut venir récupérer sa commande (gratuit)</span></label>
+            <label class="field">Adresse de retrait (vide = adresse de l’entreprise)<input name="addr" maxlength="200" value="${esc(shop?.pickup_address || '')}" ${edit ? '' : 'disabled'} placeholder="Ex. : Moungali, rue …, près de …"></label>
+            <label class="field">Livraison offerte dès (FCFA d’achats, vide = jamais)<input name="free" type="number" min="0" step="500" value="${shop?.free_delivery_from ?? ''}" ${edit ? '' : 'disabled'}></label>
+            ${edit ? '<div class="field"><button class="btn primary" type="submit">Enregistrer</button></div>' : ''}</form>`;
+        host.querySelector('#dzFreeForm').onsubmit = async e => { e.preventDefault(); const f = e.target.elements; const v = f.free.value;
+          const { error: er } = await app.sb.from('shop_settings').update({ free_delivery_from: v === '' ? null : Number(v), pickup_enabled: f.pickup.checked, pickup_address: f.addr.value.trim() || null, updated_at: new Date().toISOString() }).eq('id', true);
+          if (er) return app.toast(X.explain(er), true); app.toast('Réglages de livraison enregistrés.'); window.MyraDelivery.load(app.sb); };
+        box.querySelectorAll('[data-id]').forEach(card => {
+          const z = data.find(x => x.id === card.dataset.id);
+          card.querySelector('[data-on]')?.addEventListener('change', async e => { const { error: er } = await app.sb.from('delivery_zones').update({ is_active: e.target.checked }).eq('id', z.id); if (er) { app.toast(X.explain(er), true); e.target.checked = !e.target.checked; } else load(); });
+          card.querySelector('[data-ed]')?.addEventListener('click', () => form(z));
+          card.querySelector('[data-del]')?.addEventListener('click', async () => { if (!confirm(`Supprimer la « ${z.name} » ?`)) return; const { error: er } = await app.sb.from('delivery_zones').delete().eq('id', z.id); if (er) return app.toast(X.explain(er), true); load(); });
         });
       }
       function form(z = {}) {
-        const m = X.modal(z.id ? 'Modifier ' + z.name : 'Nouveau quartier', `<div class="form-grid"><label class="field full-span">Quartier<input name="name" required maxlength="80" value="${esc(z.name || '')}"></label><label class="field">Frais (FCFA)<input name="fee" type="number" min="0" step="100" required value="${z.fee ?? 1000}"></label><label class="field">Délai<input name="delay" maxlength="40" value="${esc(z.delay || 'Le jour même')}"></label><label class="field">Ordre d’affichage<input name="sort_order" type="number" value="${z.sort_order ?? 50}"></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true });
-        m.el.onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(m.el)); const row = { name: f.name.trim(), fee: Number(f.fee), delay: f.delay.trim() || null, sort_order: Number(f.sort_order || 0) };
+        const m = X.modal(z.id ? 'Modifier ' + z.name : 'Nouvelle zone', `<div class="form-grid"><label class="field">Nom<input name="name" required maxlength="80" value="${esc(z.name || '')}" placeholder="Ex. : Zone D"></label><label class="field">Frais (FCFA)<input name="fee" type="number" min="0" step="100" required value="${z.fee ?? 2500}"></label>
+          <label class="field">Couleur<select name="color">${[['green', '🟢 Vert'], ['orange', '🟠 Orange'], ['red', '🔴 Rouge']].map(([k, l]) => `<option value="${k}" ${(z.color || 'green') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Délai<input name="delay" maxlength="40" value="${esc(z.delay || 'Le jour même')}"></label>
+          <label class="field full-span">Quartiers (séparés par des virgules ou un par ligne)<textarea name="areas" rows="5" required placeholder="Makélékélé, Bacongo, Moungali…">${esc((z.neighborhoods || []).join(', '))}</textarea></label>
+          <label class="field">Ordre d’affichage<input name="sort_order" type="number" value="${z.sort_order ?? 10}"></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true });
+        m.el.onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(m.el));
+          const areas = f.areas.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); if (!areas.length) return app.toast('Ajoutez au moins un quartier.', true);
+          const row = { name: f.name.trim(), fee: Number(f.fee), color: f.color, delay: f.delay.trim() || null, sort_order: Number(f.sort_order || 0), neighborhoods: areas };
           const { error } = z.id ? await app.sb.from('delivery_zones').update(row).eq('id', z.id) : await app.sb.from('delivery_zones').insert(row); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Zone enregistrée.'); load(); };
       }
       host.querySelector('#dzAdd')?.addEventListener('click', () => form());

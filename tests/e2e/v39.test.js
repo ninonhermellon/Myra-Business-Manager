@@ -100,9 +100,9 @@ srv.listen(0, async () => {
 
   // ---------- Zones de livraison
   await go('delivery_zones');
-  await p.click('#dzAdd'); await p.fill('.modal [name=name]', 'Poto-Poto'); await p.fill('.modal [name=fee]', '1000'); await p.click('.modal [type=submit]'); await p.waitForTimeout(700);
-  check('Zones : quartier ajouté', DB.delivery_zones.some(z => z.name === 'Poto-Poto' && Number(z.fee) === 1000));
-  DB.delivery_zones.push({ id: 'z2', name: 'Bacongo', fee: 1500, delay: 'Le jour même', is_active: true, sort_order: 2 });
+  await p.click('#dzAdd'); await p.fill('.modal [name=name]', 'Zone A'); await p.fill('.modal [name=fee]', '1000'); await p.fill('.modal [name=areas]', 'Poto-Poto, Moungali'); await p.click('.modal [type=submit]'); await p.waitForTimeout(700);
+  check('Zones : zone et quartiers ajoutés', DB.delivery_zones.some(z => z.name === 'Zone A' && Number(z.fee) === 1000 && (z.neighborhoods || []).includes('Moungali')));
+  DB.delivery_zones.push({ id: 'z2', name: 'Zone B', fee: 1500, delay: 'Le jour même', is_active: true, sort_order: 2, color: 'orange', neighborhoods: ['Bacongo'] });
 
   // ---------- Coffrets
   await go('bundles');
@@ -162,7 +162,7 @@ srv.listen(0, async () => {
   check('Boutique : composition du coffret et économie', /Dans ce coffret/.test(await w.textContent('.pd-bundle')));
   await w.click('#pdAdd'); await w.waitForTimeout(300);
   await w.click('#cartBar'); await w.waitForTimeout(300);
-  check('Panier : frais selon le quartier annoncés', /selon votre quartier/.test(await w.textContent('.hint')));
+  check('Panier : frais selon le quartier annoncés', /Zone B/.test(await w.textContent('.hint')));
   await w.click('#toCheckout'); await w.waitForTimeout(400);
   await w.fill('[name=name]', 'Grâce Mabiala'); await w.fill('[name=phone]', '06 77 88 99 00'); await w.fill('[name=address]', 'Rue Mbochi n°12'); await w.waitForTimeout(1500);
   check('Panier enregistré dès la saisie du téléphone', DB.shop_carts.some(c => c.phone === '0677889900' && c.status === 'open'));

@@ -23,16 +23,19 @@
     CUR = o.company?.currency || 'FCFA';
     const alias = { pending: 'draft', preparing: 'processing', in_delivery: 'out_for_delivery' };
     const st = o.status === 'converted' ? (o.sale_status === 'paid' ? 'delivered' : 'confirmed') : (alias[o.status] || o.status);
-    const [h, sub, ico] = HEAD[st] || HEAD.draft; const idx = STEPS.findIndex(s => s[0] === st); const cancelled = st === 'cancelled';
+    const pick = o.fulfillment === 'pickup';
+    const steps = pick ? STEPS.filter(s => s[0] !== 'out_for_delivery').map(s => s[0] === 'delivered' ? ['delivered', 'Récupérée', 'fa-store'] : s) : STEPS;
+    const heads = pick ? { ...HEAD, ready: ['Votre commande vous attend', 'Elle est prête : vous pouvez venir la récupérer.', 'fa-store'], delivered: ['Commande récupérée', 'Merci et bonne dégustation !', 'fa-store'] } : HEAD;
+    const [h, sub, ico] = heads[st] || heads.draft; const idx = steps.findIndex(s => s[0] === st); const cancelled = st === 'cancelled';
     const wa = window.MyraSite?.wa; const help = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour, je souhaite des nouvelles de ma commande ${o.number}.`)}` : '';
     out.innerHTML = `<div class="tr-hero ${cancelled ? 'bad' : ''}"><span class="ill"><i class="fa-solid ${ico}" aria-hidden="true"></i></span><h2>${esc(h)}</h2><p>${o.customer ? esc(o.customer) + ', ' : ''}${esc(sub)}</p></div>
-      ${cancelled ? '' : `<ol class="tl" aria-label="Avancement">${STEPS.map(([k, l, i], n) => `<li class="${n < idx ? 'done' : n === idx ? 'cur' : ''}"><span><i class="fa-solid ${n < idx ? 'fa-check' : i}" aria-hidden="true"></i></span><b>${esc(l)}</b></li>`).join('')}</ol>`}
+      ${cancelled ? '' : `<ol class="tl" aria-label="Avancement">${steps.map(([k, l, i], n) => `<li class="${n < idx ? 'done' : n === idx ? 'cur' : ''}"><span><i class="fa-solid ${n < idx ? 'fa-check' : i}" aria-hidden="true"></i></span><b>${esc(l)}</b></li>`).join('')}</ol>`}
       <section class="box"><div class="box-h">Articles <span class="muted">${o.items.length}</span></div>${o.items.map(i => `<div class="tr-item"><span class="th">${i.image ? `<img src="${esc(i.image)}" alt="">` : esc((i.name || '?').slice(0, 2).toUpperCase())}</span><span class="tx">${i.unit ? `<small>${esc(i.unit)}</small>` : ''}<b>${esc(i.name)}</b><em>${Number(i.quantity)} × ${money(i.price)}</em></span><b class="am">${money(i.total)}</b></div>`).join('')}</section>
       <section class="box soft"><div class="box-h">Récapitulatif</div>
         <div class="kv"><span>N° de commande</span><b>${esc(o.number)}</b></div>
         <div class="kv"><span>Passée le</span><b>${esc(fdt(o.created_at || o.order_date))}</b></div>
         ${o.requested_delivery_at ? `<div class="kv"><span>Livraison souhaitée</span><b>${esc(fdate(o.requested_delivery_at))}</b></div>` : ''}
-        <div class="kv"><span>Adresse de livraison</span><b>${esc([o.delivery_address, o.delivery_zone].filter(Boolean).join(' · ') || '—')}</b></div>
+        ${o.fulfillment === 'pickup' ? `<div class="kv"><span>Retrait sur place</span><b>${esc(o.pickup_address || 'Adresse communiquée par téléphone')}</b></div>` : `<div class="kv"><span>Adresse de livraison</span><b>${esc([o.delivery_address, o.delivery_zone].filter(Boolean).join(' · ') || '—')}</b></div>`}
         <div class="kv"><span>Dernière mise à jour</span><b>${esc(fdt(o.updated_at))}</b></div></section>
       <section class="box"><div class="box-h">Montants</div>
         <div class="kv"><span>Produits</span><b>${money(o.subtotal)}</b></div>
