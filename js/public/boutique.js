@@ -79,11 +79,31 @@
     });
   }
 
+  /* Galerie : jusqu'à 5 photos, glisser au doigt, miniatures et flèches */
+  function gallery(p) {
+    const imgs = (Array.isArray(p.images) && p.images.length ? p.images : p.image ? [p.image] : []).slice(0, 5);
+    if (imgs.length < 2) return `<div class="pd-media">${thumb(p, 'pd-img')}</div>`;
+    return `<div class="pd-gal-wrap"><div class="pd-media pd-gal"><div class="gal-track" id="galTrack" tabindex="0" aria-label="Photos de ${esc(p.name)}">${imgs.map((u, i) => `<div class="gal-slide"><img class="pd-img" src="${esc(u)}" alt="${esc(p.name)} — photo ${i + 1} sur ${imgs.length}" ${i ? 'loading="lazy"' : ''}></div>`).join('')}</div>
+      <button type="button" class="gal-nav prev" data-go="-1" aria-label="Photo précédente"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><button type="button" class="gal-nav next" data-go="1" aria-label="Photo suivante"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+      <span class="gal-count" id="galCount">1 / ${imgs.length}</span></div>
+      <div class="gal-thumbs" role="tablist" aria-label="Choisir une photo">${imgs.map((u, i) => `<button type="button" class="${i ? '' : 'on'}" data-i="${i}" role="tab" aria-label="Photo ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></div>`;
+  }
+  function bindGallery(el) {
+    const tr = el.querySelector('#galTrack'); if (!tr) return; const n = tr.children.length;
+    const cur = () => Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
+    const go = i => tr.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * tr.clientWidth, behavior: 'smooth' });
+    const sync = () => { const i = cur(); el.querySelector('#galCount').textContent = `${i + 1} / ${n}`; el.querySelectorAll('.gal-thumbs [data-i]').forEach(b => b.classList.toggle('on', Number(b.dataset.i) === i)); };
+    tr.addEventListener('scroll', () => { clearTimeout(tr._t); tr._t = setTimeout(sync, 60); });
+    el.querySelectorAll('.gal-nav').forEach(b => b.onclick = () => go(cur() + Number(b.dataset.go)));
+    el.querySelectorAll('.gal-thumbs [data-i]').forEach(b => b.onclick = () => go(Number(b.dataset.i)));
+    tr.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur() + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur() - 1); } });
+  }
+
   function openProduct(id) {
     const p = byId(id); if (!p) return;
     const open = S.shop.open !== false; let qty = 1;
     const el = sheet(`${closeBtn}
-      <div class="pd-media">${thumb(p, 'pd-img')}</div>
+      ${gallery(p)}
       <div class="pd-body">
         ${p.category ? `<small class="pd-cat">${esc(p.category)}</small>` : ''}
         <h2>${esc(p.name)}</h2>
@@ -99,6 +119,7 @@
         </div>` : `<a class="btn btn-green full" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a>`}
         <section class="pd-rev" id="pdReviews" aria-label="Avis clients"><div class="rv-head"><h3>Avis clients</h3><button type="button" class="btn btn-ghost btn-sm" id="pdRate"><i class="fa-regular fa-star" aria-hidden="true"></i> Donner mon avis</button></div><div id="rvBody"><p class="muted">Chargement des avis…</p></div></section>
       </div>`, 'pd');
+    bindGallery(el);
     loadReviews(p, el);
     if (!open) return;
     bindStepper(el, v => { qty = v; el.querySelector('#pdTotal').textContent = money(p.price * v); });
