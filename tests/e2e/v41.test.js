@@ -65,12 +65,6 @@ srv.listen(0, async () => {
   await p.click('#posGo'); await p.waitForTimeout(1200);
   const sale = sales[0];
   check('Caisse rapide : vente confirmée, encaissée, stock déduit', POS_LOG.length === 1 && prod.stock_quantity === st0 - 2 && sale.status === 'paid' && /Monnaie à rendre/.test(await p.textContent('.modal')));
-  // Reçu WhatsApp / autres applications
-  await p.click('#pdWa'); await p.waitForTimeout(400);
-  const wa = await p.getAttribute('#mdSharePanel a[href*="wa.me"]', 'href');
-  check('Reçu : partage WhatsApp avec lien du reçu en ligne', decodeURIComponent(wa).includes('recu.html?t=' + sale.receipt_token));
-  check('Reçu : SMS, e-mail, Telegram, Facebook, copier le lien', await p.isVisible('#mdSharePanel a[href^="sms:"]') && await p.isVisible('#mdSharePanel a[href^="mailto:"]') && await p.isVisible('#mdSharePanel a[href*="t.me"]') && await p.isVisible('#mdSharePanel [data-copy]'));
-  await p.click('#mdSharePanel [data-close]');
   // Ticket PDF puis « Partager » le document
   await p.click('#pdPdf'); await p.waitForTimeout(1200);
   const fr = p.frames().find(f => f !== p.mainFrame() && f.url() === 'about:blank');
@@ -81,7 +75,16 @@ srv.listen(0, async () => {
   const waDoc = await fr.getAttribute('#mdSharePanel a[href*="wa.me"]', 'href');
   check('Document : lien sécurisé envoyé par WhatsApp', decodeURIComponent(waDoc).includes('document.html?t=' + doc.token));
   await p.screenshot({ path: OUT + '/partage.png' });
-  await fr.click('#mdSharePanel [data-close]'); await fr.click('#mdClose'); await p.waitForTimeout(300); await p.click('.modal [data-close]').catch(() => {});
+  await fr.click('#mdSharePanel [data-close]'); await fr.click('#mdClose'); await p.waitForTimeout(300);
+
+  // Reçu WhatsApp / autres applications
+  await p.click('#pdWa'); await p.waitForTimeout(2500);
+  check('Reçu : image JPEG du reçu proposée', /^VTE\d{6}-\d{3}\.jpeg$/.test((await p.evaluate(() => window.__myraLastReceipt))?.file || '') && await p.isVisible('.ri-img'));
+  await p.click('#riLink'); await p.waitForTimeout(400);
+  const wa = await p.getAttribute('#mdSharePanel a[href*="wa.me"]', 'href');
+  check('Reçu : partage WhatsApp avec lien du reçu en ligne', decodeURIComponent(wa).includes('recu.html?t=' + sale.receipt_token));
+  check('Reçu : SMS, e-mail, Telegram, Facebook, copier le lien', await p.isVisible('#mdSharePanel a[href^="sms:"]') && await p.isVisible('#mdSharePanel a[href^="mailto:"]') && await p.isVisible('#mdSharePanel a[href*="t.me"]') && await p.isVisible('#mdSharePanel [data-copy]'));
+  await p.click('#mdSharePanel [data-close]'); await p.evaluate(() => { document.getElementById('modalRoot').innerHTML = ''; });
 
   // ---------- 6. Retours
   await go('returns');
@@ -112,7 +115,9 @@ srv.listen(0, async () => {
   // ---------- Fiche vente : reçu et retour
   await p.evaluate(id => window.MyraApp.openSaleDetail(id), sale.id); await p.waitForTimeout(1200);
   check('Fiche vente : boutons « Reçu / Partager » et « Retour »', await p.isVisible('#sdShare') && await p.isVisible('#sdReturn'));
-  await p.click('#sdShare'); await p.waitForTimeout(400);
+  await p.click('#sdShare'); await p.waitForTimeout(2500);
+  check('Fiche vente : reçu en image JPEG', await p.isVisible('.ri-img'));
+  await p.click('#riLink'); await p.waitForTimeout(400);
   check('Fiche vente : reçu partagé par lien', decodeURIComponent(await p.getAttribute('#mdSharePanel a[href*="wa.me"]', 'href')).includes('recu.html?t='));
   await p.click('#mdSharePanel [data-close]'); await p.evaluate(() => { document.getElementById('modalRoot').innerHTML = ''; });
 

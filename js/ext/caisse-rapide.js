@@ -131,7 +131,7 @@
         m.el.querySelector('#pdPdf').onclick = () => X.printDoc({ title: 'Ticket ' + r.sale_number, kicker: 'Ticket de caisse', subtitle: new Date().toLocaleString('fr-FR'), sharePhone: cust?.phone || null,
           sections: [{ table: { head: ['Produit', 'Qté', 'Prix', 'Total'], align: ['', 'r', 'r', 'r'], rows: lines.map(l => [l.name, num(l.qty), money(l.price), money(l.price * l.qty)]) } }],
           totals: [...(Number(r.discount) ? [['Remise', '− ' + money(r.discount)]] : []), ['Total', money(r.total)], ['Payé', money(r.paid)], ...(Number(r.remaining) ? [['Reste à payer', money(r.remaining)]] : [])], pill: Number(r.remaining) ? 'Reste ' + money(r.remaining) : 'Payé' });
-        m.el.querySelector('#pdWa').onclick = () => window.MyraShare?.link({ title: 'Reçu ' + r.sale_number, url: receiptUrl, phone: cust?.phone || '', text: `Merci pour votre achat${cust ? ' ' + cust.full_name.split(' ')[0] : ''} ! Total ${money(r.total)}.` });
+        m.el.querySelector('#pdWa').onclick = () => window.MyraReceipt ? window.MyraReceipt.open(r.id) : window.MyraShare?.link({ title: 'Reçu ' + r.sale_number, url: receiptUrl, phone: cust?.phone || '', text: `Merci pour votre achat${cust ? ' ' + cust.full_name.split(' ')[0] : ''} ! Total ${money(r.total)}.` });
       }
       grid(); draw(); host.querySelector('#posQ').focus();
     }
