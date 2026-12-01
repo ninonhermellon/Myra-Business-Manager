@@ -12,7 +12,7 @@ srv.listen(0, async () => {
   const base = `http://localhost:${srv.address().port}/`;
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
-  await setup(ctx, true);
+  await setup(ctx, true); await ctx.addInitScript(() => { try { localStorage.setItem('myra_sale_mode', 'onsite'); } catch (_) {} }); // ventes au comptoir
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
   page.on('dialog', d => d.accept());
   const posts = []; page.on('request', r => { if (['POST', 'PATCH'].includes(r.method()) && /supabase/.test(r.url())) posts.push({ url: r.url(), body: r.postData() }); });

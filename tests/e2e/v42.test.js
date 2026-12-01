@@ -139,6 +139,28 @@ srv.listen(0, async () => {
   await p.selectOption('#orderForm [name=delivery_zone]', '__other'); await p.waitForTimeout(150);
   check('Quartier hors zones : nom à saisir, frais libres', await p.isVisible('#orderForm [name=other_zone]') && /hors zones/.test(await p.textContent('#ofFee')));
   await p.evaluate(() => { document.getElementById('modalRoot').innerHTML = ''; });
+  // ---------- Nouvelle vente : frais de livraison ajoutés
+  await go('sales'); await p.click('#addBtn'); await p.waitForTimeout(1200);
+  check('Nouvelle vente : bloc Livraison (livraison par défaut)', await p.inputValue('#saleWorkflowForm [name=fulfillment]') === 'delivery' && await p.isVisible('#saleWorkflowForm [name=delivery_zone]'));
+  await p.selectOption('#saleWorkflowForm [name=customer_id]', cust.id); await p.waitForTimeout(300);
+  await p.selectOption('#saleItemRows .item-product', prod.id); await p.waitForTimeout(200);
+  check('Vente : quartier du client reconnu, frais ajoutés au total', await p.inputValue('#saleWorkflowForm [name=delivery_zone]') === 'Talangaï' && num(await p.textContent('#saleShipping')) === 1500 && num(await p.textContent('#saleGrandTotal')) === prod.sale_price + 1500);
+  await p.screenshot({ path: OUT + '/nouvelle-vente-livraison.png', fullPage: true });
+  const nSales = DB.sales.length;
+  await p.click('#saleWorkflowForm [type=submit]'); await p.waitForTimeout(1500);
+  const sv = DB.sales.find(x => !x._seen && x.shipping_fee !== undefined && Number(x.shipping_fee) === 1500);
+  check('Vente enregistrée : frais de livraison inclus dans le total', DB.sales.length === nSales + 1 && sv && Number(sv.total) === prod.sale_price + 1500 && /Talangaï · Zone B/.test(sv.notes || ''), JSON.stringify(sv && { t: sv.total, f: sv.shipping_fee }));
+  await p.click('#addBtn'); await p.waitForTimeout(1200);
+  await p.selectOption('#saleWorkflowForm [name=fulfillment]', 'onsite'); await p.waitForTimeout(150);
+  await p.selectOption('#saleItemRows .item-product', prod.id); await p.waitForTimeout(200);
+  check('Vente sur place : pas de frais, champs masqués', !(await p.isVisible('#saleWorkflowForm [name=delivery_zone]')) && num(await p.textContent('#saleGrandTotal')) === prod.sale_price);
+  await p.click('#saleWorkflowForm [type=submit]'); await p.waitForTimeout(1500);
+  check('Vente sur place enregistrée sans frais', Number(DB.sales[0].shipping_fee || 0) === 0 && Number(DB.sales[0].total) === prod.sale_price || DB.sales.some(x => Number(x.shipping_fee) === 0 && Number(x.total) === prod.sale_price));
+  await p.click('#addBtn'); await p.waitForTimeout(1200);
+  check('Le dernier choix (sur place) est mémorisé', await p.inputValue('#saleWorkflowForm [name=fulfillment]') === 'onsite');
+  await p.selectOption('#saleWorkflowForm [name=fulfillment]', 'delivery'); await p.selectOption('#saleItemRows .item-product', prod.id); await p.click('#saleWorkflowForm [type=submit]'); await p.waitForTimeout(600);
+  check('Livraison sans quartier : refus avec message clair', await p.isVisible('#saleWorkflowForm') && (await p.textContent('body')).includes('Choisissez le quartier'));
+  await p.evaluate(() => { document.getElementById('modalRoot').innerHTML = ''; });
   check('Application : aucune erreur JavaScript', errs.length === 0, errs.join(' | '));
   await ctx.close();
 

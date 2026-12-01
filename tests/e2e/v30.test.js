@@ -25,7 +25,7 @@ srv.listen(0, async () => {
   check('Pages publiques sans erreur JS', perrs.length === 0, perrs.join(' | '));
   await pub.close();
   // ---- Équipe
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }); await setup(ctx, true);
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }); await setup(ctx, true); await ctx.addInitScript(() => { try { localStorage.setItem('myra_sale_mode', 'onsite'); } catch (_) {} });
   await ctx.addInitScript(() => { try { localStorage.setItem('myra_v29_ready', '1'); } catch (_) {} window.open = u => { (window.__opened = window.__opened || []).push(u); return null; }; });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => d.accept());
   const popups = []; ctx.on('page', p => popups.push(p.url()));

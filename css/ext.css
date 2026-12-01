@@ -395,3 +395,6 @@ body.perm-no-costs [data-k="cost_price"],body.perm-no-costs [data-k="average_cos
 .of-fee{grid-column:1/-1;margin:-4px 0 0;padding:8px 12px;border-radius:12px;background:#f3f9ea;font-size:13px;color:#22401f}
 .web-badge.pickup{background:#f4f0e3;color:#033B02}
 #orderForm [hidden],.dz-grid [hidden]{display:none!important}
+#saleWorkflowForm [hidden]{display:none!important}
+#saleWorkflowForm .sale-dlv-head b{font-size:15px;color:#033B02}
+.sale-dlv-head{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;margin-top:4px;padding-top:12px;border-top:1px solid #e8ebe4}.sale-dlv-head .fs-ico{width:30px;height:30px;border-radius:10px;background:#f4f0e3;color:#033B02;display:grid;place-items:center}
