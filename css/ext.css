@@ -485,3 +485,23 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .rp-auto .ext-kpis{margin-bottom:10px}
 @media (max-width:700px){.page-head .actions .seg{grid-column:1/-1;width:100%;margin:0}}
 #acP,#dlDays{text-transform:none}
+
+/* ===== V50 : travail hors connexion et synchronisation ===== */
+.offline-hint{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--v28-warn-bg,#fff6dc);color:var(--v28-warn,#7a5300);font:600 12.5px/1.45 'DM Sans',system-ui,sans-serif}
+.offline-hint i{margin-top:2px}
+.pos-net{margin:6px 0 10px}
+.pill.bad{background:var(--v28-bad-bg,#fdeeec)!important;color:var(--v28-bad,#b3392e)!important}
+.pill.info{background:var(--v28-info-bg,#eaf3f9)!important;color:var(--v28-info,#2c6a8f)!important}
+.nav-item .nav-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#d97706;color:#fff;font:700 11px/1 'DM Sans',sans-serif;font-style:normal}
+.nav-item .nav-badge.warn{background:#b3392e}
+.nav-item .nav-badge[hidden]{display:none}
+#connectionStatus,#offlineNotice{cursor:pointer}
+html.is-offline #connectionDot{background:#d97706!important}
+.sync-sum{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#eef6f0;color:#1f4d2c;font:600 13px/1.4 'DM Sans',system-ui,sans-serif}
+.sync-sum.off{background:#fff6dc;color:#7a5300}
+.sync-actions{white-space:nowrap}
+.sync-actions .btn{margin:2px 0}
+@media (max-width:760px){.sync-actions{white-space:normal}}
+.ext-table .cards-m td.sync-detail{flex:1 1 100%;white-space:normal!important;overflow:visible;text-overflow:clip;line-height:1.45}
+.ext-table .cards-m td.sync-actions{flex:1 1 100%;display:flex!important;flex-wrap:wrap;gap:6px}
+.ext-table .cards-m td.sync-actions{justify-content:flex-start!important;align-items:center}.sync-actions .btn{min-height:40px!important;height:auto;padding-top:8px;padding-bottom:8px}

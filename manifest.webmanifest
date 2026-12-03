@@ -10,7 +10,7 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#f5f8f5",
+  "background_color": "#021d0e",
   "theme_color": "#033B02",
   "categories": ["business", "productivity", "food"],
   "icons": [
