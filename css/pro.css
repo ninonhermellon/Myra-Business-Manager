@@ -17,7 +17,8 @@ button{font-family:inherit}
 /* ---------- Cadre flottant (ordinateur) ---------- */
 @media (min-width:1101px){
   .app{display:flex;margin:18px;min-height:calc(100vh - 36px);border-radius:32px;background:rgba(255,255,255,.66);backdrop-filter:blur(26px) saturate(1.25);-webkit-backdrop-filter:blur(26px) saturate(1.25);border:1px solid rgba(255,255,255,.75);box-shadow:0 40px 100px rgba(14,60,36,.28);overflow:clip}
-  .sidebar{position:sticky;top:18px;inset:auto;flex:none;align-self:flex-start;height:calc(100vh - 36px);width:var(--sbw);background:transparent;border-right:1px solid rgba(18,52,32,.07);padding:24px 14px;transition:width .22s ease}
+  /* « inset » avant « top » : dans l'autre ordre, inset:auto annulait top et le menu défilait avec la page. */
+  .sidebar{position:sticky;inset:auto;top:18px;flex:none;align-self:flex-start;height:calc(100vh - 36px);width:var(--sbw);background:transparent;border-right:1px solid rgba(18,52,32,.07);padding:24px 14px;transition:width .22s ease}
   .main{margin-left:0;width:auto;flex:1;min-width:0;background:transparent}
   .topbar{background:transparent;border-bottom:0;backdrop-filter:none;height:84px;min-height:84px;padding:0 34px}
   .content{padding:6px 34px 40px}
@@ -367,6 +368,28 @@ tbody tr[data-id] .cell-user .av{box-shadow:0 0 0 3px #fff}
   .main{background:transparent}
   .topbar{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0}
   .main footer{background:transparent;padding-bottom:90px}
+}
+
+/* ==========================================================================
+   Menu latéral fixe pendant le défilement (tablette 761 → 1100 px)
+   Le flou du cadre (.app) rendait « position:fixed » relatif au cadre :
+   le menu prenait toute la hauteur de la page et défilait avec le contenu.
+   Il est maintenant collé à l'écran, comme sur ordinateur, et seule la liste
+   des menus défile à l'intérieur.
+   ========================================================================== */
+@media (min-width:761px) and (max-width:1100px){
+  .sidebar{position:sticky;inset:auto;top:9px;flex:none;align-self:flex-start;height:calc(100vh - 18px);height:calc(100dvh - 18px)}
+  .main{margin-left:0;width:auto;flex:1;min-width:0}
+}
+
+/* Barre du haut (ordinateur et tablette) : elle reste en haut pendant le défilement.
+   Transparente en haut de page, elle prend un fond dépoli dès qu'on défile pour que le
+   contenu ne passe plus en transparence sous le fil d'Ariane et les boutons.
+   Le flou est porté par un pseudo-élément : les menus déroulants de la barre restent
+   positionnés par rapport à l'écran. */
+@media (min-width:761px){
+  .topbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(247,250,247,.86);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 0 rgba(18,52,32,.06),0 10px 24px rgba(18,52,32,.06);opacity:0;transition:opacity .18s ease}
+  body.scrolled .topbar::before{opacity:1}
 }
 @media (max-width:760px){
   .topbar{height:64px;min-height:64px;padding:0 12px}

@@ -296,6 +296,12 @@
     applyRail();
   }
 
+  /* ---------- Barre du haut : fond dépoli dès que la page défile ---------- */
+  let scrollTick = false;
+  const syncScrolled = () => { scrollTick = false; document.body.classList.toggle('scrolled', window.scrollY > 4); };
+  addEventListener('scroll', () => { if (!scrollTick) { scrollTick = true; requestAnimationFrame(syncScrolled); } }, { passive: true });
+  syncScrolled();
+
   /* ---------- Premier rendu ---------- */
   setTimeout(renderBell, 2500);
 })();

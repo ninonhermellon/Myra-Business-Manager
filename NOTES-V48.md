@@ -134,6 +134,15 @@ Cette version ajoute 7 domaines d'un coup. Tout est dans l'application (menus ci
   tant que les secrets ne sont pas ajoutés : c'est normal.
 - Site : déployé sur Vercel.
 
+## Correctif : menu latéral fixe (V48.1)
+- **Ordinateur** : le menu de gauche défilait avec le contenu, car une règle du thème annulait sa position. Il reste maintenant
+  en place, et seule la liste des menus défile à l'intérieur. Le profil et « Déconnexion » restent visibles en bas.
+- **Tablette (761 à 1 100 px)** : le menu prenait toute la hauteur de la page et partait avec elle ; même correction.
+- **Barre du haut** : elle prend un fond dépoli dès qu'on défile. Le contenu ne passe plus en transparence sous le fil
+  d'Ariane et les boutons.
+- **Téléphone** : le menu tiroir est inchangé.
+- Contrôle automatique ajouté dans `tests/e2e/audit.test.js` (1 440 px, 900 px et téléphone).
+
 ## Tests
 - `node tests/e2e/v48.test.js` : parcours complet des 7 briques, sur ordinateur, téléphone et pages publiques.
 - Tests SQL sur base locale : `supabase/tests/test_v48ab_local.sql`, `test_v48c_local.sql` et `test_v48d_local.sql`.

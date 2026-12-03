@@ -29,7 +29,7 @@ node tests/e2e/v47.test.js        # 21 parcours : bouton « + » → panneau « 
 node tests/e2e/v48.test.js        # 85 parcours : comptabilité, rapprochement, hygiène, rappel de lot, pertes, messages auto, liens de paiement (pay.html, Airtel, carte), GPS livreur, tournée, équipements, paie, congés, planning, contrats, échéances, rapport
 node tests/e2e/v36.test.js        # 26 parcours : centre de notifications, menu avatar, profil, paramètres, suivi de commande, pages publiques
 node tests/e2e/documents.test.js     # 28 vérifications : tous les documents imprimables au gabarit unique
-node tests/e2e/audit.test.js         # 58 vérifications : en-têtes de sécurité, Open Graph / SEO, responsive 320 → 1440 px
+node tests/e2e/audit.test.js         # 63 vérifications : en-têtes de sécurité, Open Graph / SEO, responsive 320 → 1440 px, menu latéral fixe au défilement
 node tests/e2e/notifications.test.js  # 16 parcours : notifications push (activation, préférences, iPhone, Android, blocage)
 node tests/e2e/screens.js . tests/e2e/output   # captures de tous les écrans, ordinateur + mobile
 ```

@@ -60,6 +60,24 @@ srv.listen(0, async () => {
     check(`Application ${w}px : pas de débordement horizontal (${APP.length} écrans)`, over.length === 0, over.join(', '));
     await ctx.close();
   }
+  // Menu latéral : il reste en place quand le contenu défile (ordinateur, tablette) ; le tiroir du téléphone couvre l'écran
+  for (const w of [1440, 900, 390]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: 800 }, serviceWorkers: 'block' }); await setup(ctx, true);
+    await ctx.addInitScript(() => { try { localStorage.setItem('myra_v29_ready', '1'); localStorage.setItem('myra_push_ask_later', String(Date.now())); } catch (_) {} });
+    const p = await ctx.newPage(); await p.goto(base + '/'); await p.waitForTimeout(2200);
+    await p.evaluate(() => window.MyraApp.navigate('sales')); await p.waitForTimeout(1200);
+    const box = () => p.evaluate(() => { const s = document.getElementById('sidebar').getBoundingClientRect(), u = document.querySelector('#sidebar .sidebar-bottom').getBoundingClientRect(), t = document.querySelector('.topbar');
+      return { top: Math.round(s.top), left: Math.round(s.left), bottom: Math.round(s.bottom), userBottom: Math.round(u.bottom), vh: innerHeight, y: Math.round(scrollY), topbarBg: getComputedStyle(t, '::before').opacity }; });
+    if (w > 760) {
+      const a = await box(); await p.evaluate(() => scrollTo(0, 1200)); await p.waitForTimeout(500); const z = await box();
+      check(`Menu latéral ${w}px : reste en place quand la page défile`, z.y > 300 && Math.abs(z.top - a.top) <= 3 && z.bottom <= z.vh && z.userBottom <= z.vh, JSON.stringify([a, z]));
+      check(`Barre du haut ${w}px : fond dépoli pendant le défilement, transparente en haut`, a.topbarBg === '0' && z.topbarBg === '1', `${a.topbarBg} → ${z.topbarBg}`);
+    } else {
+      await p.evaluate(() => scrollTo(0, 1200)); await p.waitForTimeout(300); await p.click('#menuToggle', { timeout: 3000 }).catch(() => p.click('#bnMenu')); await p.waitForTimeout(500); const z = await box();
+      check(`Menu tiroir ${w}px : ouvert après défilement, il couvre l'écran`, z.y > 300 && z.top === 0 && z.left === 0 && z.bottom === z.vh && z.userBottom <= z.vh, JSON.stringify(z));
+    }
+    await ctx.close();
+  }
   // SEO / Open Graph de chaque page
   for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html'))) {
     const h = fs.readFileSync(path.join(ROOT, f), 'utf8'); const m = (re) => (re.exec(h) || [])[1];
