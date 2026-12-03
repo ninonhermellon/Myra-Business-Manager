@@ -65,6 +65,8 @@
   };
   const qcBtn = $('#quickCreateBtn'), qcMenu = $('#quickCreateMenu');
   let qc;
+  // V47 : le bouton « + » (en haut sur ordinateur, au centre de la barre du bas sur téléphone) ouvre le panneau « Tout ajouter »
+  if (qcBtn) qcBtn.addEventListener('click', e => { if (!window.MyraQuick) return; e.stopPropagation(); e.stopImmediatePropagation(); window.MyraQuick.open(); }, true);
   if (qcBtn && qcMenu) {
     qc = popover(qcBtn, qcMenu, () => {
       qcMenu.innerHTML = quickItems().map(([ico, t, sub], i) => `<button type="button" role="menuitem" data-qc="${i}"><span class="pi"><i class="fa-solid ${ico}" aria-hidden="true"></i></span><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></button>`).join('');
@@ -208,7 +210,7 @@
   }
   $$('#bottomNav [data-bn]').forEach(b => b.addEventListener('click', () => App().navigate(b.dataset.bn)));
   $('#bnMenu')?.addEventListener('click', () => sidebar.classList.toggle('open'));
-  $('#bnPlus')?.addEventListener('click', e => { e.stopPropagation(); qc?.toggle(); });
+  $('#bnPlus')?.addEventListener('click', e => { e.stopPropagation(); popovers.forEach(p => p.close()); sidebar?.classList.remove('open'); window.MyraQuick ? window.MyraQuick.open() : qc?.toggle(); });
   const appView = $('#appView');
   const syncAppView = () => { $('#bottomNav')?.classList.toggle('hidden', appView.classList.contains('hidden')); document.body.classList.toggle('in-app', !appView.classList.contains('hidden')); };
   if (appView) { new MutationObserver(syncAppView).observe(appView, { attributes: true, attributeFilter: ['class'] }); syncAppView(); }
