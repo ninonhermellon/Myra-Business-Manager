@@ -41,8 +41,8 @@
       <section class="box"><div class="box-h">Montants</div>
         <div class="kv"><span>Produits</span><b>${money(o.subtotal)}</b></div>
         ${Number(o.discount) ? `<div class="kv ok"><span>Remise</span><b>− ${money(o.discount)}</b></div>` : ''}
-        <div class="kv"><span>Livraison</span><b>${Number(o.delivery_fee) ? money(o.delivery_fee) : 'confirmée par téléphone'}</b></div>
-        <div class="kv tot"><span>Total</span><b>${money(o.total)}</b></div>
+        <div class="kv tot"><span>Total à payer à la boutique</span><b>${money(o.total)}</b></div>
+        ${o.fulfillment === 'pickup' ? '' : `<div class="kv ship"><span>Livraison · à régler directement au livreur</span><b>${Number(o.delivery_fee) ? money(o.delivery_fee) : 'confirmée par téléphone'}</b></div>`}
         ${o.paid != null && Number(o.paid) > 0 ? `<div class="kv ok"><span>Déjà payé</span><b>${money(o.paid)}</b></div>` : ''}
         ${o.pay ? `<div class="kv ${o.pay.status === 'paid' ? 'ok' : ''}"><span>Paiement</span><b>${{ mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', cash_on_delivery: 'À la livraison', card: 'Carte bancaire' }[o.pay.method] || 'À la livraison'} · ${{ paid: 'reçu ✔', to_verify: 'en cours de vérification', refused: 'non retrouvé : à régler à la livraison', unpaid: 'à la livraison' }[o.pay.status] || ''}</b></div>` : ''}</section>
       <div class="tr-actions">${help ? `<a class="btn btn-wa" href="${esc(help)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Une question ? WhatsApp</a>` : ''}<a class="btn btn-ghost" href="boutique.html"><i class="fa-solid fa-store" aria-hidden="true"></i> Retour à la boutique</a></div>

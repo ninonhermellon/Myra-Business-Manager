@@ -9,6 +9,7 @@
          status:[libellé, ton], statusText, items:[{name,unit,qty,price,total,meta,image}], itemsTitle,
          parties:[{label,main,lines}], blocks:[[libellé,valeur]], infoTitle,
          totals:[[libellé,valeurFormatée]], grand:[libellé,valeurFormatée], rest:[libellé,valeur,ton], amountsTitle,
+         after:[[libellé,valeurFormatée,note]]  — lignes affichées APRÈS le total, hors total (ex. livraison à régler au livreur),
          sections:[{title, rows:[[libellé,valeur,{raw,strong}]], text, html, table:{head:[], rows:[[]], align:[]}}],
          notice:[titre,texte], words, signatures:[libellés] | signLabel, pill, wide, hero (HTML), extraCss, autoprint }
    ton : ok | warn | due | bad | info */
@@ -45,6 +46,7 @@ h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.2
 .row.stack{display:block}.row.stack>span{display:block;max-width:none;margin-bottom:2px}.row.stack>b{display:block;text-align:left;font-weight:400;color:#3b403d;white-space:pre-line}
 .row.strong>b{font-weight:700;font-size:15px}.row.strong>span{color:#1b1e1c;font-weight:600}
 .row.sep{border-top:1px solid #ececec;margin-top:6px;padding-top:12px}
+.row.aside>b{font-weight:500;color:#5d625f}.row.aside>span{color:#5d625f}
 .row.ok>b{color:#2f9e4f}.row.warn>b,.row.due>b{color:#c0392b}
 .item{display:flex;gap:16px;align-items:center;padding:16px 20px}
 .item+.item{border-top:1px solid #f1f1f1}
@@ -83,7 +85,7 @@ th,td{padding:6px 12px;font-size:11.5px}.text,.html{padding:9px 16px}.sign div{m
     return (rows || []).filter(r => r && r[1] !== undefined && r[1] !== null && r[1] !== '').map(([k, v, o = {}]) => {
       const val = o.raw ? String(v) : esc(v);
       const long = !o.raw && String(v).length > 70;
-      return `<div class="row${long ? ' stack' : ''}${o.strong ? ' strong' : ''}${o.sep ? ' sep' : ''}${o.tone ? ' ' + o.tone : ''}"><span>${esc(k)}</span><b>${val}${o.small ? `<small>${esc(o.small)}</small>` : ''}</b></div>`;
+      return `<div class="row${long ? ' stack' : ''}${o.strong ? ' strong' : ''}${o.sep ? ' sep' : ''}${o.aside ? ' aside' : ''}${o.tone ? ' ' + o.tone : ''}"><span>${esc(k)}</span><b>${val}${o.small ? `<small>${esc(o.small)}</small>` : ''}</b></div>`;
     }).join('');
   }
   const card = (title, inner, soft) => inner ? `<section class="card${soft ? ' soft' : ''}">${title ? `<div class="card-h">${esc(title)}</div>` : ''}${inner}</section>` : '';
@@ -103,6 +105,7 @@ th,td{padding:6px 12px;font-size:11.5px}.text,.html{padding:9px 16px}.sign div{m
     const money = [...(d.totals || []).map(t => [t[0], t[1], { raw: true }])];
     if (d.grand) money.push([d.grand[0], d.grand[1], { raw: true, strong: true, sep: true }]);
     if (d.rest) money.push([d.rest[0], d.rest[1], { raw: true, tone: d.rest[2] === 'ok' ? 'ok' : 'due' }]);
+    (d.after || []).forEach((a, i) => a && money.push([a[0], a[1], { raw: true, sep: i === 0, aside: true, small: a[2] }]));
 
     const sections = (d.sections || []).map(s => {
       let inner = '';

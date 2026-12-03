@@ -32,6 +32,18 @@
           "value": "same-site"
         },
         {
+          "key": "Cross-Origin-Embedder-Policy",
+          "value": "credentialless"
+        },
+        {
+          "key": "X-DNS-Prefetch-Control",
+          "value": "off"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "0"
+        },
+        {
           "key": "X-Permitted-Cross-Domain-Policies",
           "value": "none"
         },

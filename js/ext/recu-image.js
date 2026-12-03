@@ -43,8 +43,9 @@
     const probe = document.createElement('canvas').getContext('2d'); probe.font = F(500, 30);
     const rows = d.items.map(i => ({ ...i, lines: wrap(probe, i.name, 470) }));
     const itemsH = rows.reduce((n, r) => n + 30 + r.lines.length * 38 + 14, 0);
-    const totals = [['Sous-total', fcfa(s.subtotal)], ...(Number(s.discount) ? [['Remise', '− ' + fcfa(s.discount)]] : []), ...(Number(s.shipping_fee) ? [['Livraison', fcfa(s.shipping_fee)]] : [])];
-    const H = 600 + 230 + 90 + itemsH + totals.length * 50 + 130 + 70 * Math.max(1, d.payments.length) + 120 + 340 + 170;
+    const totals = [['Sous-total', fcfa(s.subtotal)], ...(Number(s.discount) ? [['Remise', '− ' + fcfa(s.discount)]] : [])];
+    const ship = Number(s.shipping_fee || 0);
+    const H = 600 + 230 + 90 + itemsH + totals.length * 50 + 130 + (ship > 0 ? 70 : 0) + 70 * Math.max(1, d.payments.length) + 120 + 340 + 170;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
     // Bandeaux de couleur
@@ -88,6 +89,9 @@
     y += 10; ctx.fillStyle = C.green; roundRect(ctx, 520, y, W - P - 520, 90, 18); ctx.fill();
     ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = F(700, 28); ctx.fillText('TOTAL', 550, y + 56);
     ctx.textAlign = 'right'; ctx.font = F(800, 40); ctx.fillStyle = C.yellow; ctx.fillText(fcfa(total), W - P - 26, y + 60);
+    // Livraison : payée directement au livreur, hors total
+    if (ship > 0) { y += 90; ctx.textAlign = 'left'; ctx.font = F(500, 26); ctx.fillStyle = C.muted; ctx.fillText('Livraison · à régler au livreur (hors total)', P, y + 40);
+      ctx.textAlign = 'right'; ctx.font = F(700, 28); ctx.fillStyle = C.ink; ctx.fillText(fcfa(ship), W - P - 24, y + 40); y -= 20; }
     // Paiements
     y += 130; ctx.textAlign = 'left'; ctx.fillStyle = C.muted; ctx.font = F(600, 22); ctx.fillText('PAIEMENTS', P, y);
     y += 14;

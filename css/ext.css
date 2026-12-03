@@ -349,7 +349,7 @@ input.switch:focus-visible{outline:3px solid #348907;outline-offset:2px}
 .dv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-bottom:14px}
 .dv-card{background:#fff;border:1px solid #eef1ee;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(3,59,2,.04)}.dv-card.out_for_delivery{border-color:#F4BE2B;box-shadow:0 0 0 2px rgba(244,190,43,.25)}.dv-card.delivered{opacity:.8}
 .dv-card header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dv-card header b{font-size:15px;color:#033B02}.dv-card i{color:#348907;width:16px}
-.dv-money{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px}.dv-collect{margin-left:auto;color:#DB820A}
+.dv-money{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px}.dv-fee{font-size:12.5px;color:#5d665f;border:1px dashed #d5ddd7;border-radius:999px;padding:2px 9px}.dv-collect{margin-left:auto;color:#DB820A}
 .dv-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.dv-driver{display:flex;gap:8px;align-items:center;font-size:13px}.dv-driver select{flex:1;padding:6px 8px;border-radius:10px;border:1px solid #dfe6e1;font:inherit}
 .dv-photo{width:100%;border-radius:14px}.dv-verify{border-color:#F4BE2B}
 .od-pay{margin-bottom:12px;padding:10px 12px;background:#F4F0E3;border-radius:14px}.od-pay .actions{margin-top:8px}

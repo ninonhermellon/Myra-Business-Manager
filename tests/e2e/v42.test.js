@@ -37,12 +37,12 @@ srv.listen(0, async () => {
   check('Choix : livraison ou « Je viens la récupérer »', await w.isVisible('[name=mode][value=delivery]') && await w.isChecked('[name=mode][value=delivery]') && /récupérer/.test(await w.textContent('.mode')));
   const sub = prod.sale_price;
   await w.selectOption('[name=zone]', 'Talangaï'); await w.waitForTimeout(200);
-  check('Talangaï → Zone B : 1 500 FCFA ajoutés automatiquement', /Zone B/.test(await w.textContent('#zoneFee')) && /1[\s  ]?500/.test(await w.textContent('#zoneFee')) && num(await w.textContent('.recap-total b')) === sub + 1500);
+  check('Talangaï → Zone B : 1 500 FCFA à régler au livreur, hors total', /Zone B/.test(await w.textContent('#zoneFee')) && /1[\s  ]?500/.test(await w.textContent('#zoneFee')) && /livreur/.test(await w.textContent('#zoneFee')) && num(await w.textContent('.recap-total b')) === sub && num(await w.textContent('.recap-ship b')) === 1500);
   await w.selectOption('[name=zone]', 'Kombo'); await w.waitForTimeout(200);
-  check('Kombo → Zone C : 2 000 FCFA', num(await w.textContent('.recap-total b')) === sub + 2000 && /Kombo \(Zone C\)/.test(await w.textContent('#recap')));
+  check('Kombo → Zone C : 2 000 FCFA (hors total)', num(await w.textContent('.recap-total b')) === sub && num(await w.textContent('.recap-ship b')) === 2000 && /Kombo \(Zone C\)/.test(await w.textContent('#recap')));
   await w.selectOption('[name=zone]', 'Bacongo'); await w.waitForTimeout(200);
-  check('Bacongo → Zone A : 1 000 FCFA', num(await w.textContent('.recap-total b')) === sub + 1000);
-  check('Bouton d’envoi : total avec livraison', num(await w.textContent('#sendOrder')) === sub + 1000);
+  check('Bacongo → Zone A : 1 000 FCFA (hors total)', num(await w.textContent('.recap-total b')) === sub && num(await w.textContent('.recap-ship b')) === 1000);
+  check('Bouton d’envoi : prix des produits seulement', num(await w.textContent('#sendOrder')) === sub);
   await w.selectOption('[name=zone]', '__other'); await w.waitForTimeout(200);
   check('Autre quartier : nom demandé, frais « à confirmer »', await w.isVisible('[name=other]') && /à confirmer/.test(await w.textContent('#recap')));
   await w.screenshot({ path: OUT + '/boutique-autre-quartier.png', fullPage: true });
@@ -52,8 +52,8 @@ srv.listen(0, async () => {
   await w.click('#sendOrder'); await w.waitForTimeout(1500);
   let a = LAST_ORDER_ARGS[LAST_ORDER_ARGS.length - 1] || {};
   const o1 = DB.customer_orders[0];
-  check('Commande livrée : quartier envoyé, frais calculés par le serveur', a.p_zone === 'Bacongo' && !a.p_fulfillment && o1.delivery_fee === 1000 && o1.delivery_zone === 'Bacongo · Zone A' && o1.total === sub + 1000, JSON.stringify({ z: a.p_zone, f: o1.delivery_fee, dz: o1.delivery_zone }));
-  check('Confirmation : livraison incluse dans le total', /livraison 1[\s  ]?000/.test(await w.textContent('.ok')));
+  check('Commande livrée : quartier envoyé, frais calculés par le serveur', a.p_zone === 'Bacongo' && !a.p_fulfillment && o1.delivery_fee === 1000 && o1.delivery_zone === 'Bacongo · Zone A' && o1.total === sub, JSON.stringify({ z: a.p_zone, f: o1.delivery_fee, dz: o1.delivery_zone }));
+  check('Confirmation : total = produits, livraison à régler au livreur', num(await w.textContent('.ok-total b')) === sub && /Livraison\s*:\s*1[\s  ]?000[\s  ]*FCFA à régler directement au livreur/.test(await w.textContent('.ok')), await w.textContent('.ok-total'));
   await w.click('.ok [data-close]').catch(() => {}); await w.waitForTimeout(300);
 
   // Retrait sur place
@@ -115,7 +115,7 @@ srv.listen(0, async () => {
   await p.selectOption('#orderForm [name=customer_id]', cust.id); await p.waitForTimeout(300);
   check('Client choisi : adresse reprise et quartier reconnu (Talangaï → Zone B)', await p.inputValue('#orderForm [name=delivery_zone]') === 'Talangaï' && await p.inputValue('#orderForm [name=delivery_fee]') === '1500' && /Zone B/.test(await p.textContent('#ofFee')));
   await p.selectOption('#orderLines .oprod', prod.id); await p.waitForTimeout(200);
-  check('Total de la commande = produits + livraison', num(await p.textContent('#orderTotal')) === prod.sale_price + 1500);
+  check('Total de la commande = produits seulement, livraison affichée à part', num(await p.textContent('#orderTotal')) === prod.sale_price && num(await p.textContent('#orderDelivery')) === 1500 && /livreur/.test(await p.textContent('#orderShipLine')));
   await p.selectOption('#orderForm [name=delivery_zone]', 'Djiri'); await p.waitForTimeout(200);
   check('Changement de quartier : frais recalculés (Djiri → Zone C 2 000)', await p.inputValue('#orderForm [name=delivery_fee]') === '2000');
   await p.fill('#orderForm [name=delivery_fee]', '2500'); await p.waitForTimeout(150);
@@ -124,7 +124,7 @@ srv.listen(0, async () => {
   const before = new Set(DB.customer_orders.map(o => o.id));
   await p.click('#orderForm [type=submit]'); await p.waitForTimeout(1200);
   const d1 = DB.customer_orders.find(o => !before.has(o.id));
-  check('Commande enregistrée : quartier, zone et frais', d1 && d1.fulfillment === 'delivery' && d1.delivery_zone === 'Djiri · Zone C' && Number(d1.delivery_fee) === 2500, JSON.stringify(d1 && { z: d1.delivery_zone, f: d1.delivery_fee }));
+  check('Commande enregistrée : quartier, zone et frais', d1 && d1.fulfillment === 'delivery' && d1.delivery_zone === 'Djiri · Zone C' && Number(d1.delivery_fee) === 2500 && Number(d1.total) === prod.sale_price, JSON.stringify(d1 && { z: d1.delivery_zone, f: d1.delivery_fee }));
 
   await p.click('#newOrder'); await p.waitForTimeout(1200);
   await p.selectOption('#orderLines .oprod', prod.id); await p.selectOption('#orderForm [name=delivery_zone]', 'Mpila'); await p.waitForTimeout(150);
@@ -144,16 +144,18 @@ srv.listen(0, async () => {
   check('Nouvelle vente : bloc Livraison (livraison par défaut)', await p.inputValue('#saleWorkflowForm [name=fulfillment]') === 'delivery' && await p.isVisible('#saleWorkflowForm [name=delivery_zone]'));
   await p.selectOption('#saleWorkflowForm [name=customer_id]', cust.id); await p.waitForTimeout(300);
   await p.selectOption('#saleItemRows .item-product', prod.id); await p.waitForTimeout(200);
-  check('Vente : quartier du client reconnu, frais ajoutés au total', await p.inputValue('#saleWorkflowForm [name=delivery_zone]') === 'Talangaï' && num(await p.textContent('#saleShipping')) === 1500 && num(await p.textContent('#saleGrandTotal')) === prod.sale_price + 1500);
+  check('Vente : quartier du client reconnu, frais à part (au livreur), total = produits', await p.inputValue('#saleWorkflowForm [name=delivery_zone]') === 'Talangaï' && num(await p.textContent('#saleShipping')) === 1500 && await p.isVisible('#saleShipLine') && num(await p.textContent('#saleGrandTotal')) === prod.sale_price);
   await p.screenshot({ path: OUT + '/nouvelle-vente-livraison.png', fullPage: true });
   const nSales = DB.sales.length;
   await p.click('#saleWorkflowForm [type=submit]'); await p.waitForTimeout(1500);
   const sv = DB.sales.find(x => !x._seen && x.shipping_fee !== undefined && Number(x.shipping_fee) === 1500);
-  check('Vente enregistrée : frais de livraison inclus dans le total', DB.sales.length === nSales + 1 && sv && Number(sv.total) === prod.sale_price + 1500 && /Talangaï · Zone B/.test(sv.notes || ''), JSON.stringify(sv && { t: sv.total, f: sv.shipping_fee }));
+  check('Vente enregistrée : total = produits, frais notés à part', DB.sales.length === nSales + 1 && sv && Number(sv.total) === prod.sale_price && /Talangaï · Zone B/.test(sv.notes || '') && /payés directement au livreur/.test(sv.notes || ''), JSON.stringify(sv && { t: sv.total, f: sv.shipping_fee }));
+  const pv = sv && (DB._salePays || []).find(x => x.sale_id === sv.id);
+  check('Encaissement en caisse : prix des produits seulement', pv && Number(pv.amount) === prod.sale_price, JSON.stringify(pv && pv.amount));
   await p.click('#addBtn'); await p.waitForTimeout(1200);
   await p.selectOption('#saleWorkflowForm [name=fulfillment]', 'onsite'); await p.waitForTimeout(150);
   await p.selectOption('#saleItemRows .item-product', prod.id); await p.waitForTimeout(200);
-  check('Vente sur place : pas de frais, champs masqués', !(await p.isVisible('#saleWorkflowForm [name=delivery_zone]')) && num(await p.textContent('#saleGrandTotal')) === prod.sale_price);
+  check('Vente sur place : pas de frais, champs masqués', !(await p.isVisible('#saleWorkflowForm [name=delivery_zone]')) && !(await p.isVisible('#saleShipLine')) && num(await p.textContent('#saleGrandTotal')) === prod.sale_price);
   await p.click('#saleWorkflowForm [type=submit]'); await p.waitForTimeout(1500);
   check('Vente sur place enregistrée sans frais', Number(DB.sales[0].shipping_fee || 0) === 0 && Number(DB.sales[0].total) === prod.sale_price || DB.sales.some(x => Number(x.shipping_fee) === 0 && Number(x.total) === prod.sale_price));
   await p.click('#addBtn'); await p.waitForTimeout(1200);

@@ -149,6 +149,8 @@ body.has-cartbar .wa-float{bottom:92px}
 .recap>div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
 .recap .disc b{color:var(--leaf)}
 .recap-total{border-top:1px dashed #cdd6c6;margin-top:6px;padding-top:8px!important;font-size:16px}.recap-total b{color:var(--green)}
+.recap-ship{margin-top:6px;padding:7px 10px!important;border:1px dashed #cdd6c6;border-radius:10px;font-size:13px;color:#5d665f}.recap-ship b{font-weight:600}
+.momo-amt small{display:block;font-size:12.5px;margin-top:2px}
 .promo-fld{display:flex;gap:8px;margin-bottom:6px}.promo-fld input{flex:1;text-transform:uppercase;letter-spacing:.04em}
 .promo-msg{font-size:13px;margin:0 0 12px}.promo-msg.ok{color:var(--leaf);font-weight:600}.promo-msg.bad{color:var(--bad)}
 .empty,.ok{text-align:center;padding:20px 4px 6px}

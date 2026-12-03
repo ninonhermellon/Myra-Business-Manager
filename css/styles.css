@@ -1564,6 +1564,22 @@ td strong {
   font-size: 19px;
 }
 
+/* V49 : frais de livraison affichés à part, hors total (payés directement au livreur) */
+.sale-total .driver-fee {
+  display: block;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px dashed #d5ddd7;
+  border-radius: 9px;
+  background: #fff;
+  color: #4d5650;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sale-total .driver-fee[hidden] { display: none; }
+.sale-total .driver-fee i { color: var(--leaf, #3f8f55); margin-right: 4px; }
+.sale-total .driver-fee small { display: block; color: #7b847e; font-size: 11.5px; }
+
 .customer-profile-head {
   display: flex;
   align-items: center;

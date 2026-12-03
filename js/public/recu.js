@@ -24,6 +24,7 @@
         ${r.items.map(i => `<div class="kv"><span>${num(i.quantity)} × ${esc(i.name)}</span><b>${money(i.total)}</b></div>`).join('')}
         ${Number(r.discount) ? `<div class="kv ok"><span>Remise</span><b>− ${money(r.discount)}</b></div>` : ''}
         <div class="kv tot"><span>Total</span><b>${money(r.total)}</b></div>
+        ${Number(r.shipping) ? `<div class="kv ship"><span>Livraison · à régler au livreur (hors total)</span><b>${money(r.shipping)}</b></div>` : ''}
         ${r.payments.map(p => `<div class="kv ok"><span>Payé · ${esc(METHOD[p.method] || p.method)} · ${esc(new Date(p.date).toLocaleDateString('fr-FR'))}</span><b>${money(p.amount)}</b></div>`).join('')}
         ${r.returns.map(x => `<div class="kv"><span>Retour ${esc(x.number)}</span><b>${Number(x.amount) ? 'remboursé ' + money(x.amount) : 'enregistré'}</b></div>`).join('')}
         ${Number(r.remaining) > 0 ? `<div class="kv tot bad"><span>Reste à payer</span><b>${money(r.remaining)}</b></div>` : ''}</section>

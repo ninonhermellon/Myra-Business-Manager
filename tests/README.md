@@ -22,14 +22,16 @@ node tests/e2e/v37.test.js        # 15 parcours : avis détaillés (boutique, av
 node tests/e2e/v38.test.js        # 14 parcours : équipe et accès (activer, rôle, créer un compte, mot de passe)
 node tests/e2e/v39.test.js        # 52 parcours : utilisateurs, droits, journal, caisse, résumé, livraisons, zones, coffrets, paniers, rentabilité, 2FA, boutique MoMo
 node tests/e2e/v41.test.js        # 43 parcours : trésorerie, bénéfice réel, sauvegardes, caisse rapide, partage WhatsApp/SMS/e-mail, reçu en ligne, retours, planning, sons, MoMo automatique
-node tests/e2e/v42.test.js        # 43 parcours : frais de livraison automatiques (zones A/B/C), retrait sur place, boutique, nouvelle commande, zones, suivi
+node tests/e2e/v42.test.js        # 44 parcours : frais de livraison automatiques (zones A/B/C), retrait sur place, boutique, nouvelle commande, zones, suivi
 node tests/e2e/v45.test.js        # 7 vérifications : reçu partagé en image JPEG
 node tests/e2e/v46.test.js        # 18 vérifications : description et galerie de 2 à 5 photos par produit
 node tests/e2e/v47.test.js        # 21 parcours : bouton « + » → panneau « Tout ajouter »
 node tests/e2e/v48.test.js        # 85 parcours : comptabilité, rapprochement, hygiène, rappel de lot, pertes, messages auto, liens de paiement (pay.html, Airtel, carte), GPS livreur, tournée, équipements, paie, congés, planning, contrats, échéances, rapport
+node tests/e2e/v49.test.js        # 17 vérifications : frais de livraison payés au livreur, hors total et hors caisse (documents, livreur, reçus, suivi)
 node tests/e2e/v36.test.js        # 26 parcours : centre de notifications, menu avatar, profil, paramètres, suivi de commande, pages publiques
 node tests/e2e/documents.test.js     # 28 vérifications : tous les documents imprimables au gabarit unique
 node tests/e2e/audit.test.js         # 63 vérifications : en-têtes de sécurité, Open Graph / SEO, responsive 320 → 1440 px, menu latéral fixe au défilement
+node tests/e2e/entetes.test.js       # 15 vérifications : en-têtes COEP / DNS-prefetch / X-XSS-Protection, page isolée, service worker, facture, photo Supabase sans CORP (témoin require-corp)
 node tests/e2e/notifications.test.js  # 16 parcours : notifications push (activation, préférences, iPhone, Android, blocage)
 node tests/e2e/screens.js . tests/e2e/output   # captures de tous les écrans, ordinateur + mobile
 ```

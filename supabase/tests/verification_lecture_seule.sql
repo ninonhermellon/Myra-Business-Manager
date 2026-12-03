@@ -50,6 +50,10 @@ with checks(nom, ok, detail) as (
   union all select 'V48 : bulletins payés ont leur dépense', count(*) = 0, count(*)::text from public.payslips where status = 'paid' and expense_id is null and net > 0
   union all select 'V48 : TVA (rappel : désactivée tant que non assujettie)', true, case when bool_or(vat_registered) then 'TVA activée' else 'non assujettie' end from public.company_settings
   union all select 'V48 : taux de paie validés par le comptable', bool_and(validated), case when bool_and(validated) then 'validés' else 'à faire valider (menu Bulletins de paie › Taux)' end from public.hr_settings
+  union all select 'V49 : aucune vente dont le total contient les frais de livraison', count(*) = 0, count(*)::text from public.sales where coalesce(shipping_fee, 0) > 0 and abs(total - (subtotal - discount)) > 0.01
+  union all select 'V49 : aucune commande dont le total contient les frais de livraison', count(*) = 0, count(*)::text from public.customer_orders where abs(total - (subtotal - discount)) > 0.01
+  union all select 'V49 : garde-fous « total hors livraison » actifs (ventes, commandes)', count(*) = 2, string_agg(tgname, ', ') from pg_trigger where tgname in ('trg_myra_sale_total_hors_livraison','trg_myra_order_total_hors_livraison')
+  union all select 'V49 : comptabilité sans produit « 706 Livraison »', position('0::numeric ship' in prosrc) > 0, 'journal des ventes' from pg_proc where proname = 'get_accounting_journal'
   union all select 'Tous les comptes ont une fiche d''équipe', count(*) = 0, count(*)::text from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id)
   union all select 'Règles d''accès actives sur toutes les tables', count(*) = 0, coalesce(string_agg(tablename, ', '), '') from pg_tables where schemaname = 'public' and not rowsecurity
   union all select 'Clés étrangères toutes indexées', count(*) = 0, count(*)::text from pg_constraint c join pg_namespace n on n.oid = c.connamespace and n.nspname = 'public'

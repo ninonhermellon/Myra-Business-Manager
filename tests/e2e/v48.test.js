@@ -186,7 +186,7 @@ srv.listen(0, async () => {
   check('Historique de l’équipement', /Plein|Carburant/.test(await txt('.modal')) && /Vidange/.test(await txt('.modal')));
   await p.screenshot({ path: OUT + '/equipements.png' });
   await nav('delivery_costs');
-  check('Coût réel par livraison vs frais encaissés', /Coût réel/.test(await main()) && /par livraison/.test(await main()) && /Moto de livraison/.test(await main()));
+  check('Coût pour la boutique par livraison (frais payés aux livreurs hors caisse)', /Coût pour la boutique/.test(await main()) && /par livraison/.test(await main()) && /Moto de livraison/.test(await main()) && /hors caisse/.test(await main()));
   await nav('deliveries'); await p.waitForTimeout(500);
   check('Livraisons : panneau GPS et tournée conseillée', !!(await p.$('#dvGps')) && !!(await p.$('#dvTour')));
   await p.click('#dvGpsBtn'); await p.waitForTimeout(1500);

@@ -30,6 +30,8 @@ body{background:#fff}
 .kv{display:flex;justify-content:space-between;gap:16px;padding:7px 0;font-size:14.5px}
 .kv span{color:var(--muted)}.kv b{font-weight:600;text-align:right}
 .kv.tot{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;font-size:16.5px}.kv.tot b{font-weight:800}
+.kv.ship{margin-top:4px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:13.5px}.kv.ship b{font-weight:600}
+tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 .kv.ok b{color:var(--leaf)}
 .tr-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
 .tr-state{text-align:center;color:#2f9e4f;font-size:13px;margin:14px 0 0}.tr-state.bad{color:var(--bad)}

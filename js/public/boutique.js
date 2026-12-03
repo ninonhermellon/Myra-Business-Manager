@@ -222,29 +222,31 @@
       const other = el.querySelector('#otherFld'); if (other) other.hidden = f.elements.zone.value !== '__other';
       const zf = el.querySelector('#zoneFee');
       if (zf) { const z = zoneOf(f.elements.zone.value); zf.hidden = !z && f.elements.zone.value !== '__other';
-        zf.innerHTML = z ? `<i class="fa-solid fa-motorcycle" aria-hidden="true"></i> ${esc(f.elements.zone.value)} est en <b>${esc(z.name)}</b> : livraison <b>${freeNow() ? 'offerte' : money(z.fee)}</b>${z.delay ? ' · ' + esc(z.delay) : ''}` : '<i class="fa-solid fa-phone" aria-hidden="true"></i> Nous vous appelons pour confirmer les frais de livraison.'; }
+        zf.innerHTML = z ? `<i class="fa-solid fa-motorcycle" aria-hidden="true"></i> ${esc(f.elements.zone.value)} est en <b>${esc(z.name)}</b> : livraison <b>${freeNow() ? 'offerte' : money(z.fee)}</b>${freeNow() ? '' : ' à régler au livreur'}${z.delay ? ' · ' + esc(z.delay) : ''}` : '<i class="fa-solid fa-phone" aria-hidden="true"></i> Nous vous appelons pour confirmer les frais de livraison.'; }
       const cash = f.querySelector('.pay-opt input[value=cash_on_delivery]')?.closest('.pay-opt');
       if (cash) { cash.querySelector('b').textContent = pick ? 'Au retrait' : 'À la livraison'; cash.querySelector('small').textContent = pick ? 'Espèces ou Mobile Money sur place' : 'Espèces ou Mobile Money au livreur'; }
     }
-    const due = () => Math.max(0, cartTotal() - (S.promo?.discount || 0)) + (fee() || 0);
+    // V49 : la boutique n'encaisse que les produits ; la livraison se règle directement au livreur
+    const due = () => Math.max(0, cartTotal() - (S.promo?.discount || 0));
+    const amtHtml = () => `<p class="momo-amt">Montant à payer : <b>${money(due())}</b>${fee() ? `<small class="muted"> + livraison ${money(fee())} à régler au livreur</small>` : ''}</p>`;
     const sendLabel = () => `<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Envoyer ma commande · ${money(due())}`;
     const paintRecap = () => {
       el.querySelector('#recap').innerHTML = cartLines().map(l => `<div><span>${l.qty} × ${esc(l.p.name)}</span><b>${money(l.p.price * l.qty)}</b></div>`).join('')
         + (S.promo ? `<div class="disc"><span>Code ${esc(S.promo.code)} (${esc(S.promo.name)})</span><b>− ${money(S.promo.discount)}</b></div>` : '')
-        + (mode() === 'pickup' ? '<div><span>Retrait sur place</span><b>gratuit</b></div>'
-          : S.zones.length ? `<div><span>Livraison${f.elements.zone.value && f.elements.zone.value !== '__other' ? ' · ' + esc(f.elements.zone.value) + (zoneOf(f.elements.zone.value) ? ' (' + esc(zoneOf(f.elements.zone.value).name) + ')' : '') : ''}</span><b>${fee() === null ? (f.elements.zone.value === '__other' ? 'à confirmer' : 'selon le quartier') : fee() ? money(fee()) : 'offerte'}</b></div>` : '')
-        + `<div class="recap-total"><span>${S.zones.length || mode() === 'pickup' ? 'Total à payer' : S.promo ? 'Total des produits' : 'Sous-total'}</span><b>${money(due())}</b></div>`;
+        + `<div class="recap-total"><span>${S.zones.length || mode() === 'pickup' ? 'Total à payer' : S.promo ? 'Total des produits' : 'Sous-total'}</span><b>${money(due())}</b></div>`
+        + (mode() === 'pickup' ? '<div class="recap-ship"><span>Retrait sur place</span><b>gratuit</b></div>'
+          : S.zones.length ? `<div class="recap-ship"><span>Livraison · à régler au livreur${f.elements.zone.value && f.elements.zone.value !== '__other' ? ' · ' + esc(f.elements.zone.value) + (zoneOf(f.elements.zone.value) ? ' (' + esc(zoneOf(f.elements.zone.value).name) + ')' : '') : ''}</span><b>${fee() === null ? (f.elements.zone.value === '__other' ? 'à confirmer' : 'selon le quartier') : fee() ? money(fee()) : 'offerte'}</b></div>` : '');
       el.querySelector('#sendOrder').innerHTML = sendLabel(); paintMode(); paintPay();
     };
     function paintPay() {
       const k = f.querySelector('[name=pay]:checked')?.value || 'cash_on_delivery'; S.pay = k; const box = el.querySelector('#momoBox');
       if (k === 'cash_on_delivery') { box.hidden = true; box.innerHTML = ''; el.querySelector('#payHint').textContent = mode() === 'pickup' ? 'Vous payez au retrait (espèces ou Mobile Money sur place).' : 'Vous payez à la livraison (espèces ou Mobile Money au livreur).'; return; }
-      if (k === 'card') { box.hidden = false; box.innerHTML = `<p class="momo-amt">Montant à payer : <b>${money(due())}</b></p><p class="hint">Après « Envoyer », vous serez redirigé vers la page de paiement sécurisée de notre partenaire (Visa, Mastercard). La commande est confirmée dès le paiement accepté.</p>`; el.querySelector('#payHint').textContent = 'Paiement par carte sécurisé.'; return; }
+      if (k === 'card') { box.hidden = false; box.innerHTML = `${amtHtml()}<p class="hint">Après « Envoyer », vous serez redirigé vers la page de paiement sécurisée de notre partenaire (Visa, Mastercard). La commande est confirmée dès le paiement accepté.</p>`; el.querySelector('#payHint').textContent = 'Paiement par carte sécurisé.'; return; }
       const momo = k === 'mtn_momo'; const code = momo ? S.shop.momo_code : S.shop.airtel_code;
       const keep = { ref: box.querySelector('[name=ref]')?.value || '', payer: box.querySelector('[name=payer]')?.value || '', mode: box.querySelector('[name=momomode]:checked')?.value || 'api' };
       box.hidden = false;
       if (apiOn(k)) {
-        box.innerHTML = `<p class="momo-amt">Montant à payer : <b>${money(due())}</b></p>
+        box.innerHTML = `${amtHtml()}
           <div class="momo-modes"><label><input type="radio" name="momomode" value="api" ${keep.mode === 'api' ? 'checked' : ''}> <b>Recevoir la demande de paiement sur mon téléphone</b> <small>(recommandé : vous validez avec votre code ${PROV(k)})</small></label>
           <label><input type="radio" name="momomode" value="manual" ${keep.mode === 'manual' ? 'checked' : ''}> J’ai déjà payé au code marchand <b>${esc(code)}</b></label></div>
           ${keep.mode === 'manual' ? `<div class="two"><label class="fld"><span>Référence de la transaction *</span><input name="ref" maxlength="40" autocomplete="off" placeholder="Ex. : MP2611.1234.A56789" value="${esc(keep.ref)}"></label><label class="fld"><span>Numéro qui a payé</span><input name="payer" type="tel" inputmode="tel" placeholder="06 …" value="${esc(keep.payer)}"></label></div>`
@@ -253,7 +255,7 @@
         el.querySelector('#payHint').textContent = keep.mode === 'manual' ? 'Nous vérifions votre paiement puis vous appelons pour la livraison.' : `Après « Envoyer », validez la demande ${PROV(k)} qui s’affiche sur votre téléphone.`;
         return;
       }
-      box.innerHTML = `<p class="momo-amt">Montant à payer : <b>${money(due())}</b></p>
+      box.innerHTML = `${amtHtml()}
         <ol class="momo-steps"><li>Ouvrez ${momo ? 'MTN MoMo (application ou menu USSD MTN)' : 'Airtel Money'} et choisissez <b>« Payer un marchand »</b>.</li>
           <li>Code marchand : <b class="momo-code">${esc(code)}</b> <button type="button" class="btn btn-ghost btn-xs" data-copy="${esc(code)}">Copier</button>${momo && S.shop.momo_name ? `<br><small>Nom affiché : <b>${esc(S.shop.momo_name)}</b></small>` : ''}</li>
           <li>Montant : <b>${money(due())}</b>, puis validez avec votre code secret.</li>
@@ -355,13 +357,14 @@
   }
 
   function done(r, v, summary) {
-    const msg = `Bonjour, je viens de passer la commande ${r.order_number} sur votre boutique en ligne :\n${summary}\nTotal : ${money(r.total)}${r.payment_method && r.payment_method !== 'cash_on_delivery' ? '\nPayé par ' + (r.payment_method === 'mtn_momo' ? 'MTN MoMo' : 'Airtel Money') + ' (réf. ' + (v.ref || '').trim() + ')' : ''}\nNom : ${v.name.trim()}\n${v.pickup ? 'Je viens récupérer la commande.' : 'Adresse : ' + v.address.trim() + (r.zone || v.zone ? ' (' + (r.zone || v.zone) + ')' : '')}`;
+    const msg = `Bonjour, je viens de passer la commande ${r.order_number} sur votre boutique en ligne :\n${summary}\nTotal : ${money(r.total)}${Number(r.delivery_fee) ? '\nLivraison : ' + money(r.delivery_fee) + ' (à régler au livreur)' : ''}${r.payment_method && r.payment_method !== 'cash_on_delivery' ? '\nPayé par ' + (r.payment_method === 'mtn_momo' ? 'MTN MoMo' : 'Airtel Money') + ' (réf. ' + (v.ref || '').trim() + ')' : ''}\nNom : ${v.name.trim()}\n${v.pickup ? 'Je viens récupérer la commande.' : 'Adresse : ' + v.address.trim() + (r.zone || v.zone ? ' (' + (r.zone || v.zone) + ')' : '')}`;
     const link = waLink(msg);
     sheet(`${closeBtn}<div class="ok">
       <span class="ok-ico"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
       <h2>Merci ${esc(v.name.trim().split(' ')[0])}, commande reçue !</h2>
       <p>Votre numéro de commande</p><p class="ok-num">${esc(r.order_number)}</p>
-      <p class="ok-total">Total : <b>${money(r.total)}</b>${Number(r.delivery_fee) ? ` <small class="muted">(livraison ${money(r.delivery_fee)} incluse)</small>` : ''}${Number(r.discount) ? ` <small class="muted">(remise ${money(r.discount)} incluse)</small>` : ''}</p>
+      <p class="ok-total">Total à payer : <b>${money(r.total)}</b>${Number(r.discount) ? ` <small class="muted">(remise ${money(r.discount)} incluse)</small>` : ''}</p>
+      ${Number(r.delivery_fee) ? `<p class="ok-pay ship"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Livraison : <b>${money(r.delivery_fee)}</b> à régler directement au livreur à la réception.</p>` : ''}
       ${r.payment_status === 'paid' ? `<p class="ok-pay"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paiement ${r.payment_method === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo'} reçu ✔ Merci !</p>` : ''}
       ${r.momo_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.momo_error)} Vous pouvez payer au code marchand <b>${esc(S.shop.momo_code || '')}</b> puis nous envoyer la référence sur WhatsApp.</p>` : ''}
       ${r.payment_status === 'to_verify' && !r.momo_error ? '<p class="ok-pay"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Paiement Mobile Money reçu : nous le vérifions et vous confirmons la livraison.</p>' : ''}
