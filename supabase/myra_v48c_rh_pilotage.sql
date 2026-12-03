@@ -413,7 +413,8 @@ begin
   end loop;
 end $$;
 
-create or replace function private.myra_backup_tables() returns text[] language sql immutable as $$
+alter function private.myra_fcfa(numeric) set search_path = '';
+create or replace function private.myra_backup_tables() returns text[] language sql immutable set search_path = '' as $$
   select array['company_settings','shop_settings','customers','product_categories','products','product_bundle_items','suppliers','raw_material_categories','raw_materials','recipes','recipe_items',
     'sales','sale_items','payments','sale_returns','sale_return_items','customer_orders','customer_order_items','recurring_orders','expense_categories','expenses','cash_accounts','cash_transactions',
     'cash_closings','purchase_orders','purchase_order_items','production_batches','product_movements','raw_material_movements','promo_campaigns','loyalty_accounts','loyalty_transactions','gift_cards',

@@ -33,7 +33,7 @@ Cette version ajoute 7 domaines d'un coup. Tout est dans l'application (menus ci
 - **Températures** : un relevé par réfrigérateur ou congélateur.
   - Une valeur hors limites demande une action corrective et alerte l'équipe.
   - Le registre des 30 derniers jours s'imprime en PDF (utile en cas de contrôle sanitaire).
-  - Rappels automatiques à 9 h et 16 h 30.
+  - Rappels automatiques à 10 h et 17 h 30 (heure de Brazzaville).
 - **Plan de nettoyage** : tâches à cocher chaque jour, semaine ou mois. Le plan est modifiable.
 - **Allergènes et composition** : 14 allergènes réglementaires + piment fort, plus la composition et la
   conservation. Ces informations s'affichent sur la boutique (fiche produit) et sur les étiquettes.
@@ -51,7 +51,7 @@ Cette version ajoute 7 domaines d'un coup. Tout est dans l'application (menus ci
   - relance des clients inactifs ;
   - reçu (désactivé par défaut).
 - **Mode « en un toucher »** (par défaut) : WhatsApp s'ouvre avec le message prêt, il suffit d'appuyer sur Envoyer.
-- **Mode automatique** : le message part tout seul toutes les 10 minutes (de 6 h à 20 h), par WhatsApp Business
+- **Mode automatique** : le message part tout seul toutes les 10 minutes (de 7 h à 22 h), par WhatsApp Business
   API ou par SMS. **À FAIRE si vous le voulez** : ajoutez ces secrets dans Supabase › Edge Functions › Secrets.
   - WhatsApp : `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` et `WHATSAPP_NOTIFY_TEMPLATE`. Ce dernier est un modèle
     Meta approuvé, avec une seule variable {{1}}. Ajoutez au besoin `WHATSAPP_LANG` (par défaut fr).
@@ -108,7 +108,7 @@ Cette version ajoute 7 domaines d'un coup. Tout est dans l'application (menus ci
   - Une échéance répétée se recrée toute seule une fois marquée « faite ».
   - Notification quelques jours avant.
   - Les fins de contrat, les entretiens d'équipement et les salaires non payés y apparaissent aussi.
-- **Rapport mensuel automatique** : préparé le 1er du mois à 7 h et notifié.
+- **Rapport mensuel automatique** : préparé le 1er du mois à 8 h et notifié.
   - Résultat estimé, pertes, retours, clients nouveaux et perdus, livraisons, commandes en ligne, trésorerie.
   - Il s'affiche dans « Rapport du mois ».
 
@@ -124,6 +124,15 @@ Cette version ajoute 7 domaines d'un coup. Tout est dans l'application (menus ci
 4. Contrôle : `supabase/tests/verification_lecture_seule.sql` (15 nouvelles lignes V48).
 5. **Vercel** : vérifiez que « Vercel Authentication » (Settings › Deployment Protection) est **désactivé**
    pour la production. Sinon, vos clients ne peuvent pas ouvrir la boutique, le suivi ni les liens de paiement.
+
+## État de la mise en ligne (3 décembre 2026)
+- Base de données : les 4 migrations sont appliquées. Le contrôle `verification_lecture_seule.sql` donne 49 lignes sur 50 au vert ;
+  la seule ligne rouge attend votre comptable (« taux de paie validés »).
+  - Les 12 ventes déjà confirmées ont reçu leur numéro, de `FAC-2026-00001` à `FAC-2026-00012`.
+  - Le journal comptable de l'année est équilibré.
+- Fonctions serveur déployées : `myra-notify`, `myra-airtel`, `myra-card`, `myra-momo`. Elles répondent « non configurée »
+  tant que les secrets ne sont pas ajoutés : c'est normal.
+- Site : déployé sur Vercel.
 
 ## Tests
 - `node tests/e2e/v48.test.js` : parcours complet des 7 briques, sur ordinateur, téléphone et pages publiques.

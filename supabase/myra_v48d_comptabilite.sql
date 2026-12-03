@@ -116,7 +116,10 @@ returns table (entry_date date, journal text, piece text, account text, label te
 language plpgsql stable security definer set search_path = '' as $$
 declare cs public.company_settings%rowtype; v_rate numeric := 0; v_from date := coalesce(p_from, '2000-01-01'); v_to date := coalesce(p_to, '2999-12-31');
 begin
-  if coalesce(private.current_staff_role(), '') not in ('owner','admin','accountant') then raise exception 'Accès refusé : réservé au propriétaire, à l’administrateur et au comptable.'; end if;
+  -- Application : propriétaire, administrateur, comptable. Connexion directe à la base (éditeur SQL, tâches programmées) : autorisée.
+  if coalesce(private.current_staff_role(), '') not in ('owner','admin','accountant') and session_user not in ('postgres','supabase_admin') then
+    raise exception 'Accès refusé : réservé au propriétaire, à l’administrateur et au comptable.';
+  end if;
   select * into cs from public.company_settings order by created_at limit 1;
   if coalesce(cs.vat_registered, false) then v_rate := cs.vat_rate / 100 * (1 + coalesce(cs.vat_extra_rate, 0) / 100); end if;
   return query
