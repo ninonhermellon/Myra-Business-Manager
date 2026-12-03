@@ -1,4 +1,4 @@
-// LSM Business Manager V41 — Paiement MTN MoMo validé automatiquement (API MoMo « Collection » : Request to Pay).
+// LSM Business Manager V41/V48 — Paiement MTN MoMo validé automatiquement (commandes de la boutique et liens de paiement) (API MoMo « Collection » : Request to Pay).
 // Le client choisit « MTN MoMo » dans la boutique, reçoit une demande de paiement sur son téléphone et la valide avec son code :
 // la commande passe automatiquement à « payée ». Nécessite le contrat MoMo API de MTN Congo et les secrets
 // (Supabase › Edge Functions › Secrets) : MOMO_SUBSCRIPTION_KEY, MOMO_API_USER, MOMO_API_KEY,
@@ -40,7 +40,9 @@ async function refresh(ref: string) {
   const j = await r.json(); const st = String(j.status || 'PENDING').toUpperCase();
   if (st === 'PENDING') return { status: 'PENDING' };
   await admin.from('momo_requests').update({ status: st, reason: j.reason?.code || j.reason || null, financial_transaction_id: j.financialTransactionId || null, updated_at: new Date().toISOString() }).eq('id', ref);
-  if (st === 'SUCCESSFUL') {
+  if (st === 'SUCCESSFUL' && m.link_id) {
+    await admin.rpc('settle_payment_link', { p_link: m.link_id, p_method: 'mtn_momo', p_reference: j.financialTransactionId || ref });
+  } else if (st === 'SUCCESSFUL') {
     const { data: o } = await admin.from('customer_orders').select('id,order_number,total,notes,payment_status').eq('id', m.order_id).maybeSingle();
     if (o && o.payment_status !== 'paid') {
       await admin.from('customer_orders').update({ payment_status: 'paid', payment_method: 'mtn_momo', payment_reference: j.financialTransactionId || ref, payment_verified_at: new Date().toISOString(),
@@ -61,6 +63,22 @@ Deno.serve(async req => {
     if (input.action === 'config') return json({ configured: configured(), environment: ENV, currency: CUR });
     if (!configured()) return json({ error: 'Le paiement MoMo automatique n’est pas encore activé : payez au code marchand.' }, 503);
 
+    if (input.action === 'request' && input.token) {
+      // V48 : lien de paiement (pay.html)
+      const payer = msisdn(String(input.payer || ''));
+      if (payer.length < 11) return json({ error: 'Numéro MTN MoMo invalide (ex. 06 123 45 67).' }, 400);
+      const { data: l } = await admin.from('payment_links').select('id,amount,label,status,expires_at').eq('token', String(input.token)).maybeSingle();
+      if (!l || l.status === 'paid' || l.status === 'cancelled' || new Date(l.expires_at) < new Date()) return json({ error: 'Lien de paiement indisponible.' }, 404);
+      const { count } = await admin.from('momo_requests').select('id', { count: 'exact', head: true }).eq('link_id', l.id).gte('created_at', new Date(Date.now() - 600000).toISOString());
+      if ((count || 0) >= 3) return json({ error: 'Trop de demandes : patientez quelques minutes.' }, 429);
+      const ref = crypto.randomUUID(); const amount = Math.round(Number(l.amount));
+      const r = await fetch(`${BASE}/collection/v1_0/requesttopay`, { method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'X-Reference-Id': ref, 'X-Target-Environment': ENV, 'Ocp-Apim-Subscription-Key': KEY, 'Content-Type': 'application/json',
+          'X-Callback-Url': `${Deno.env.get('SUPABASE_URL')}/functions/v1/myra-momo?ref=${ref}` },
+        body: JSON.stringify({ amount: String(amount), currency: CUR, externalId: ref.slice(0, 20), payer: { partyIdType: 'MSISDN', partyId: payer }, payerMessage: String(l.label).slice(0, 60), payeeNote: 'Les saveurs de Myra' }) });
+      if (r.status !== 202) { const t = await r.text(); console.error('requesttopay link', r.status, t.slice(0, 300)); return json({ error: 'MTN MoMo n’a pas accepté la demande. Vérifiez le numéro ou payez au code marchand.' }, 502); }
+      await admin.from('momo_requests').insert({ id: ref, link_id: l.id, amount, currency: CUR, payer });
+      return json({ reference: ref, status: 'PENDING' });
+    }
     if (input.action === 'request') {
       const number = String(input.order_number || '').trim().toUpperCase(); const payer = msisdn(String(input.payer || input.phone || ''));
       if (!/^WEB-\d{8}-[A-Z0-9]{6}$/.test(number)) return json({ error: 'Commande introuvable.' }, 400);

@@ -439,3 +439,49 @@ body.perm-no-costs [data-k="cost_price"],body.perm-no-costs [data-k="average_cos
 @media (prefers-reduced-motion:reduce){.qa-back,.qa-sheet{animation:none}}
 body.qa-open .bottom-nav .bn-plus i{transform:rotate(45deg);transition:transform .2s}
 .qa-search input,.qa-search input:focus{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;min-height:0!important;border-radius:0!important}.qa-search:focus-within{border-color:#84C70E;box-shadow:0 0 0 3px rgba(132,199,14,.18)}
+/* ===================== V48 — Comptabilité, hygiène, messages, paiements, équipements, RH, échéances ===================== */
+.v48-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 16px;padding:4px;border-radius:14px;background:#eef2ec;width:max-content;max-width:100%}
+.v48-tabs.inline{margin:0}.v48-tabs button{border:0;background:transparent;padding:8px 14px;border-radius:11px;font:600 13px inherit;color:#45534a;cursor:pointer;white-space:nowrap}
+.v48-tabs button.on{background:#fff;color:#033B02;box-shadow:0 1px 4px rgba(3,59,2,.14)}
+@media (max-width:700px){.v48-tabs{width:100%;flex-wrap:nowrap;overflow-x:auto}.v48-tabs button{flex:0 0 auto}}
+.v48-dates{display:inline-flex;gap:6px}.v48-dates[hidden]{display:none}.v48-dates input{max-width:160px;text-transform:none}
+.v48-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}
+.v48-sub{margin:14px 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#DB820A}
+.v48-total{border-top:2px solid #033B02;margin-top:6px;padding-top:8px}tr.v48-total td{border-top:2px solid #033B02}
+.v48-line{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px}
+.v48-accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;font-size:13px}.v48-accs b{color:#033B02;margin-right:6px}
+.v48-pick{width:100%;border:1px solid #e3e7df;border-radius:12px;background:#fff;margin-bottom:6px;cursor:pointer;text-align:left}.v48-pick:hover{border-color:#84C70E}
+.v48-week{align-self:center;font-size:14px;white-space:nowrap}.v48-weeknav{display:inline-flex;align-items:center;gap:8px}.v48-weeknav .icon-action{background:#fff;border:1px solid #dfe6e1}@media (max-width:700px){.page-head .actions .v48-weeknav{grid-column:1/-1;justify-content:space-between}}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+/* Hygiène */
+.hy-temp{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef1ec;flex-wrap:wrap}.hy-temp .m-txt{flex:1;min-width:200px}.hy-temp input{width:90px}
+.hy-temp.ok .m-txt b::after{content:' ✔';color:#348907}.hy-temp.bad .m-txt b::after{content:' ⚠';color:#D11A05}
+.hy-task{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid #eef1ec;cursor:pointer}.hy-task input{width:22px;height:22px;margin-top:2px;accent-color:#348907}
+.hy-task span{display:flex;flex-direction:column}.hy-task small{color:#66756b}.hy-task.done b{text-decoration:line-through;color:#66756b}
+.hy-grid table{border-collapse:collapse;font-size:13px}.hy-grid th{position:sticky;top:0;background:#f7f8f5;z-index:1}.hy-grid th span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-weight:600;display:inline-block;max-height:110px}
+.hy-grid td,.hy-grid th{padding:6px 8px;border-bottom:1px solid #eef1ec;text-align:center}.hy-grid td:first-child,.hy-grid th:first-child{text-align:left;min-width:170px}
+.hy-grid input{width:18px;height:18px;accent-color:#D11A05}.hy-miss{color:#9a5b00}tr.hy-bad td{background:#fff3f1}
+/* Messages automatiques */
+.mq-row{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid #e8ebe4;border-radius:16px;background:#fff;margin-bottom:10px}
+.mq-ico{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;background:#eaf6df;color:#033B02}
+.mq-txt{flex:1;min-width:0}.mq-txt p{margin:6px 0 0;padding:8px 10px;border-radius:12px;background:#f4f0e3;white-space:pre-wrap;font-size:13.5px}
+.mq-act{display:flex;flex-direction:column;gap:6px}
+@media (max-width:640px){.mq-row{flex-wrap:wrap}.mq-act{flex-direction:row;width:100%}.mq-act>*{flex:1}}
+.mq-tpl{margin-bottom:12px}.mq-tpl textarea{width:100%;margin-top:4px}.mq-on{display:flex;gap:8px;align-items:center}
+/* Équipements */
+.eq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.eq-card{margin:0;display:flex;flex-direction:column;gap:8px}.eq-off{opacity:.55}.eq-broken{border-left:5px solid #D11A05}
+.eq-head{display:flex;gap:12px;align-items:center}.eq-head h3{margin:0;font-size:16px}.eq-ico{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#f4f0e3;color:#033B02;font-size:18px}
+.eq-tags{display:flex;flex-wrap:wrap;gap:6px}.eq-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+/* Livraisons */
+.dv-gps{margin-bottom:12px}.dv-gps-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dv-gps-row .m-txt{flex:1;min-width:220px}
+.dv-geo{color:#348907;font-weight:600}.dv-tour{padding-left:20px;margin:10px 0 14px}.dv-tour li{margin-bottom:8px}
+/* Planning */
+.sh-grid table{border-collapse:collapse;min-width:760px;font-size:13px}.sh-grid th,.sh-grid td{border:1px solid #eef1ec;padding:6px;vertical-align:top}
+.sh-shift{display:block;width:100%;margin-bottom:4px;padding:5px 6px;border:0;border-radius:8px;background:#eaf6df;color:#033B02;font:600 12px inherit;text-align:left;cursor:pointer}.sh-shift small{display:block;font-weight:500;color:#45534a}
+.sh-add{width:100%;border:1px dashed #c9d3c4;background:transparent;border-radius:8px;color:#7b887f;cursor:pointer;padding:3px}
+/* Échéances, rapport */
+.dl-row{display:flex;align-items:center;gap:10px}.dl-row.late{background:#fff6f4;border-radius:10px}.dl-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#f4f0e3;color:#033B02}
+.rp-auto .ext-kpis{margin-bottom:10px}
+@media (max-width:700px){.page-head .actions .seg{grid-column:1/-1;width:100%;margin:0}}
+#acP,#dlDays{text-transform:none}

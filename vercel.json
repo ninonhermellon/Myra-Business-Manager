@@ -21,7 +21,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(self), serial=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), browsing-topics=()"
+          "value": "camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), bluetooth=(self), serial=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), browsing-topics=()"
         },
         {
           "key": "Cross-Origin-Opener-Policy",
@@ -59,7 +59,7 @@
       ]
     },
     {
-      "source": "/(boutique|commande|client|avis|recu)\\.html",
+      "source": "/(boutique|commande|client|avis|recu|pay)\\.html",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -85,7 +85,7 @@
       ]
     },
     {
-      "source": "/(client|avis|loyverse|document|recu)\\.html",
+      "source": "/(client|avis|loyverse|document|recu|pay)\\.html",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -167,6 +167,10 @@
     {
       "source": "/catalogue-facebook.csv",
       "destination": "https://fvpvfmlmszcoyhjlgago.supabase.co/functions/v1/myra-catalog"
+    },
+    {
+      "source": "/payer",
+      "destination": "/pay.html"
     }
   ]
 }

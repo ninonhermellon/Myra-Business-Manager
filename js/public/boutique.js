@@ -33,7 +33,9 @@
       ${Number(S.shop.free_delivery_from) ? `<p class="hint center"><i class="fa-solid fa-gift" aria-hidden="true"></i> Livraison offerte dès ${money(S.shop.free_delivery_from)} d’achats.</p>` : ''}
       <p class="hint center">Votre quartier n’est pas dans la liste ? Choisissez « Autre quartier » à la commande : nous vous confirmons les frais par téléphone.</p>`, 'side');
   }
-  const PAYS = () => [S.shop.cash_on_delivery !== false && ['cash_on_delivery', 'À la livraison', 'fa-hand-holding-dollar', 'Espèces ou Mobile Money au livreur'], S.shop.momo_code && ['mtn_momo', 'MTN MoMo', 'fa-mobile-screen', 'Paiement marchand, maintenant'], S.shop.airtel_code && ['airtel_money', 'Airtel Money', 'fa-mobile-screen-button', 'Paiement marchand, maintenant']].filter(Boolean);
+  const PAYS = () => [S.shop.cash_on_delivery !== false && ['cash_on_delivery', 'À la livraison', 'fa-hand-holding-dollar', 'Espèces ou Mobile Money au livreur'], S.shop.momo_code && ['mtn_momo', 'MTN MoMo', 'fa-mobile-screen', 'Paiement marchand, maintenant'], S.shop.airtel_code && ['airtel_money', 'Airtel Money', 'fa-mobile-screen-button', 'Paiement marchand, maintenant'], S.shop.card && ['card', 'Carte bancaire', 'fa-credit-card', 'Visa, Mastercard · sécurisé']].filter(Boolean);
+  const apiOn = k => (k === 'mtn_momo' && S.momoApi) || (k === 'airtel_money' && S.shop.airtel_api);
+  const PROV = k => k === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo';
   const byId = id => S.products.find(p => p.id === id);
   const unitLabel = p => p.unit ? ` / ${esc(p.unit)}` : '';
   const stars = r => { const n = Math.round(Number(r) || 0); return '<span class="stars" aria-label="' + Number(r).toFixed(1) + ' sur 5">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>'; };
@@ -111,6 +113,7 @@
         <p class="pd-price">${money(p.price)}<small>${unitLabel(p)}</small></p>
         ${p.available ? '' : '<p class="pd-note"><i class="fa-solid fa-clock" aria-hidden="true"></i> Préparé sur commande : nous vous confirmons le délai par téléphone.</p>'}
         ${p.description ? `<p class="pd-desc">${esc(p.description)}</p>` : ''}
+        ${p.ingredients || p.allergens || p.storage ? `<div class="pd-info">${p.ingredients ? `<p><b>Composition :</b> ${esc(p.ingredients)}</p>` : ''}${p.allergens ? `<p class="pd-al"><b>Allergènes :</b> ${String(p.allergens).split(/\s*,\s*/).filter(Boolean).map(a => `<span>${esc(a)}</span>`).join('')}</p>` : ''}${p.storage ? `<p><b>Conservation :</b> ${esc(p.storage)}</p>` : ''}</div>` : ''}
         ${p.bundle ? `<div class="pd-bundle"><b><i class="fa-solid fa-gift" aria-hidden="true"></i> Dans ce coffret</b><ul>${p.bundle.map(i => `<li>${Number(i.quantity)} × ${esc(i.name)}</li>`).join('')}</ul>${Number(p.value) > p.price ? `<p class="pd-save">Valeur ${money(p.value)} · vous économisez <b>${money(Number(p.value) - p.price)}</b></p>` : ''}</div>` : ''}
         ${open ? `<div class="pd-qty"><span>Quantité souhaitée</span>${stepper(1)}</div>
         <div class="pd-actions">
@@ -236,17 +239,18 @@
     function paintPay() {
       const k = f.querySelector('[name=pay]:checked')?.value || 'cash_on_delivery'; S.pay = k; const box = el.querySelector('#momoBox');
       if (k === 'cash_on_delivery') { box.hidden = true; box.innerHTML = ''; el.querySelector('#payHint').textContent = mode() === 'pickup' ? 'Vous payez au retrait (espèces ou Mobile Money sur place).' : 'Vous payez à la livraison (espèces ou Mobile Money au livreur).'; return; }
+      if (k === 'card') { box.hidden = false; box.innerHTML = `<p class="momo-amt">Montant à payer : <b>${money(due())}</b></p><p class="hint">Après « Envoyer », vous serez redirigé vers la page de paiement sécurisée de notre partenaire (Visa, Mastercard). La commande est confirmée dès le paiement accepté.</p>`; el.querySelector('#payHint').textContent = 'Paiement par carte sécurisé.'; return; }
       const momo = k === 'mtn_momo'; const code = momo ? S.shop.momo_code : S.shop.airtel_code;
       const keep = { ref: box.querySelector('[name=ref]')?.value || '', payer: box.querySelector('[name=payer]')?.value || '', mode: box.querySelector('[name=momomode]:checked')?.value || 'api' };
       box.hidden = false;
-      if (momo && S.momoApi) {
+      if (apiOn(k)) {
         box.innerHTML = `<p class="momo-amt">Montant à payer : <b>${money(due())}</b></p>
-          <div class="momo-modes"><label><input type="radio" name="momomode" value="api" ${keep.mode === 'api' ? 'checked' : ''}> <b>Recevoir la demande de paiement sur mon téléphone</b> <small>(recommandé : vous validez avec votre code MoMo)</small></label>
+          <div class="momo-modes"><label><input type="radio" name="momomode" value="api" ${keep.mode === 'api' ? 'checked' : ''}> <b>Recevoir la demande de paiement sur mon téléphone</b> <small>(recommandé : vous validez avec votre code ${PROV(k)})</small></label>
           <label><input type="radio" name="momomode" value="manual" ${keep.mode === 'manual' ? 'checked' : ''}> J’ai déjà payé au code marchand <b>${esc(code)}</b></label></div>
           ${keep.mode === 'manual' ? `<div class="two"><label class="fld"><span>Référence de la transaction *</span><input name="ref" maxlength="40" autocomplete="off" placeholder="Ex. : MP2611.1234.A56789" value="${esc(keep.ref)}"></label><label class="fld"><span>Numéro qui a payé</span><input name="payer" type="tel" inputmode="tel" placeholder="06 …" value="${esc(keep.payer)}"></label></div>`
-            : `<label class="fld"><span>Numéro MTN MoMo qui va payer *</span><input name="payer" type="tel" inputmode="tel" placeholder="06 …" value="${esc(keep.payer || f.elements.phone.value)}"></label>`}`;
+            : `<label class="fld"><span>Numéro ${PROV(k)} qui va payer *</span><input name="payer" type="tel" inputmode="tel" placeholder="${momo ? '06' : '05'} …" value="${esc(keep.payer || f.elements.phone.value)}"></label>`}`;
         box.querySelectorAll('[name=momomode]').forEach(r => r.onchange = paintPay);
-        el.querySelector('#payHint').textContent = keep.mode === 'manual' ? 'Nous vérifions votre paiement puis vous appelons pour la livraison.' : 'Après « Envoyer », validez la demande MTN MoMo qui s’affiche sur votre téléphone.';
+        el.querySelector('#payHint').textContent = keep.mode === 'manual' ? 'Nous vérifions votre paiement puis vous appelons pour la livraison.' : `Après « Envoyer », validez la demande ${PROV(k)} qui s’affiche sur votre téléphone.`;
         return;
       }
       box.innerHTML = `<p class="momo-amt">Montant à payer : <b>${money(due())}</b></p>
@@ -293,15 +297,16 @@
       if (!pickup && v.zone === '__other' && (v.other || '').trim().length < 2) return bad('other', 'Indiquez le nom de votre quartier.');
       if (!pickup && (v.address || '').trim().length < 3) return bad('address', 'Indiquez votre adresse de livraison.');
       const pay = v.pay || 'cash_on_delivery';
-      const momoApi = pay === 'mtn_momo' && S.momoApi && (v.momomode || 'api') === 'api';
-      if (momoApi && digits(v.payer).length < 8) return bad('payer', 'Indiquez le numéro MTN MoMo qui va payer.');
-      if (pay !== 'cash_on_delivery' && !momoApi && (v.ref || '').replace(/[^A-Za-z0-9]/g, '').length < 4) return bad('ref', 'Indiquez la référence de la transaction reçue par SMS après le paiement.');
+      const momoApi = ['mtn_momo', 'airtel_money'].includes(pay) && apiOn(pay) && (v.momomode || 'api') === 'api';
+      if (momoApi && digits(v.payer).length < 8) return bad('payer', `Indiquez le numéro ${PROV(pay)} qui va payer.`);
+      if (!['cash_on_delivery', 'card'].includes(pay) && !momoApi && (v.ref || '').replace(/[^A-Za-z0-9]/g, '').length < 4) return bad('ref', 'Indiquez la référence de la transaction reçue par SMS après le paiement.');
       const btn = el.querySelector('#sendOrder'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Envoi en cours…';
       const items = cartLines().map(l => ({ product_id: l.id, quantity: l.qty }));
       const args = { p_name: v.name.trim(), p_phone: v.phone.trim(), p_whatsapp: same.checked ? '' : (v.whatsapp || '').trim(), p_address: pickup ? '' : (v.address || '').trim(), p_zone: pickup ? '' : zoneVal(), p_delivery_date: v.date || null, p_notes: (v.notes || '').trim(), p_items: items };
       if (S.promo) args.p_promo_code = S.promo.code;
       if (pickup) args.p_fulfillment = 'pickup';
-      if (pay !== 'cash_on_delivery') { args.p_payment_method = pay; args.p_payment_reference = momoApi ? 'APP' + crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase() : (v.ref || '').trim(); if ((v.payer || '').trim()) args.p_payer_phone = v.payer.trim(); }
+      if (pay === 'card') args.p_payment_method = 'card';
+      else if (pay !== 'cash_on_delivery') { args.p_payment_method = pay; args.p_payment_reference = momoApi ? 'APP' + crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase() : (v.ref || '').trim(); if ((v.payer || '').trim()) args.p_payer_phone = v.payer.trim(); }
       if (v.sub) args.p_subscription = v.sub;
       args.p_cart_token = cartToken();
       const { data, error } = await sb.rpc('place_public_order', args);
@@ -316,24 +321,27 @@
       const summary = cartLines().map(l => `• ${l.qty} × ${l.p.name}`).join('\n');
       try { const r = store.get('myra_shop_orders', []).filter(x => x !== data.order_number); r.unshift(data.order_number); localStorage.setItem('myra_shop_orders', JSON.stringify(r.slice(0, 6))); } catch (_) {}
       S.cart = []; S.promo = null; S.promoCode = ''; saveCart(); store.set('myra_cart_token', '');
-      if (momoApi) return momoWait(data, v, summary);
+      if (momoApi) return momoWait(data, v, summary, pay);
+      if (pay === 'card') { const { data: c, error: ce } = await sb.functions.invoke('myra-card', { body: { action: 'init', order_number: data.order_number, phone: v.phone } }); if (!ce && c?.url) { location.href = c.url; return; }
+        let m = 'Le paiement par carte est momentanément indisponible.'; try { m = (await ce?.context?.json())?.error || c?.error || m; } catch (_) {} return done({ ...data, payment_status: 'unpaid', momo_error: m }, v, summary); }
       done(data, v, summary);
     };
   }
 
   /* Paiement MTN MoMo automatique : demande envoyée au téléphone du client, puis vérification toutes les 4 secondes */
-  async function momoWait(r, v, summary) {
+  async function momoWait(r, v, summary, pay = 'mtn_momo') {
+    const fn = pay === 'airtel_money' ? 'myra-airtel' : 'myra-momo', prov = PROV(pay);
     const sh = () => sheet(`${closeBtn}<div class="ok momo-wait"><span class="ok-ico"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></span><h2>Validez le paiement sur votre téléphone</h2>
-      <p>Une demande de <b>${money(r.total)}</b> a été envoyée au <b>${esc(v.payer)}</b>. Saisissez votre code secret MTN MoMo pour confirmer.</p><p class="muted" id="mwState"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> En attente de votre validation…</p>
+      <p>Une demande de <b>${money(r.total)}</b> a été envoyée au <b>${esc(v.payer)}</b>. Saisissez votre code secret ${prov} pour confirmer.</p><p class="muted" id="mwState"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> En attente de votre validation…</p>
       <button type="button" class="btn btn-ghost full" id="mwSkip">Payer plus tard / au code marchand</button></div>`, 'side');
     sh(); let stop = false; layer.querySelector('#mwSkip').onclick = () => { stop = true; done({ ...r, payment_status: 'to_verify' }, v, summary); };
     const fail = m => { if (stop) return; stop = true; done({ ...r, payment_status: 'to_verify', momo_error: m }, v, summary); };
-    const { data: q, error } = await sb.functions.invoke('myra-momo', { body: { action: 'request', order_number: r.order_number, phone: v.phone, payer: v.payer } });
-    if (error || !q?.reference) { let m = 'La demande MTN MoMo n’a pas pu être envoyée.'; try { m = (await error?.context?.json())?.error || q?.error || m; } catch (_) {} return fail(m); }
+    const { data: q, error } = await sb.functions.invoke(fn, { body: { action: 'request', order_number: r.order_number, phone: v.phone, payer: v.payer } });
+    if (error || !q?.reference) { let m = `La demande ${prov} n’a pas pu être envoyée.`; try { m = (await error?.context?.json())?.error || q?.error || m; } catch (_) {} return fail(m); }
     const t0 = Date.now();
     while (!stop && Date.now() - t0 < 180000) {
       await new Promise(res => setTimeout(res, 4000)); if (stop) return;
-      const { data: st } = await sb.functions.invoke('myra-momo', { body: { action: 'status', reference: q.reference } }).catch(() => ({}));
+      const { data: st } = await sb.functions.invoke(fn, { body: { action: 'status', reference: q.reference } }).catch(() => ({}));
       if (st?.status === 'SUCCESSFUL') { stop = true; return done({ ...r, payment_status: 'paid' }, v, summary); }
       if (st?.status === 'FAILED' || st?.status === 'REJECTED') return fail('Paiement refusé ou annulé sur le téléphone.');
     }
@@ -354,7 +362,7 @@
       <h2>Merci ${esc(v.name.trim().split(' ')[0])}, commande reçue !</h2>
       <p>Votre numéro de commande</p><p class="ok-num">${esc(r.order_number)}</p>
       <p class="ok-total">Total : <b>${money(r.total)}</b>${Number(r.delivery_fee) ? ` <small class="muted">(livraison ${money(r.delivery_fee)} incluse)</small>` : ''}${Number(r.discount) ? ` <small class="muted">(remise ${money(r.discount)} incluse)</small>` : ''}</p>
-      ${r.payment_status === 'paid' ? '<p class="ok-pay"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paiement MTN MoMo reçu ✔ Merci !</p>' : ''}
+      ${r.payment_status === 'paid' ? `<p class="ok-pay"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paiement ${r.payment_method === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo'} reçu ✔ Merci !</p>` : ''}
       ${r.momo_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.momo_error)} Vous pouvez payer au code marchand <b>${esc(S.shop.momo_code || '')}</b> puis nous envoyer la référence sur WhatsApp.</p>` : ''}
       ${r.payment_status === 'to_verify' && !r.momo_error ? '<p class="ok-pay"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Paiement Mobile Money reçu : nous le vérifions et vous confirmons la livraison.</p>' : ''}
       ${r.subscription ? '<p class="ok-pay"><i class="fa-solid fa-repeat" aria-hidden="true"></i> Votre demande d’abonnement est enregistrée : nous vous appelons pour la confirmer.</p>' : ''}
@@ -362,8 +370,13 @@
       ${r.fee_to_confirm ? '<p class="ok-pay warn"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Votre quartier n’est pas dans nos zones : nous vous confirmons les frais de livraison par téléphone.</p>' : ''}
       <p class="muted">Nous vous appelons très vite au <b>${esc(v.phone.trim())}</b> pour confirmer la commande${r.fulfillment === 'pickup' ? ' et l’heure de retrait' : ' et la livraison'}.</p>
       ${link ? `<a class="btn btn-wa full" href="${esc(link)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Recevoir la confirmation sur WhatsApp</a>` : ''}
+      ${r.fulfillment !== 'pickup' && navigator.geolocation ? `<button type="button" class="btn btn-ghost full" id="okGeo"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Partager ma position pour faciliter la livraison</button>` : ''}
       <a class="btn btn-line full" href="commande.html?n=${encodeURIComponent(r.order_number)}"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Suivre ma commande</a>
       <button type="button" class="btn btn-ghost full" data-close>Continuer mes achats</button></div>`, 'side');
+    layer.querySelector('#okGeo')?.addEventListener('click', e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Localisation…';
+      navigator.geolocation.getCurrentPosition(async p => { const { error } = await sb.rpc('set_order_location', { p_number: r.order_number, p_phone: v.phone, p_lat: p.coords.latitude, p_lng: p.coords.longitude });
+          b.innerHTML = error ? 'Position non envoyée : réessayez depuis « Suivre ma commande »' : '<i class="fa-solid fa-check" aria-hidden="true"></i> Position partagée : le livreur viendra directement chez vous'; },
+        () => { b.disabled = false; b.textContent = 'Autorisez la localisation puis réessayez'; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }); });
   }
 
   let toastT = null;

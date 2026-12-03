@@ -250,3 +250,6 @@ body.has-cartbar .wa-float{bottom:92px}
 @media (hover:none){.gal-nav{display:none}}
 .pd-gal-wrap{background:#faf8f1;padding-bottom:10px}
 @media (min-width:900px){.sheet.pd .pd-gal-wrap{display:flex;flex-direction:column}.sheet.pd .pd-gal-wrap .pd-media{flex:1;min-height:380px}}
+/* V48 — composition et allergènes */
+.pd-info{margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:#faf8f1;font-size:13.5px;line-height:1.5;color:#3f4b43}.pd-info p{margin:0 0 6px}.pd-info p:last-child{margin:0}
+.pd-al span{display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:999px;background:#fdecc8;color:#7a4a00;font-weight:700;font-size:12px}

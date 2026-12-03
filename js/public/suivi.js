@@ -19,7 +19,7 @@
   const recent = store.get('myra_shop_orders', []);
   if (recent.length) { $('#recent').hidden = false; $('#recent').innerHTML = '<span>Mes dernières commandes :</span>' + recent.slice(0, 4).map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join(''); $('#recent').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { form.number.value = b.dataset.n; form.requestSubmit(); }); }
 
-  function render(o) {
+  function render(o, silent) {
     CUR = o.company?.currency || 'FCFA';
     const alias = { pending: 'draft', preparing: 'processing', in_delivery: 'out_for_delivery' };
     const st = o.status === 'converted' ? (o.sale_status === 'paid' ? 'delivered' : 'confirmed') : (alias[o.status] || o.status);
@@ -30,6 +30,7 @@
     const wa = window.MyraSite?.wa; const help = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour, je souhaite des nouvelles de ma commande ${o.number}.`)}` : '';
     out.innerHTML = `<div class="tr-hero ${cancelled ? 'bad' : ''}"><span class="ill"><i class="fa-solid ${ico}" aria-hidden="true"></i></span><h2>${esc(h)}</h2><p>${o.customer ? esc(o.customer) + ', ' : ''}${esc(sub)}</p></div>
       ${cancelled ? '' : `<ol class="tl" aria-label="Avancement">${steps.map(([k, l, i], n) => `<li class="${n < idx ? 'done' : n === idx ? 'cur' : ''}"><span><i class="fa-solid ${n < idx ? 'fa-check' : i}" aria-hidden="true"></i></span><b>${esc(l)}</b></li>`).join('')}</ol>`}
+      ${geoBox(o)}
       <section class="box"><div class="box-h">Articles <span class="muted">${o.items.length}</span></div>${o.items.map(i => `<div class="tr-item"><span class="th">${i.image ? `<img src="${esc(i.image)}" alt="">` : esc((i.name || '?').slice(0, 2).toUpperCase())}</span><span class="tx">${i.unit ? `<small>${esc(i.unit)}</small>` : ''}<b>${esc(i.name)}</b><em>${Number(i.quantity)} × ${money(i.price)}</em></span><b class="am">${money(i.total)}</b></div>`).join('')}</section>
       <section class="box soft"><div class="box-h">Récapitulatif</div>
         <div class="kv"><span>N° de commande</span><b>${esc(o.number)}</b></div>
@@ -43,12 +44,37 @@
         <div class="kv"><span>Livraison</span><b>${Number(o.delivery_fee) ? money(o.delivery_fee) : 'confirmée par téléphone'}</b></div>
         <div class="kv tot"><span>Total</span><b>${money(o.total)}</b></div>
         ${o.paid != null && Number(o.paid) > 0 ? `<div class="kv ok"><span>Déjà payé</span><b>${money(o.paid)}</b></div>` : ''}
-        ${o.pay ? `<div class="kv ${o.pay.status === 'paid' ? 'ok' : ''}"><span>Paiement</span><b>${{ mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', cash_on_delivery: 'À la livraison' }[o.pay.method] || 'À la livraison'} · ${{ paid: 'reçu ✔', to_verify: 'en cours de vérification', refused: 'non retrouvé : à régler à la livraison', unpaid: 'à la livraison' }[o.pay.status] || ''}</b></div>` : ''}</section>
+        ${o.pay ? `<div class="kv ${o.pay.status === 'paid' ? 'ok' : ''}"><span>Paiement</span><b>${{ mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', cash_on_delivery: 'À la livraison', card: 'Carte bancaire' }[o.pay.method] || 'À la livraison'} · ${{ paid: 'reçu ✔', to_verify: 'en cours de vérification', refused: 'non retrouvé : à régler à la livraison', unpaid: 'à la livraison' }[o.pay.status] || ''}</b></div>` : ''}</section>
       <div class="tr-actions">${help ? `<a class="btn btn-wa" href="${esc(help)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Une question ? WhatsApp</a>` : ''}<a class="btn btn-ghost" href="boutique.html"><i class="fa-solid fa-store" aria-hidden="true"></i> Retour à la boutique</a></div>
       <p class="tr-state ${cancelled ? 'bad' : ''}">${cancelled ? 'Commande annulée' : idx >= 0 ? `Étape ${idx + 1} sur ${STEPS.length} · ${esc(STEPS[idx][1])}` : ''}</p>`;
-    out.hidden = false; out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    out.hidden = false; if (!silent) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    out.querySelector('#geoShare')?.addEventListener('click', shareGeo);
+    clearTimeout(refreshT); if (o.status === 'out_for_delivery') refreshT = setTimeout(() => lookup(true), 30000);
+  }
+  /* V48 : position du livreur et du client */
+  let refreshT = null;
+  function geoBox(o) {
+    if (o.fulfillment === 'pickup' || ['delivered', 'cancelled', 'converted'].includes(o.status)) return '';
+    const d = o.driver; const ago = d ? Math.max(0, Math.round((Date.now() - new Date(d.updated_at)) / 60000)) : 0;
+    return `<section class="box geo-box">${d ? `<div class="geo-driver"><span class="ill"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><div><b>${esc(d.name || 'Votre livreur')} arrive${d.distance_m != null ? ` · à ≈ ${(d.distance_m / 1000).toFixed(1).replace('.', ',')} km` : ''}</b><small>Position mise à jour ${ago ? 'il y a ' + ago + ' min' : 'à l’instant'} · actualisation automatique</small></div><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}">Voir sur la carte</a></div>` : ''}
+      ${o.geo ? '<p class="geo-ok"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Votre position est partagée : le livreur vient directement chez vous. <button type="button" class="linkish" id="geoShare">Mettre à jour</button></p>'
+        : '<div class="geo-ask"><p><b>📍 Aidez le livreur à vous trouver</b><br><small>Partagez votre position exacte (une seule fois, seulement pour cette commande).</small></p><button type="button" class="btn btn-green btn-sm" id="geoShare"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Partager ma position</button></div>'}</section>`;
+  }
+  function shareGeo(e) {
+    const b = e.currentTarget; if (!navigator.geolocation) { alert('La localisation n’est pas disponible sur cet appareil.'); return; }
+    b.disabled = true; b.textContent = 'Localisation…';
+    navigator.geolocation.getCurrentPosition(async p => {
+      const { error } = await sb.rpc('set_order_location', { p_number: form.number.value.trim().toUpperCase(), p_phone: form.phone.value.trim(), p_lat: p.coords.latitude, p_lng: p.coords.longitude });
+      if (error) { b.disabled = false; b.textContent = 'Réessayer'; alert(/^[A-ZÀ-Ü]/.test(error.message) ? error.message : 'Envoi impossible, réessayez.'); return; }
+      lookup(true);
+    }, () => { b.disabled = false; b.textContent = 'Partager ma position'; alert('Autorisez la localisation dans votre navigateur pour partager votre position.'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
   }
 
+  async function lookup(silent) {
+    const { data, error } = await sb.rpc('get_public_order', { p_number: form.number.value.trim().toUpperCase(), p_phone: form.phone.value.trim() });
+    if (error || !data) return; try { const { data: pay } = await sb.rpc('get_public_order_payment', { p_number: data.number, p_phone: form.phone.value.trim() }); if (pay) data.pay = pay; } catch (_) {}
+    render(data, silent);
+  }
   form.addEventListener('submit', async e => {
     e.preventDefault(); err.hidden = true;
     const num = form.number.value.trim().toUpperCase(), phone = form.phone.value.trim();
@@ -63,5 +89,10 @@
     try { const { data: pay } = await sb.rpc('get_public_order_payment', { p_number: num, p_phone: phone }); if (pay) data.pay = pay; } catch (_) {}
     render(data);
   });
-  if (params.get('n') && form.phone.value) form.requestSubmit();
+  // Retour du paiement par carte : vérification auprès du partenaire avant d'afficher la commande
+  (async () => {
+    const r = params.get('r');
+    if (r && /^MYRA[A-Z0-9]{16}$/.test(r)) { for (let i = 0; i < 6; i++) { try { const { data } = await sb.functions.invoke('myra-card', { body: { action: 'status', reference: r } }); if (data?.status && data.status !== 'PENDING') break; } catch (_) {} await new Promise(x => setTimeout(x, 2500)); } }
+    if (params.get('n') && form.phone.value) form.requestSubmit();
+  })();
 })();

@@ -71,7 +71,7 @@
     async render(host, app) {
       X.loading(host);
       let products, lots = [], company = {};
-      try { products = await X.load('products', 'id,name,unit,sale_price,sku,is_active', 'name', true); } catch (e) { return X.errorPanel(host, e); }
+      try { products = await X.load('products', 'id,name,unit,sale_price,sku,is_active,allergens,storage_instructions', 'name', true).catch(() => X.load('products', 'id,name,unit,sale_price,sku,is_active', 'name', true)); } catch (e) { return X.errorPanel(host, e); }
       try { lots = await X.load('product_lots', 'id,lot_number,product_id,expiry_date,production_date', 'production_date', false); } catch (_) { lots = []; }
       try { company = await app.getCompanyDocumentInfo(); } catch (_) {}
       host.innerHTML = X.head('Étiquettes', 'Imprimez des étiquettes avec prix, lot, date limite et QR code (format A4, 3 × 8 par page).')
@@ -81,13 +81,13 @@
       const labelHtml = () => {
         const p = products.find(x => x.id === f.elements.product.value); const l = lots.find(x => x.id === f.elements.lot.value);
         const qrText = f.elements.qr.value === 'lot' && l ? `MYRA:LOT:${l.lot_number}` : f.elements.qr.value === 'none' ? '' : `MYRA:PRODUIT:${p.id}`;
-        return `<div class="lbl"><div class="lbl-txt"><small>${esc(company.name || 'Les saveurs de Myra')}</small><b>${esc(p.name)}</b><span>${esc(p.unit || '')}</span><strong>${money(p.sale_price)}</strong>${l ? `<em>Lot ${esc(l.lot_number)}</em><em>À consommer avant le ${fdate(l.expiry_date)}</em>` : ''}</div>${qrText ? `<div class="lbl-qr">${X.qrSvg(qrText, 2)}</div>` : ''}</div>`;
+        return `<div class="lbl"><div class="lbl-txt"><small>${esc(company.name || 'Les saveurs de Myra')}</small><b>${esc(p.name)}</b><span>${esc(p.unit || '')}</span><strong>${money(p.sale_price)}</strong>${p.allergens ? `<em class="lbl-al">Allergènes : ${esc(p.allergens)}</em>` : ''}${p.storage_instructions ? `<em>${esc(p.storage_instructions)}</em>` : ''}${l ? `<em>Lot ${esc(l.lot_number)}</em><em>À consommer avant le ${fdate(l.expiry_date)}</em>` : ''}</div>${qrText ? `<div class="lbl-qr">${X.qrSvg(qrText, 2)}</div>` : ''}</div>`;
       };
       const preview = () => { host.querySelector('#lblPreview').innerHTML = products.length ? labelHtml() : '<p class="muted">Ajoutez d’abord des produits.</p>'; };
       f.elements.product.addEventListener('change', fillLots); f.elements.lot.addEventListener('change', preview); f.elements.qr.addEventListener('change', preview);
       f.addEventListener('submit', e => {
         e.preventDefault(); const n = Math.max(1, Math.min(240, Number(f.elements.copies.value) || 1)); const one = labelHtml();
-        X.printHtml('Étiquettes', `<div class="sheet">${Array.from({ length: n }, () => one).join('')}</div>`, `body{margin:0}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:0}.lbl{height:37mm;padding:3mm 4mm;border:1px dashed #ccc;display:flex;gap:3mm;align-items:center;overflow:hidden}.lbl-txt{flex:1;display:flex;flex-direction:column;line-height:1.2;min-width:0}.lbl-txt small{font-size:7pt;color:#557}.lbl-txt b{font-size:10pt}.lbl-txt span{font-size:8pt;color:#555}.lbl-txt strong{font-size:12pt;margin:1mm 0}.lbl-txt em{font-style:normal;font-size:7pt}.lbl-qr svg{width:20mm;height:20mm}@page{size:A4;margin:8mm}`);
+        X.printHtml('Étiquettes', `<div class="sheet">${Array.from({ length: n }, () => one).join('')}</div>`, `body{margin:0}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:0}.lbl{height:37mm;padding:3mm 4mm;border:1px dashed #ccc;display:flex;gap:3mm;align-items:center;overflow:hidden}.lbl-txt{flex:1;display:flex;flex-direction:column;line-height:1.2;min-width:0}.lbl-txt small{font-size:7pt;color:#557}.lbl-txt b{font-size:10pt}.lbl-txt span{font-size:8pt;color:#555}.lbl-txt strong{font-size:12pt;margin:1mm 0}.lbl-txt em{font-style:normal;font-size:7pt}.lbl-txt em.lbl-al{font-weight:700}.lbl-qr svg{width:20mm;height:20mm}@page{size:A4;margin:8mm}`);
       });
       if (products.length) fillLots();
     }

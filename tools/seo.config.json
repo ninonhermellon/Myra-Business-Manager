@@ -98,6 +98,18 @@
       "robots": "noindex, nofollow",
       "type": "website",
       "noCanonical": true
+    },
+    "pay.html": {
+      "path": "/pay.html",
+      "title": "Paiement · Les saveurs de Myra",
+      "description": "Réglez votre commande ou votre acompte en toute sécurité : MTN MoMo, Airtel Money ou carte bancaire, chez Les saveurs de Myra.",
+      "ogTitle": "Paiement sécurisé · Les saveurs de Myra",
+      "ogDescription": "Réglez en toute sécurité par Mobile Money ou carte bancaire.",
+      "image": "/assets/og/og-boutique.jpg",
+      "imageAlt": "Commander chez Les saveurs de Myra",
+      "robots": "noindex, nofollow",
+      "type": "website",
+      "noCanonical": true
     }
   }
 }

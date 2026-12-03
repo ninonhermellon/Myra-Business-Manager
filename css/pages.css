@@ -76,3 +76,10 @@ body{background:#fff}
 .tr-hero.warn .ill{background:#fff4d6;color:#a87500}
 .kv.tot.bad b{color:#D11A05}
 @media print{#siteTop,#siteFoot,.doc-bar,.tr-actions,header.top,footer.foot{display:none!important}#docFrame{box-shadow:none}}
+/* V48 — suivi : position du livreur et du client */
+.geo-box{display:flex;flex-direction:column;gap:12px}
+.geo-driver{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.geo-driver .ill{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#eaf6df;color:#033B02;font-size:18px}
+.geo-driver div{flex:1;min-width:180px}.geo-driver small{display:block;color:#66756b}
+.geo-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.geo-ask p{margin:0}.geo-ask small{color:#66756b}
+.geo-ok{margin:0;color:#22401f}.geo-ok i{color:#348907}
+.linkish{background:none;border:0;padding:0;color:#DB820A;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}

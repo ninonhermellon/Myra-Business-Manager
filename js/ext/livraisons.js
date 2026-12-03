@@ -31,7 +31,7 @@
     async render(host, app) {
       let scope = isLead() && app.state.profile?.role !== 'driver' ? 'all' : 'mine'; let drivers = [];
       host.innerHTML = X.head('Livraisons', 'Votre tournée : appeler le client, itinéraire, preuve de livraison et argent encaissé.', isLead() ? `<div class="seg" role="group" aria-label="Livraisons affichées"><button type="button" data-scope="mine">Mes livraisons</button><button type="button" data-scope="all">Toutes</button></div>` : '')
-        + '<div id="dvKpis"></div><div id="dvVerify"></div><div id="dvList"></div>';
+        + '<div id="dvGps"></div><div id="dvKpis"></div><div id="dvVerify"></div><div id="dvList"></div>';
       if (canAssign()) { const { data } = await app.sb.rpc('get_team_members'); drivers = (data || []).filter(p => p.is_active); }
       const segs = host.querySelectorAll('[data-scope]');
       const setSeg = () => segs.forEach(b => { b.classList.toggle('on', b.dataset.scope === scope); b.setAttribute('aria-pressed', String(b.dataset.scope === scope)); });
@@ -50,11 +50,12 @@
         const rows = data || []; const open = rows.filter(r => r.status !== 'delivered'); const done = rows.filter(r => r.status === 'delivered');
         host.querySelector('#dvKpis').innerHTML = X.kpis([['fa-motorcycle', 'En route', rows.filter(r => r.status === 'out_for_delivery').length, 'livraisons en cours', 'k-amber'], ['fa-box', 'À livrer', open.length, 'commandes', 'k-blue'], ['fa-circle-check', 'Livrées (24 h)', done.length, 'terminées', 'k-green'], ['fa-coins', 'Encaissé en livraison', money(done.reduce((n, r) => n + Number(r.cash_collected || 0), 0)), 'à remettre à la caisse', 'k-pink']]);
         const card = r => {
-          const s = ST[r.status] || [r.status, 'info']; const p = PST[r.payment_status] || PST.unpaid; const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([r.address, r.zone, 'Brazzaville'].filter(Boolean).join(', '));
+          const s = ST[r.status] || [r.status, 'info']; const p = PST[r.payment_status] || PST.unpaid; const maps = r.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}` : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([r.address, r.zone, 'Brazzaville'].filter(Boolean).join(', '));
+          const dist = GPS.pos && r.lat != null ? distKm(GPS.pos.lat, GPS.pos.lng, Number(r.lat), Number(r.lng)) : null;
           const wa = X.waNumber(r.whatsapp || r.phone);
           return `<article class="dv-card ${r.status}" data-id="${r.id}"><header><b>${esc(r.order_number)}</b><span class="tag ${s[1]}">${s[0]}</span>${r.requested ? `<small class="muted">pour le ${new Date(r.requested).toLocaleDateString('fr-FR')}</small>` : ''}</header>
             <div class="dv-who"><i class="fa-solid fa-user"></i> <b>${esc(r.customer || 'Client')}</b>${r.phone ? ` · ${esc(r.phone)}` : ''}</div>
-            <div class="dv-addr"><i class="fa-solid fa-location-dot"></i> ${esc(r.address || 'Adresse à préciser')}${r.zone ? ` · <b>${esc(r.zone)}</b>` : ''}</div>
+            <div class="dv-addr"><i class="fa-solid fa-location-dot"></i> ${esc(r.address || 'Adresse à préciser')}${r.zone ? ` · <b>${esc(r.zone)}</b>` : ''}${r.lat != null ? ` · <span class="dv-geo" title="Le client a partagé sa position exacte">📍 position exacte${dist != null ? ' · ≈ ' + dist.toFixed(1).replace('.', ',') + ' km' : ''}</span>` : ''}</div>
             <div class="dv-items"><i class="fa-solid fa-basket-shopping"></i> ${esc(r.items || '')}</div>
             <div class="dv-money"><span>Total ${money(r.total)}</span><span class="tm-state ${p[1]}">${esc(PAY[r.payment_method] || 'À la livraison')} · ${p[0]}</span>${r.status !== 'delivered' ? `<b class="dv-collect">${Number(r.to_collect) ? 'À encaisser : ' + money(r.to_collect) : 'Rien à encaisser'}</b>` : `<b>Encaissé : ${money(r.cash_collected || 0)}</b>`}</div>
             ${r.delivery_note ? `<p class="muted small"><i class="fa-solid fa-note-sticky"></i> ${esc(r.delivery_note)}</p>` : ''}
@@ -84,9 +85,49 @@
           });
         });
       }
-      verifyPanel(); load();
+      /* Position du livreur partagée avec le client (page de suivi) + tournée conseillée */
+      function gpsPanel() {
+        const box = host.querySelector('#dvGps'); if (!box) return;
+        box.innerHTML = `<section class="card dv-gps"><div class="dv-gps-row"><span class="m-txt"><b><i class="fa-solid fa-location-crosshairs"></i> ${GPS.watch ? 'Position partagée avec vos clients' : 'Partager ma position pendant la tournée'}</b><small>${GPS.watch ? (GPS.pos ? 'Dernière mise à jour ' + new Date(GPS.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Recherche du GPS…') : 'Le client suit votre arrivée sur sa page de commande. Rien n’est partagé hors tournée.'}</small></span>
+          <button type="button" class="btn ${GPS.watch ? 'light' : 'primary'} sm" id="dvGpsBtn">${GPS.watch ? 'Arrêter' : 'Activer'}</button><button type="button" class="btn light sm" id="dvTour"><i class="fa-solid fa-route"></i> Tournée conseillée</button></div></section>`;
+        box.querySelector('#dvGpsBtn').onclick = () => { if (GPS.watch) stopGps(app); else startGps(app, () => { gpsPanel(); }); gpsPanel(); };
+        box.querySelector('#dvTour').onclick = () => tour(app, scope);
+      }
+      GPS.onUpdate = () => gpsPanel();
+      gpsPanel(); verifyPanel(); load();
     }
   };
+
+  /* ---------- GPS ---------- */
+  const GPS = { watch: null, pos: null, at: null, last: 0, onUpdate: null };
+  function distKm(a, b, c, d) { const R = 6371, r = x => x * Math.PI / 180; const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+  function startGps(app, cb) {
+    if (!navigator.geolocation) return app.toast('Le GPS n’est pas disponible sur cet appareil.', true);
+    GPS.watch = navigator.geolocation.watchPosition(async p => {
+      GPS.pos = { lat: p.coords.latitude, lng: p.coords.longitude }; GPS.at = Date.now();
+      if (Date.now() - GPS.last > 20000) { GPS.last = Date.now(); const { error } = await app.sb.rpc('update_driver_location', { p_lat: GPS.pos.lat, p_lng: GPS.pos.lng, p_accuracy: Math.round(p.coords.accuracy || 0), p_sharing: true }); if (error) app.toast(X.explain(error), true); }
+      GPS.onUpdate?.(); cb?.();
+    }, e => { app.toast(e.code === 1 ? 'Autorisez la localisation pour partager votre position.' : 'Position GPS introuvable pour le moment.', true); stopGps(app); GPS.onUpdate?.(); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
+  }
+  function stopGps(app) { if (GPS.watch != null) navigator.geolocation.clearWatch(GPS.watch); GPS.watch = null; app.sb.rpc('update_driver_location', { p_lat: 0, p_lng: 0, p_accuracy: null, p_sharing: false }).then(() => {}, () => {}); }
+  window.MyraGps = { state: GPS, distKm };
+
+  async function tour(app, scope) {
+    const { data, error } = await app.sb.rpc('get_deliveries', { p_scope: scope }); if (error) return app.toast(X.explain(error), true);
+    const open = (data || []).filter(r => ['confirmed', 'processing', 'ready', 'out_for_delivery'].includes(r.status) && r.fulfillment !== 'pickup');
+    if (!open.length) return app.toast('Aucune livraison à faire.', true);
+    const geo = open.filter(r => r.lat != null), rest = open.filter(r => r.lat == null);
+    let cur = GPS.pos ? { lat: GPS.pos.lat, lng: GPS.pos.lng } : null; const order = [];
+    const left = [...geo]; while (left.length) { let best = 0; if (cur) left.forEach((r, i) => { if (distKm(cur.lat, cur.lng, +r.lat, +r.lng) < distKm(cur.lat, cur.lng, +left[best].lat, +left[best].lng)) best = i; }); const n = left.splice(best, 1)[0]; order.push(n); cur = { lat: +n.lat, lng: +n.lng }; }
+    const zoneRank = z => /zone a/i.test(z || '') ? 1 : /zone b/i.test(z || '') ? 2 : /zone c/i.test(z || '') ? 3 : 4;
+    rest.sort((a, b) => zoneRank(a.zone) - zoneRank(b.zone) || String(a.zone || '').localeCompare(String(b.zone || ''))); order.push(...rest);
+    const pts = order.filter(r => r.lat != null).slice(0, 9).map(r => `${r.lat},${r.lng}`);
+    const url = pts.length ? `https://www.google.com/maps/dir/${GPS.pos ? `${GPS.pos.lat},${GPS.pos.lng}/` : ''}${pts.join('/')}` : null;
+    let km = 0; let p0 = GPS.pos; order.filter(r => r.lat != null).forEach(r => { if (p0) km += distKm(p0.lat, p0.lng, +r.lat, +r.lng); p0 = { lat: +r.lat, lng: +r.lng }; });
+    X.modal('Tournée conseillée', `<p class="muted">${order.length} livraison(s)${km ? ` · environ ${km.toFixed(1).replace('.', ',')} km` : ''}. Les clients qui ont partagé leur position sont classés du plus proche au plus loin, les autres par zone (A, puis B, puis C).</p>
+      <ol class="dv-tour">${order.map(r => `<li><b>${esc(r.customer || 'Client')}</b> · ${esc(r.order_number)}<br><small>${esc([r.address, r.zone].filter(Boolean).join(' · '))}${r.lat != null ? ' · 📍' : ''}</small></li>`).join('')}</ol>
+      ${url ? `<a class="btn primary full" target="_blank" rel="noopener" href="${esc(url)}"><i class="fa-solid fa-route"></i> Ouvrir l’itinéraire dans Google Maps</a>` : '<p class="muted small">Aucun client n’a encore partagé sa position : l’itinéraire complet sera disponible dès qu’ils le feront (lien dans leur page de suivi).</p>'}`);
+  }
 
   /* ---------- Zones de livraison ---------- */
   /* ---------- V42 : calcul automatique des frais de livraison (zones A / B / C) ---------- */
