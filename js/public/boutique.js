@@ -42,6 +42,14 @@
   const thumb = (p, cls = '') => p.image ? `<img class="${cls}" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" data-cls="${cls}">` : `<span class="ph ${cls}"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i></span>`;
   document.addEventListener('error', e => { const img = e.target; if (img.tagName === 'IMG' && img.dataset.cls !== undefined) { const s = document.createElement('span'); s.className = 'ph ' + img.dataset.cls; s.innerHTML = '<i class="fa-solid fa-bowl-food" aria-hidden="true"></i>'; img.replaceWith(s); } }, true);
   const waLink = text => S.wa ? `https://wa.me/${S.wa}?text=${encodeURIComponent(text)}` : '';
+  /* V51 : poids net lu dans le nom du produit (« Marinade Universelle 500g » → 500 g), disponibilité et autres formats */
+  const WEIGHT = /(\d+(?:[.,]\d+)?)\s*(kg|g)\b/i;
+  const weightOf = p => { const m = WEIGHT.exec(p?.name || ''); return m ? `${m[1].replace('.', ',')} ${m[2].toLowerCase()}` : ''; };
+  const gramsOf = p => { const m = WEIGHT.exec(p?.name || ''); return m ? Number(m[1].replace(',', '.')) * (/kg/i.test(m[2]) ? 1000 : 1) : 0; };
+  const availHtml = p => p.available ? '<span class="avail">Disponible</span>' : '<span class="avail wait">Sur commande</span>';
+  const metaHtml = (p, cls) => `<p class="${cls}">${availHtml(p)}${weightOf(p) ? `<span>Poids net : ${esc(weightOf(p))}</span>` : ''}</p>`;
+  const baseName = p => norm(String(p.name || '').replace(WEIGHT, ''));
+  const formatsOf = p => gramsOf(p) ? S.products.filter(x => gramsOf(x) && baseName(x) === baseName(p)).sort((a, b) => gramsOf(a) - gramsOf(b)) : [];
 
   /* ---------- Panier ---------- */
   const cartLines = () => S.cart.map(l => ({ ...l, p: byId(l.id) })).filter(l => l.p);
@@ -111,6 +119,8 @@
         <h2>${esc(p.name)}</h2>
         ${p.reviews ? `<p class="pd-rate">${stars(p.rating)} <span>${Number(p.rating).toFixed(1)} · ${p.reviews} avis</span></p>` : ''}
         <p class="pd-price">${money(p.price)}<small>${unitLabel(p)}</small></p>
+        ${metaHtml(p, 'pd-meta')}
+        ${formatsOf(p).length > 1 ? `<div class="pd-formats"><span>Formats</span>${formatsOf(p).map(x => `<button type="button" data-fmt="${esc(x.id)}" class="${x.id === p.id ? 'on' : ''}" aria-pressed="${x.id === p.id}">${esc(weightOf(x))} · ${money(x.price)}</button>`).join('')}</div>` : ''}
         ${p.available ? '' : '<p class="pd-note"><i class="fa-solid fa-clock" aria-hidden="true"></i> Préparé sur commande : nous vous confirmons le délai par téléphone.</p>'}
         ${p.description ? `<p class="pd-desc">${esc(p.description)}</p>` : ''}
         ${p.ingredients || p.allergens || p.storage ? `<div class="pd-info">${p.ingredients ? `<p><b>Composition :</b> ${esc(p.ingredients)}</p>` : ''}${p.allergens ? `<p class="pd-al"><b>Allergènes :</b> ${String(p.allergens).split(/\s*,\s*/).filter(Boolean).map(a => `<span>${esc(a)}</span>`).join('')}</p>` : ''}${p.storage ? `<p><b>Conservation :</b> ${esc(p.storage)}</p>` : ''}</div>` : ''}
@@ -123,6 +133,7 @@
         <section class="pd-rev" id="pdReviews" aria-label="Avis clients"><div class="rv-head"><h3>Avis clients</h3><button type="button" class="btn btn-ghost btn-sm" id="pdRate"><i class="fa-regular fa-star" aria-hidden="true"></i> Donner mon avis</button></div><div id="rvBody"><p class="muted">Chargement des avis…</p></div></section>
       </div>`, 'pd');
     bindGallery(el);
+    el.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { if (b.dataset.fmt !== p.id) openProduct(b.dataset.fmt); });
     loadReviews(p, el);
     if (!open) return;
     bindStepper(el, v => { qty = v; el.querySelector('#pdTotal').textContent = money(p.price * v); });
@@ -393,10 +404,11 @@
       <div class="card-body">
         ${p.category ? `<small class="card-cat">${esc(p.category)}</small>` : ''}
         <h3>${esc(p.name)}</h3>
+        ${rank ? '' : metaHtml(p, 'card-meta')}
         ${p.description && !rank ? `<p class="card-desc">${esc(p.description)}</p>` : ''}
         ${p.reviews ? `<p class="card-rate">${stars(p.rating)} <span>${p.reviews} avis</span></p>` : ''}
         <p class="price">${money(p.price)}<small>${p.unit ? '/ ' + esc(p.unit) : ''}</small></p>
-        ${S.shop.open !== false ? `<button type="button" class="add" data-add="${esc(p.id)}"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>` : ''}
+        ${S.shop.open !== false ? `<div class="card-acts"><button type="button" class="add" data-add="${esc(p.id)}"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>${!rank && S.wa ? `<a class="card-wa" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a>` : ''}</div>` : ''}
       </div></article>`;
   function bindCards(root) {
     root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openProduct(b.dataset.open));
@@ -408,7 +420,7 @@
   function setCat(id, scroll) { S.cat = id; S.limit = 12; $('#searchCat').value = id; paintChips(); paintCats(); paintGrid(); if (scroll) $('#produits').scrollIntoView({ behavior: 'smooth' }); }
   function paintChips() {
     const chips = [['', 'Tout']].concat(S.categories.map(c => [c.id, c.name]));
-    $('#chips').hidden = S.categories.length < 1;
+    $('#chips').hidden = S.categories.length < 2;
     $('#chips').innerHTML = chips.map(([id, n]) => `<button type="button" role="tab" aria-selected="${S.cat === id}" class="chip ${S.cat === id ? 'on' : ''}" data-cat="${esc(id)}">${esc(n)}</button>`).join('');
     $('#chips').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => setCat(b.dataset.cat));
   }
@@ -418,33 +430,35 @@
     const all = { id: '', name: 'Tous les produits', img: '', n: S.products.length, icon: 'fa-border-all' };
     $('#cats').innerHTML = [...tiles, all].map(t => `<button type="button" class="cat ${S.cat === t.id ? 'on' : ''}" data-tile="${esc(t.id)}"><span class="cat-img">${t.img ? `<img src="${esc(t.img)}" alt="" loading="lazy">` : `<i class="fa-solid ${t.icon || 'fa-jar'}" aria-hidden="true"></i>`}</span><b>${esc(t.name)}</b><small>${t.n} produit${t.n > 1 ? 's' : ''}</small></button>`).join('');
     $('#cats').querySelectorAll('[data-tile]').forEach(b => b.onclick = () => setCat(b.dataset.tile, true));
+    // V51 : une seule catégorie = section inutile (le même pot répété) ; elle revient dès la 2e catégorie
+    $('#categories').hidden = S.categories.length < 2; $('#navCats').hidden = S.categories.length < 2;
   }
   function paintGrid() {
     const q = S.q.trim().toLowerCase();
     const list = S.products.filter(p => (!S.cat || p.category_id === S.cat) && (!q || (p.name + ' ' + (p.description || '') + ' ' + (p.category || '')).toLowerCase().includes(q)));
+    $('#grid').classList.toggle('few', list.length > 0 && list.length <= 2);
     $('#grid').innerHTML = list.slice(0, S.limit).map(p => card(p)).join('') || `<div class="none"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><p>${S.products.length ? 'Aucun produit ne correspond à votre recherche.' : 'Nos produits arrivent très bientôt.'}</p></div>`;
     $('#moreBtn').hidden = list.length <= S.limit; $('#moreBtn').textContent = `Voir plus (${list.length - S.limit})`;
     $('#catSub').textContent = `${list.length} produit${list.length > 1 ? 's' : ''}${S.cat ? ' · ' + (S.categories.find(c => c.id === S.cat)?.name || '') : ''}`;
     bindCards($('#grid'));
   }
   function paintHero() {
-    const art = $('#heroArt'), withImg = S.products.filter(p => p.image), minPrice = Math.min(...S.products.map(p => p.price).filter(Boolean));
+    const art = $('#heroArt'), minPrice = Math.min(...S.products.map(p => p.price).filter(Boolean));
     const rated = S.products.filter(p => p.reviews); const avg = rated.length ? rated.reduce((n, p) => n + p.rating * p.reviews, 0) / rated.reduce((n, p) => n + p.reviews, 0) : 0;
-    let inner = '<div class="ha-bg"></div>';
-    if (S.shop.hero_image) inner += `<img class="ha-cover" src="${esc(S.shop.hero_image)}" alt="">`;
-    else if (document.querySelector('#heroArt .ha-cover')) inner = `<img class="ha-cover" src="assets/hero-marinade.jpg" alt="Marinade universelle Les saveurs de Myra, 100 % naturelle">`;
-    else if (withImg.length) inner += `<img class="ha-main" src="${esc(withImg[0].image)}" alt="">` + (withImg[1] ? `<img class="ha-side a" src="${esc(withImg[1].image)}" alt="">` : '') + (withImg[2] ? `<img class="ha-side b" src="${esc(withImg[2].image)}" alt="">` : '');
-    else inner += '<img class="ha-logo" src="assets/logo-les-saveurs-de-myra.png" alt="">';
-    if (isFinite(minPrice) && !inner.includes('hero-marinade')) inner += `<div class="ha-badge">À partir de<b>${money(minPrice)}</b></div>`;
-    if (avg) inner += `<div class="ha-rate"><i class="fa-solid fa-star" aria-hidden="true"></i> ${avg.toFixed(1)} / 5 · ${rated.reduce((n, p) => n + p.reviews, 0)} avis</div>`;
-    art.innerHTML = inner;
+    art.querySelectorAll('.ha-badge,.ha-rate').forEach(x => x.remove());
+    if (isFinite(minPrice)) art.insertAdjacentHTML('beforeend', `<div class="ha-badge">À partir de<b>${money(minPrice)}</b></div>`);
+    if (avg) art.insertAdjacentHTML('beforeend', `<div class="ha-rate"><i class="fa-solid fa-star" aria-hidden="true"></i> ${avg.toFixed(1)} / 5 · ${rated.reduce((n, p) => n + p.reviews, 0)} avis</div>`);
+    // Image d'accueil choisie dans Paramètres : affichée en bannière, en entier (pas de texte coupé sur téléphone)
+    const bn = $('#brandBanner');
+    if (S.shop.hero_image) { if (bn.dataset.src !== S.shop.hero_image) { bn.innerHTML = `<img src="${esc(S.shop.hero_image)}" alt="${esc(S.company.name || 'Les Saveurs de Myra')} — la Marinade Universelle" loading="lazy" decoding="async">`; bn.dataset.src = S.shop.hero_image; } bn.hidden = false; }
+    else { bn.hidden = true; bn.innerHTML = ''; delete bn.dataset.src; }
   }
   const promoLabel = pr => pr.type === 'percent' ? `− ${Number(pr.value)} %` : `− ${money(pr.value)}`;
   function usePromo(code) { S.promoCode = code; toast(`Code ${code} : il sera appliqué à votre commande`); $('#produits').scrollIntoView({ behavior: 'smooth' }); }
   function paintPromos() {
     const imgs = S.products.filter(p => p.image).map(p => p.image);
     const banners = S.promos.slice(0, 2).map((pr, i) => ({ chip: promoLabel(pr) + (Number(pr.min_order) ? ` dès ${money(pr.min_order)}` : ''), title: pr.name, text: pr.description || 'Offre valable sur toute la boutique.', code: pr.code, img: imgs[i] || imgs[0] }));
-    const defaults = [{ chip: 'Fait maison', title: 'Le goût de la tradition', text: 'Recettes maison préparées avec soin, comme à la maison.', icon: 'fa-hand-holding-heart', img: imgs[0] }, { chip: 'Brazzaville', title: 'Livré chez vous', text: S.shop.delivery || 'Livraison à domicile, frais confirmés par téléphone.', icon: 'fa-motorcycle', img: imgs[1] }];
+    const defaults = [{ chip: 'Made in Congo', title: 'Une cuillère suffit.', text: 'La marinade naturelle qui révèle le goût de vos plats : poulet, poisson, viandes, grillades.', icon: 'fa-leaf', img: imgs[0] }, { chip: 'Brazzaville', title: 'Livré chez vous', text: S.shop.delivery || 'Livraison à domicile, frais confirmés par téléphone.', icon: 'fa-motorcycle', img: imgs[1] }];
     while (banners.length < 2) banners.push(defaults[banners.length]);
     $('#promos').innerHTML = banners.map((b, i) => `<div class="promo ${i ? 'mint' : ''}"><div class="promo-txt"><span class="promo-chip">${esc(b.chip)}</span><h3>${esc(b.title)}</h3><p>${esc(b.text)}</p>${b.code ? `<span class="promo-code">${esc(b.code)}</span><button type="button" class="btn btn-green btn-sm" data-code="${esc(b.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>` : `<a class="btn btn-green btn-sm" href="#produits">Découvrir <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>`}</div>${b.img ? `<img class="promo-img" src="${esc(b.img)}" alt="" loading="lazy">` : `<i class="fa-solid ${b.icon || 'fa-tag'} promo-ico" aria-hidden="true"></i>`}</div>`).join('');
     $('#promos').querySelectorAll('[data-code]').forEach(b => b.onclick = () => usePromo(b.dataset.code));
@@ -463,14 +477,14 @@
     tick(); cdTimer = setInterval(tick, 1000);
   }
   function paintPopular() {
-    const list = S.popular.map(byId).filter(Boolean).slice(0, 4);
+    const list = S.products.length < 3 ? [] : S.popular.map(byId).filter(Boolean).slice(0, 4);
     $('#populaires').hidden = !list.length; $('#navPop').hidden = !list.length; if (!list.length) return;
     $('#popGrid').innerHTML = list.map((p, i) => card(p, i + 1)).join(''); bindCards($('#popGrid'));
   }
 
   function fill(data) {
     S.shop = data.shop || {}; S.company = data.company || {}; CUR = S.company.currency || 'FCFA';
-    S.categories = data.categories || []; S.popular = data.popular || []; S.promos = data.promos || []; S.zones = data.zones || [];
+    S.categories = (data.categories || []).map(c => ({ ...c, name: String(c.name || '').trim() })); S.popular = data.popular || []; S.promos = data.promos || []; S.zones = data.zones || [];
     const cats = new Map(S.categories.map(c => [c.id, c.name]));
     S.products = (data.products || []).map(p => ({ ...p, price: Number(p.price || 0), category: cats.get(p.category_id) || '' }));
     const name = S.company.name || 'Les saveurs de Myra';
@@ -494,17 +508,23 @@
     $('#closedBanner').hidden = S.shop.open !== false;
     paintHero(); paintCats(); paintPromos(); paintChips(); paintGrid(); paintCountdown(); paintPopular(); paintCart(); productsJsonLd();
     const deep = new URLSearchParams(location.search).get('p'); if (deep && byId(deep) && !layer.firstChild) openProduct(deep);
+    if (new URLSearchParams(location.search).has('panier') && !layer.firstChild && cartCount()) openCart();
+    document.dispatchEvent(new CustomEvent('myra:catalog', { detail: { shop: S.shop, company: S.company, products: S.products, zones: S.zones, wa: S.wa } }));
   }
 
   /* Données structurées des produits (Google : nom, photo, prix, disponibilité) */
+  /* Tout vient du catalogue en direct (prix, disponibilité, photos, avis réels) : rien n'est écrit en dur */
   function productsJsonLd() {
-    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
-    const data = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Produits ' + (S.company.name || 'Les saveurs de Myra'),
+    const brand = S.company.name || 'Les Saveurs de Myra', url = p => location.origin + '/boutique?p=' + encodeURIComponent(p.id);
+    const data = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marinades ' + brand,
       itemListElement: S.products.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: {
-        '@type': 'Product', name: p.name, description: p.description || undefined, image: p.image || undefined, category: p.category || undefined,
-        url: base + 'boutique.html?p=' + encodeURIComponent(p.id),
+        '@type': 'Product', '@id': url(p), name: p.name, description: p.description || undefined, category: p.category || undefined,
+        image: Array.isArray(p.images) && p.images.length ? p.images : p.image ? [p.image] : undefined,
+        brand: { '@type': 'Brand', name: brand }, url: url(p),
+        weight: gramsOf(p) ? { '@type': 'QuantitativeValue', value: gramsOf(p), unitCode: 'GRM' } : undefined,
         aggregateRating: p.reviews ? { '@type': 'AggregateRating', ratingValue: Number(p.rating).toFixed(1), reviewCount: p.reviews } : undefined,
-        offers: { '@type': 'Offer', price: Number(p.price).toFixed(0), priceCurrency: 'XAF', availability: p.available ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder', areaServed: 'Brazzaville' } } })) };
+        offers: { '@type': 'Offer', url: url(p), price: Number(p.price).toFixed(0), priceCurrency: 'XAF', itemCondition: 'https://schema.org/NewCondition',
+          availability: p.available ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder', seller: { '@type': 'Organization', name: brand }, areaServed: { '@type': 'City', name: 'Brazzaville' } } } })) };
     let el = document.getElementById('productsLd');
     if (!el) { el = document.createElement('script'); el.type = 'application/ld+json'; el.id = 'productsLd'; document.head.appendChild(el); }
     el.textContent = JSON.stringify(data);
@@ -515,6 +535,7 @@
     if (cached) fill(cached);
     const { data, error } = await sb.rpc('get_public_catalog');
     if (error || !data) {
+      if (!cached) document.dispatchEvent(new CustomEvent('myra:catalog-error'));
       if (!cached) $('#grid').innerHTML = `<div class="none"><i class="fa-solid fa-wifi" aria-hidden="true"></i><p>Impossible de charger les produits pour le moment.</p><button type="button" class="btn btn-green" id="retry">Réessayer</button></div>`;
       $('#retry')?.addEventListener('click', load); return;
     }
@@ -543,5 +564,6 @@
   $('#searchToggle').addEventListener('click', e => { const open = document.body.classList.toggle('search-open'); e.currentTarget.setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => $('#search').focus(), 50); });
   $('#cartBtn').onclick = openCart; $('#cartBar').onclick = openCart;
   $('#year').textContent = new Date().getFullYear();
+  window.MyraShop = { addToCart: (id, qty = 1) => { addToCart(id, qty); toast(`${byId(id)?.name || 'Produit'} ajouté au panier`); }, openProduct, openCart, openCheckout, money: n => money(n), waLink, weightOf, isOpen: () => S.shop.open !== false };
   load();
 })();

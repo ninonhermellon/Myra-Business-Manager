@@ -1,5 +1,5 @@
 # Les saveurs de Myra
-# Seule la boutique est destinée aux moteurs de recherche ; les autres pages portent « noindex ».
+# Seules la page de la marque (/marinade) et la boutique (/boutique) sont destinées aux moteurs de recherche ; les autres pages portent « noindex ».
 # (Pas de « Disallow » : les aperçus WhatsApp / Facebook doivent pouvoir lire toutes les pages.)
 User-agent: *
 Allow: /

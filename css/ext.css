@@ -505,3 +505,6 @@ html.is-offline #connectionDot{background:#d97706!important}
 .ext-table .cards-m td.sync-detail{flex:1 1 100%;white-space:normal!important;overflow:visible;text-overflow:clip;line-height:1.45}
 .ext-table .cards-m td.sync-actions{flex:1 1 100%;display:flex!important;flex-wrap:wrap;gap:6px}
 .ext-table .cards-m td.sync-actions{justify-content:flex-start!important;align-items:center}.sync-actions .btn{min-height:40px!important;height:auto;padding-top:8px;padding-bottom:8px}
+/* V51 — Écran de connexion : lien discret vers la page publique de la marque (les clients qui tapent l'adresse du site) */
+.auth-client-link{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:13.5px;font-weight:600;color:#3f6a0a;text-decoration:none}
+.auth-client-link:hover{text-decoration:underline}.auth-client-link i{font-size:11px}

@@ -407,6 +407,8 @@ async function setup(ctx, loggedIn = true) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com/, route => route.continue().catch(() => route.abort()));
+  // Balise Google (Tag Manager / Analytics) : jamais contactée pendant les tests (aucune fausse visite envoyée à Google)
+  await ctx.route(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/, route => route.abort());
 }
 
 const PAGES = process.env.PAGES ? process.env.PAGES.split(',') : ['login', 'dashboard', 'sales', 'commandes', 'customers', 'marketing', 'products', 'product_categories', 'finances', 'profile', 'company_settings', 'sync_center', 'modal_sale', 'new_sale', 'menu'];

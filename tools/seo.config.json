@@ -1,20 +1,61 @@
 {
   "siteUrl": "https://lessaveursdemyra.vercel.app",
-  "siteName": "Les saveurs de Myra",
+  "siteName": "Les Saveurs de Myra",
   "locale": "fr_FR",
-  "themeColor": "#033B02",
+  "themeColor": "#0D4426",
   "pages": {
-    "boutique.html": {
-      "path": "/boutique",
-      "title": "Les saveurs de Myra · Commandez en ligne à Brazzaville",
-      "description": "Marinades et produits traditionnels faits maison à Brazzaville. Choisissez vos produits, indiquez la quantité et votre adresse : nous vous livrons. Commande simple, confirmation par téléphone ou WhatsApp.",
-      "ogTitle": "Les saveurs de Myra · Commandez en ligne",
-      "ogDescription": "Marinades et produits faits maison à Brazzaville. Commandez en 1 minute, nous vous livrons.",
-      "image": "/assets/og/og-boutique.jpg",
-      "imageAlt": "Les saveurs de Myra — produits faits maison, commande en ligne à Brazzaville",
+    "marinade.html": {
+      "path": "/marinade",
+      "title": "Marinade naturelle à Brazzaville | Les Saveurs de Myra",
+      "description": "La Marinade Universelle Les Saveurs de Myra : marinade naturelle pour poulet, poisson, viandes et grillades. Made in Congo, livrée à Brazzaville.",
+      "ogTitle": "Le secret de nos marmites. · Marinade Universelle",
+      "ogDescription": "La marinade naturelle qui révèle le goût de vos plats. Une cuillère suffit. Made in Congo.",
+      "image": "/assets/og/og-marinade.jpg",
+      "imageAlt": "Pot de Marinade Universelle Les Saveurs de Myra, 500 g — Le secret de nos marmites.",
       "robots": "index, follow, max-image-preview:large",
       "type": "website",
-      "jsonld": true
+      "jsonld": [
+        "organization",
+        "website"
+      ],
+      "priority": "1.0",
+      "sitemapImages": [
+        "/assets/marinade/pot-500g.jpg",
+        "/assets/marinade/pot-500g-cuisine.jpg"
+      ],
+      "googleTag": true
+    },
+    "boutique.html": {
+      "path": "/boutique",
+      "title": "Acheter votre marinade à Brazzaville | Les Saveurs de Myra",
+      "description": "Boutique en ligne Les Saveurs de Myra : achetez la Marinade Universelle, marinade naturelle pour poulet et poisson. Livraison à Brazzaville, paiement à la livraison ou Mobile Money.",
+      "ogTitle": "La Marinade Universelle, livrée chez vous",
+      "ogDescription": "Commandez en ligne la marinade naturelle Les Saveurs de Myra. Livraison à Brazzaville. Une cuillère suffit.",
+      "image": "/assets/og/og-boutique.jpg",
+      "imageAlt": "La Marinade Universelle Les Saveurs de Myra en cuisine — boutique en ligne à Brazzaville",
+      "robots": "index, follow, max-image-preview:large",
+      "type": "website",
+      "jsonld": [
+        "organization",
+        "website",
+        "breadcrumb"
+      ],
+      "breadcrumb": [
+        [
+          "Accueil",
+          "/marinade"
+        ],
+        [
+          "Boutique",
+          "/boutique"
+        ]
+      ],
+      "priority": "0.9",
+      "sitemapImages": [
+        "/assets/marinade/pot-500g-cuisine.jpg",
+        "/assets/marinade/pot-500g-dessus.jpg"
+      ],
+      "googleTag": true
     },
     "commande.html": {
       "path": "/commande.html",
@@ -26,7 +67,8 @@
       "imageAlt": "Commander chez Les saveurs de Myra",
       "robots": "noindex, follow",
       "type": "website",
-      "noCanonical": true
+      "noCanonical": true,
+      "googleTag": true
     },
     "index.html": {
       "path": "/",
@@ -38,7 +80,8 @@
       "imageAlt": "LSM Business Manager, l’espace de gestion des Saveurs de Myra",
       "robots": "noindex, follow",
       "type": "website",
-      "manifest": true
+      "manifest": true,
+      "themeColor": "#033B02"
     },
     "client.html": {
       "path": "/client.html",
@@ -73,7 +116,8 @@
       "image": "/assets/og/og-app.jpg",
       "imageAlt": "LSM Business Manager",
       "robots": "noindex, nofollow",
-      "type": "website"
+      "type": "website",
+      "themeColor": "#033B02"
     },
     "document.html": {
       "path": "/document.html",
@@ -111,5 +155,21 @@
       "type": "website",
       "noCanonical": true
     }
-  }
+  },
+  "googleSiteVerification": "DOA3_zc6HyZkqfy4mc8l5vNWmG8jhx5IkgT3OfW4Z3Q",
+  "organization": {
+    "name": "Les Saveurs de Myra",
+    "slogan": "Le secret de nos marmites.",
+    "description": "Marque congolaise de marinades naturelles, créatrice de la Marinade Universelle. Made in Congo, à Brazzaville.",
+    "telephone": "+242069007022",
+    "logo": "/assets/icons/public-512.png",
+    "image": "/assets/og/og-marinade.jpg",
+    "sameAs": [
+      "https://www.facebook.com/lessaveursdemyra",
+      "https://www.instagram.com/lessaveursdemyra",
+      "https://www.tiktok.com/@lessaveursdemyra"
+    ],
+    "homePath": "/marinade"
+  },
+  "googleTagManager": "GTM-TXHB8N74"
 }

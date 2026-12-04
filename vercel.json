@@ -58,11 +58,11 @@
       ]
     },
     {
-      "source": "/(boutique|commande|commander|suivi)",
+      "source": "/(boutique|commande|commander|suivi|marinade)",
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "script-src 'self'; frame-src 'none'; frame-ancestors 'none'; default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://fvpvfmlmszcoyhjlgago.supabase.co; connect-src 'self' https://fvpvfmlmszcoyhjlgago.supabase.co wss://fvpvfmlmszcoyhjlgago.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+          "value": "script-src 'self' https://www.googletagmanager.com https://*.googletagmanager.com; frame-src 'none'; frame-ancestors 'none'; default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://fvpvfmlmszcoyhjlgago.supabase.co https://*.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://fvpvfmlmszcoyhjlgago.supabase.co wss://fvpvfmlmszcoyhjlgago.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
         },
         {
           "key": "X-Frame-Options",
@@ -71,7 +71,20 @@
       ]
     },
     {
-      "source": "/(boutique|commande|client|avis|recu|pay)\\.html",
+      "source": "/(boutique|commande|marinade)\\.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "script-src 'self' https://www.googletagmanager.com https://*.googletagmanager.com; frame-src 'none'; frame-ancestors 'none'; default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://fvpvfmlmszcoyhjlgago.supabase.co https://*.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://fvpvfmlmszcoyhjlgago.supabase.co wss://fvpvfmlmszcoyhjlgago.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/(client|avis|recu|pay)\\.html",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -164,6 +177,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/marinade",
+      "destination": "/marinade.html"
+    },
     {
       "source": "/boutique",
       "destination": "/boutique.html"

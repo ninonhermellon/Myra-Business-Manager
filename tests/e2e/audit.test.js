@@ -20,7 +20,7 @@ srv.on('request', (req, res) => {
 const WIDTHS = [320, 375, 414, 768, 1024, 1440];
 srv.listen(0, async () => {
   const base = `http://localhost:${srv.address().port}`; const b = await chromium.launch();
-  const PUBLIC = [['/boutique', 'Boutique'], ['/boutique.html', 'Boutique (.html)'], ['/client.html?t=' + 'a'.repeat(64), 'Espace client'], ['/avis.html?t=' + 'c'.repeat(64), 'Avis']];
+  const PUBLIC = [['/marinade', 'Accueil de la marque'], ['/boutique', 'Boutique'], ['/boutique.html', 'Boutique (.html)'], ['/client.html?t=' + 'a'.repeat(64), 'Espace client'], ['/avis.html?t=' + 'c'.repeat(64), 'Avis']];
   for (const [url, name] of PUBLIC) {
     const csp = [], errs = [], over = [];
     for (const w of WIDTHS) {
@@ -31,7 +31,10 @@ srv.listen(0, async () => {
       const r = await p.goto(base + url); await p.waitForTimeout(1300);
       if (w === 375) {
         const h = r.headers();
-        check(`${name} : CSP stricte (aucun script injecté)`, /script-src 'self';/.test(h['content-security-policy'] || '') && h['x-frame-options'] === 'DENY', h['content-security-policy']?.slice(0, 40));
+        // V51 : la balise Google (Tag Manager) est autorisée sur l'accueil de la marque et la boutique, jamais sur les pages à lien privé
+        const scriptSrc = /script-src([^;]*)/.exec(h['content-security-policy'] || '')?.[1]?.trim() || '';
+        const expected = /^\/(marinade|boutique)/.test(url) ? "'self' https://www.googletagmanager.com https://*.googletagmanager.com" : "'self'";
+        check(`${name} : CSP stricte (aucun script injecté${expected === "'self'" ? ', aucun service tiers' : ', Google Tag Manager seulement'})`, scriptSrc === expected && h['x-frame-options'] === 'DENY', scriptSrc);
         if (url.startsWith('/boutique')) {
           await p.click('.card-hit >> nth=0'); await p.waitForTimeout(300); await p.click('#pdAdd'); await p.click('#cartBar'); await p.click('#toCheckout'); await p.waitForTimeout(300);
           check(`${name} : parcours de commande fonctionnel sous CSP stricte`, await p.isVisible('#orderForm'));
@@ -79,7 +82,7 @@ srv.listen(0, async () => {
     await ctx.close();
   }
   // SEO / Open Graph de chaque page
-  for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html'))) {
+  for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.html') && !/^google[0-9a-f]+\.html$/.test(x))) { // le fichier de validation Google Search Console doit rester tel quel
     const h = fs.readFileSync(path.join(ROOT, f), 'utf8'); const m = (re) => (re.exec(h) || [])[1];
     const img = m(/property="og:image" content="([^"]+)"/), title = m(/<title>([^<]+)<\/title>/), desc = m(/name="description" content="([^"]+)"/);
     const local = img && path.join(ROOT, new URL(img).pathname);

@@ -1,0 +1,96 @@
+/* Page d'accueil de la marque « Les Saveurs de Myra » (marinade.html) — style premium : vert profond, jaune en accent,
+   beaucoup d'air, la vraie photo du pot. Le socle (en-tête, boutons, pied de page, fenêtres) vient de site.css et boutique.css. */
+.flag.big{width:40px;height:27px;border-radius:4px}
+.eyebrow{display:block;color:var(--leaf-ink);font-weight:700;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+
+/* 1. Accueil */
+.mq-hero{background:radial-gradient(70% 90% at 85% 35%,#17603a 0,var(--green) 58%,#093219 100%);color:#fff;padding:56px 0 64px;overflow:hidden}
+.mq-hero-grid{display:grid;grid-template-columns:1fr;gap:34px;align-items:center}
+.mq-hero .kicker{background:rgba(255,255,255,.08);color:#dfeccb;border:1px solid rgba(255,255,255,.16);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.mq-hero h1{font-size:clamp(40px,6.6vw,72px);color:#fff;line-height:1.04}
+.mq-hero .hl{color:var(--yellow)}.mq-hero .hl path{stroke:var(--yellow)}
+.mq-lead{margin:22px 0 28px;font-size:clamp(17px,1.6vw,19.5px);color:#dbe7df;max-width:34em;line-height:1.6}
+.mq-pills{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 0;padding:0}
+.mq-pills li{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-weight:600;font-size:14px;color:#fff}
+.mq-pills i{color:var(--yellow)}
+.mq-hero-art{position:relative;justify-self:center;width:min(100%,520px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fff 0 58%,#f3f1e6 70%,rgba(255,255,255,0) 71%);display:grid;place-items:center}
+.mq-hero-art::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px dashed rgba(249,226,7,.45)}
+.mq-hero-art picture{width:84%}
+.mq-hero-art img{width:100%;height:auto;border-radius:50%}
+
+/* 2. Une cuillère suffit */
+.mq-spoon-grid{display:grid;grid-template-columns:1fr;gap:28px;align-items:center}
+.mq-spoon-txt h2{font-size:clamp(32px,4.4vw,52px);color:var(--ink)}
+.mq-spoon-txt h2 em{font-style:normal;color:var(--green);background:linear-gradient(var(--yellow),var(--yellow)) 0 88%/100% .22em no-repeat}
+.mq-spoon-txt>p{margin:18px 0 0;font-size:17.5px;color:var(--ink-2);max-width:32em;line-height:1.65}
+.mq-promise{display:flex;gap:12px;align-items:flex-start;margin-top:22px!important;padding:16px 18px;border-left:4px solid var(--leaf);background:var(--cream);border-radius:0 16px 16px 0;font:600 17px/1.45 var(--head)!important;color:var(--green)!important}
+.mq-promise i{color:var(--leaf);margin-top:3px}
+.mq-product{display:grid;grid-template-columns:1fr;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
+.mq-p-media{background:#fff;padding:14px 14px 0}
+.mq-p-media picture img,.mq-main img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:18px}
+.mq-main{background:#fff}
+.mq-main .ph{display:grid;place-items:center;aspect-ratio:1;font-size:56px}
+.mq-thumbs{display:flex;gap:8px;padding:10px 0 2px;overflow-x:auto;scrollbar-width:none}.mq-thumbs::-webkit-scrollbar{display:none}
+.mq-thumbs button{flex:0 0 auto;width:60px;height:60px;padding:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}
+.mq-thumbs button.on{border-color:var(--green)}.mq-thumbs img{width:100%;height:100%;object-fit:cover}
+.mq-p-body{display:flex;flex-direction:column;gap:6px;padding:20px 20px 22px}
+.mq-p-body h3{font:700 clamp(24px,2.6vw,30px)/1.15 var(--head);color:var(--ink)}
+.mq-rate{margin:0;font-size:14px;color:var(--muted)}
+.mq-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 0;font-size:14.5px;color:var(--ink-2)}
+.mq-price{margin:10px 0 0;font:700 28px var(--body);color:var(--green)}.mq-price small{font-size:14px;color:var(--muted);font-weight:500}
+.mq-desc{margin:4px 0 0;color:var(--ink-2);font-size:15px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.mq-actions{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:16px;align-items:center}
+.mq-actions .btn-wa{grid-column:1/-1}
+.mq-actions .btn.done{background:var(--leaf-ink)}
+.mq-closed{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#6b4e00;font-weight:600;font-size:14px}
+.mq-more{align-self:flex-start;margin-top:10px;color:var(--green)!important;font-size:14.5px}
+.mq-wait{margin:8px 0 14px}
+
+/* 3. Pourquoi choisir */
+.mq-why{display:grid;grid-template-columns:1fr;gap:14px}
+.mq-why-item{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px 22px}
+.mq-ico{width:56px;height:56px;border-radius:18px;background:var(--green);color:var(--yellow);display:grid;place-items:center;font-size:22px;margin-bottom:14px}
+.mq-why-item h3{font-size:21px;color:var(--ink);margin-bottom:6px}
+.mq-why-item p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.6}
+
+/* 4. Recettes */
+.mq-intro{margin:-6px 0 22px;color:var(--ink-2);font-size:16.5px;max-width:40em}
+.mq-recipes{display:grid;grid-template-columns:1fr;gap:14px}
+.mq-recipe{position:relative;background:var(--cream);border-radius:var(--r);padding:22px 20px 22px;border-top:4px solid var(--yellow)}
+.mq-recipe:nth-child(2n){border-top-color:var(--leaf)}
+.mq-r-ico{width:48px;height:48px;border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center;font-size:20px;margin-bottom:12px;box-shadow:0 2px 8px rgba(13,68,38,.08)}
+.mq-recipe h3{font-size:20px;color:var(--ink);margin-bottom:6px}
+.mq-recipe p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.6}
+.mq-share{margin:20px 0 0;color:var(--muted);font-size:15px}.mq-share a{color:var(--green);font-weight:700}
+
+/* 5. Appel final */
+.mq-cta{background:radial-gradient(60% 120% at 50% 0%,#17603a 0,var(--green) 60%,#093219 100%);color:#fff;padding:64px 0;text-align:center}
+.mq-cta-in{display:flex;flex-direction:column;align-items:center;gap:14px}
+.mq-cta h2{font-size:clamp(30px,4.6vw,50px);color:#fff}
+.mq-cta p{margin:0;max-width:34em;color:#dbe7df;font-size:17.5px;line-height:1.6}
+.mq-cta .btn{margin-top:8px;min-height:54px;padding:0 30px;font-size:16px}
+.mq-serv{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin:14px 0 0;padding:0;color:#cfe0d4;font-size:14.5px}
+.mq-serv li{display:inline-flex;gap:8px;align-items:center}.mq-serv i{color:var(--yellow)}
+.mq-sign{margin-top:10px!important;font:700 20px var(--head)!important;color:var(--yellow)!important}
+
+@media (min-width:640px){
+  .mq-why{grid-template-columns:repeat(2,1fr)}
+  .mq-recipes{grid-template-columns:repeat(2,1fr)}
+}
+@media (min-width:960px){
+  .mq-hero{padding:76px 0 88px}
+  .mq-hero-grid{grid-template-columns:1.1fr .9fr;gap:56px}
+  .mq-spoon-grid{grid-template-columns:.9fr 1.1fr;gap:56px}
+  .mq-product{grid-template-columns:1fr 1fr}
+  .mq-p-media{padding:18px}
+  .mq-p-body{padding:28px 28px 26px;justify-content:center}
+  .mq-why{grid-template-columns:repeat(4,1fr)}
+  .mq-recipes{grid-template-columns:repeat(3,1fr)}
+  .mq-recipe:last-child{grid-column:span 1}
+}
+@media (max-width:959px){
+  .mq-hero{padding:28px 0 46px}
+  .mq-hero-art{order:-1;width:min(78vw,340px)}
+  .mq-hero .hero-cta .btn{flex:1 1 auto}
+}
+@media (max-width:400px){.mq-actions{grid-template-columns:1fr}.mq-actions .qty{justify-self:start}.mq-pills li{font-size:13.5px}}

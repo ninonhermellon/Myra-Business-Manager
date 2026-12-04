@@ -6,7 +6,9 @@ const src = fs.readFileSync(__dirname + '/screens.js', 'utf8').replace(/srv\.lis
 const mod = { exports: {} }; new Function('require', 'module', 'process', '__dirname', src)(require, mod, { argv: ['', '', ROOT, path.join(__dirname, 'output')], env: {} }, __dirname);
 const { srv, setup, DB, TEAMLOG, USER, REQLOG, products, customers, LAST_ORDER_ARGS } = mod.exports; const OUT = path.join(__dirname, 'output', 'v39'); fs.mkdirSync(OUT, { recursive: true });
 const results = []; const check = (n, ok, d = '') => results.push([ok ? 'OK ' : 'ÉCHEC', n, d]);
-const vercel = JSON.parse(fs.readFileSync(ROOT + '/vercel.json', 'utf8')); const pubCsp = vercel.headers.find(h => h.source.includes('client')).headers.find(h => h.key === 'Content-Security-Policy').value;
+const vercel = JSON.parse(fs.readFileSync(ROOT + '/vercel.json', 'utf8')); // CSP de la page, comme sur Vercel : la dernière règle de vercel.json qui correspond à l'adresse l'emporte
+// (V51 : la boutique et le suivi autorisent la balise Google, les pages à lien privé restent strictes)
+const cspFor = p => vercel.headers.filter(h => new RegExp('^' + h.source + '$').test(p)).map(h => h.headers.find(x => x.key === 'Content-Security-Policy')?.value).filter(Boolean).pop();
 const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 
 // Données : un compte sans historique, des commandes à livrer, un paiement MoMo à vérifier, un panier abandonné, des zones
@@ -154,7 +156,7 @@ srv.listen(0, async () => {
   // ---------- Boutique : quartier, MTN MoMo, abonnement, panier enregistré
   Object.assign(DB.shop_settings[0], { momo_code: '245950', momo_name: 'Hermellon Glacial', momo_number: '068172503', cash_on_delivery: true });
   const s = await b.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' }); await setup(s, 'visitor');
-  await s.route(/boutique\.html/, async r => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': pubCsp } }); });
+  await s.route(/boutique\.html/, async r => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': cspFor(new URL(r.request().url()).pathname) } }); });
   const w = await s.newPage(); const csp = [], werr = []; w.on('console', x => /Content Security Policy|Refused/.test(x.text()) && csp.push(x.text())); w.on('pageerror', e => werr.push(e.message));
   await w.goto(base + 'boutique.html'); await w.waitForTimeout(1800);
   check('Boutique : coffret mis en avant', /Coffret/.test(await w.textContent('#grid')));
