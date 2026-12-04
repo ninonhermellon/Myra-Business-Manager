@@ -6,7 +6,7 @@ const fs = require('fs'); const path = require('path'); const { chromium, device
 const ROOT = path.resolve(__dirname, '../..');
 const src = fs.readFileSync(__dirname + '/screens.js', 'utf8').replace(/srv\.listen\(0[\s\S]*$/, 'module.exports={srv,setup,DB};');
 const mod = { exports: {} }; new Function('require', 'module', 'process', '__dirname', src)(require, mod, { argv: ['', '', ROOT, path.join(__dirname, 'output')], env: {} }, __dirname);
-const { srv, setup } = mod.exports; const OUT = path.join(__dirname, 'output', 'v51'); fs.mkdirSync(OUT, { recursive: true });
+const { srv, setup, DB } = mod.exports; const OUT = path.join(__dirname, 'output', 'v51'); fs.mkdirSync(OUT, { recursive: true });
 const results = []; const check = (n, ok, d = '') => results.push([ok ? 'OK ' : 'ÉCHEC', n, String(d).slice(0, 220)]);
 
 // Applique vercel.json comme Vercel : réécritures (/marinade, /boutique…), puis en-têtes
@@ -54,8 +54,8 @@ srv.listen(0, async () => {
     const h = r.headers();
     check('Adresse /marinade servie (réécriture Vercel)', r.status() === 200 && /mqTitle/.test(await p.content()));
     check('Sécurité : CSP stricte sur /marinade (scripts du site + Google Tag Manager seulement, aucun script écrit dans la page) et cadre interdit', /script-src 'self' https:\/\/www\.googletagmanager\.com https:\/\/\*\.googletagmanager\.com;/.test(h['content-security-policy'] || '') && !/unsafe-inline|unsafe-eval/.test(/script-src[^;]*/.exec(h['content-security-policy'] || '')?.[0] || 'unsafe') && h['x-frame-options'] === 'DENY', (h['content-security-policy'] || '').slice(0, 90));
-    const gt = await p.evaluate(() => ({ first: document.head.firstElementChild?.src || '', n: document.querySelectorAll('script[src*="googletagmanager.com/gtm.js"]').length, second: document.head.children[1]?.getAttribute('src'), loaded: window.__gtm, dl: Array.isArray(window.dataLayer) && window.dataLayer[0]?.[0] }));
-    check('Balise Google (GTM-TXHB8N74) : une seule, juste après <head>, chargée sans blocage, dataLayer prêt', gt.first === 'https://www.googletagmanager.com/gtm.js?id=GTM-TXHB8N74' && gt.n === 1 && gt.second === '/js/public/gtag.js' && gt.loaded === 1 && gt.dl === 'js', JSON.stringify(gt));
+    const gt = await p.evaluate(() => ({ first: document.head.firstElementChild?.getAttribute('src'), n: document.querySelectorAll('script[src*="googletagmanager.com/gtm.js"]').length, second: document.head.children[1]?.src || '', loaded: window.__gtm, dl: Array.isArray(window.dataLayer) && window.dataLayer.map(x => x[0]).join(',') }));
+    check('Balise Google (GTM-TXHB8N74) : une seule, juste après <head> (choix du visiteur puis Tag Manager), chargée sans blocage', gt.first === '/js/public/gtag.js' && gt.second === 'https://www.googletagmanager.com/gtm.js?id=GTM-TXHB8N74' && gt.n === 1 && gt.loaded === 1 && gt.dl === 'js', JSON.stringify(gt));
     check('Un seul H1 : « Le secret de nos marmites. »', (await p.$$('h1')).length === 1 && flat(await p.textContent('h1')) === 'Le secret de nos marmites.', await p.textContent('h1'));
     check('Sous-titre de l’accueil', flat(await p.textContent('.mq-lead')) === 'Découvrez la Marinade Universelle Les Saveurs de Myra : une touche de naturel pour révéler toute la richesse de vos plats.');
     const ctas = await p.$$eval('.mq-hero .hero-cta a', a => a.map(x => [x.textContent.trim(), x.getAttribute('href')]));
@@ -204,6 +204,54 @@ srv.listen(0, async () => {
     check('Application installée : démarre toujours sur « / » (aucune adresse déplacée)', mf.start_url === './' && mf.scope === './');
     for (const f of ['assets/marinade/pot-500g.webp', 'assets/marinade/pot-500g-560.webp', 'assets/og/og-marinade.jpg', 'assets/og/og-boutique.jpg'])
       check(`Image légère : ${f} (< 160 Ko)`, fs.existsSync(path.join(ROOT, f)) && fs.statSync(path.join(ROOT, f)).size < 160 * 1024, fs.existsSync(path.join(ROOT, f)) ? Math.round(fs.statSync(path.join(ROOT, f)).size / 1024) + ' Ko' : 'absent');
+    // ================= 7. V52 : photos des recettes, page Confidentialité, refus de la mesure d'audience
+    ctx = await b.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' }); await visitor(ctx);
+    await ctx.route(/rest\/v1\/rpc\/get_public_recipe_images/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ poulet: F(1), grillades: 'javascript:alert(1)', famille: '//pirate.example/x.png' }) }));
+    await ctx.route(/googletagmanager\.com\/gtm\.js/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.__gtm = 1;' }));
+    p = await ctx.newPage(); W = watch(p); await p.goto(base + '/marinade'); await p.waitForTimeout(1500);
+    const rp = await p.$$eval('.mq-recipe', a => a.map(c => [c.dataset.recipe, c.querySelector('.mq-r-photo')?.getAttribute('src') || '', c.querySelector('.mq-r-photo')?.alt || '', getComputedStyle(c.querySelector('.mq-r-ico')).display]));
+    check('Recettes : la vraie photo publiée s’affiche (texte alternatif), l’icône laisse la place', rp[0][0] === 'poulet' && /p1\.png$/.test(rp[0][1]) && /Poulet braisé/.test(rp[0][2]) && rp[0][3] === 'none' && rp[1][1] === '' && rp[1][3] !== 'none', JSON.stringify(rp[0]));
+    check('Recettes : adresses invalides ou étrangères ignorées (sécurité)', rp.find(x => x[0] === 'grillades')[1] === '' && rp.find(x => x[0] === 'famille')[1] === '', JSON.stringify(rp.slice(3)));
+    check('Accueil : lien « Confidentialité » en pied de page', await p.$eval('.foot-bottom a[href="/confidentialite"]', a => /Confidentialité/.test(a.textContent)));
+    check('Recettes avec photo : aucune erreur ni violation de sécurité', W.errs.length === 0 && W.csp.length === 0, W.errs.concat(W.csp).join(' | '));
+    // Page Confidentialité : stricte, sans Google, choix gardé sur l'appareil puis transmis à Google avant son chargement
+    const rc = await p.goto(base + '/confidentialite'); await p.waitForTimeout(900);
+    const ch = rc.headers();
+    check('/confidentialite : page servie, CSP stricte sans Google, cadre interdit', rc.status() === 200 && /script-src 'self';/.test(ch['content-security-policy'] || '') && !/googletagmanager|google-analytics/.test(ch['content-security-policy'] || '') && ch['x-frame-options'] === 'DENY' && !(await p.$('script[src*="googletagmanager"]')), (ch['content-security-policy'] || '').slice(0, 30));
+    const legal = flat(await p.textContent('main'));
+    check('/confidentialite : commandes, paniers non terminés, avis, appareil, mesure d’audience et pages exclues', /votre nom, votre téléphone/.test(legal) && /commande non terminée/.test(legal) && /Vos avis/.test(legal) && /votre panier/.test(legal) && /Google Tag Manager et Google Analytics/.test(legal) && /espace client, les avis, les pages de paiement, les reçus et les documents/.test(legal) && !/certifi|garanti|fait maison/i.test(legal));
+    check('/confidentialite : en-tête et pied de page de la marque (plus de « fait maison »)', /MARINADES NATURELLES · MADE IN CONGO/.test(await p.textContent('header')) && /Marinade Universelle/.test(await p.textContent('footer')));
+    await p.click('#maToggle'); await p.waitForTimeout(150);
+    check('Refuser la mesure d’audience : choix gardé sur l’appareil et affiché', await p.evaluate(() => localStorage.getItem('myra_mesure_audience')) === 'refus' && /refusée sur cet appareil/.test(await p.textContent('#maState')) && /Accepter/.test(await p.textContent('#maToggle')));
+    await p.goto(base + '/marinade'); await p.waitForTimeout(800);
+    const dl = await p.evaluate(() => window.dataLayer.map(x => Array.from(x)).map(x => x[0] === 'consent' ? `consent:${x[1]}:${x[2].analytics_storage}:${x[2].ad_storage}` : x[0]));
+    check('Après refus : Google est prévenu (consentement refusé) avant toute mesure', dl[0] === 'consent:default:denied:denied' && dl[1] === 'js', dl.join(','));
+    await p.goto(base + '/confidentialite'); await p.waitForTimeout(500); await p.click('#maToggle'); await p.waitForTimeout(150);
+    await p.goto(base + '/marinade'); await p.waitForTimeout(800);
+    check('Accepter à nouveau : plus de refus transmis', await p.evaluate(() => localStorage.getItem('myra_mesure_audience')) === null && await p.evaluate(() => window.dataLayer[0][0]) === 'js');
+    await p.goto(base + '/suivi'); await p.waitForTimeout(900);
+    check('Suivi de commande : marque à jour (plus de « fait maison ») + lien Confidentialité', !/fait maison|faits maison/i.test(await p.textContent('body')) && !!(await p.$('footer a[href="/confidentialite"]')));
+    await ctx.close();
+    for (const w of [320, 1440]) {
+      const c = await b.newContext({ viewport: { width: w, height: 820 }, serviceWorkers: 'block' }); await visitor(c); const q = await c.newPage(); await q.goto(base + '/confidentialite'); await q.waitForTimeout(700);
+      check(`/confidentialite à ${w} px : pas de débordement`, await q.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1); if (w === 320) await q.screenshot({ path: OUT + '/confidentialite-320.png', fullPage: true }); await c.close();
+    }
+    // Espace de gestion : Boutique en ligne › Photos des recettes
+    DB.shop_settings[0].recipe_images = { poulet: F(1) };
+    const ac = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }); await setup(ac, true);
+    await ac.addInitScript(() => { localStorage.setItem('myra_v29_ready', '1'); localStorage.setItem('myra_push_ask_later', String(Date.now())); });
+    const ap = await ac.newPage(); const aerr = []; ap.on('pageerror', e => aerr.push(e.message));
+    await ap.goto(base + '/'); await ap.waitForTimeout(2500); await ap.evaluate(() => window.MyraApp.navigate('shop')); await ap.waitForTimeout(1500);
+    const slots = await ap.$$eval('#recipePhotos .rcp-slot', a => a.map(x => [x.querySelector('b').textContent, !!x.querySelector('img'), x.querySelector('label').textContent.trim()]));
+    check('Gestion › Boutique : 5 emplacements « Photos des recettes », la photo publiée est visible', slots.length === 5 && slots[0][1] && slots[0][2] === 'Remplacer' && !slots[1][1] && slots[1][2] === 'Ajouter', JSON.stringify(slots));
+    await ap.setInputFiles('[data-rcp="poisson"]', path.join(__dirname, 'fixtures/p2.png')); await ap.waitForTimeout(1500);
+    check('Gestion : ajouter la photo « Poisson grillé » l’enregistre pour la page Marinade', /recette-poisson-\d+\.png$/.test(DB.shop_settings[0].recipe_images?.poisson || '') && /p1\.png$/.test(DB.shop_settings[0].recipe_images.poulet), JSON.stringify(DB.shop_settings[0].recipe_images));
+    await ap.click('[data-rcp-del="poulet"]'); await ap.waitForTimeout(1200);
+    check('Gestion : retirer une photo', !('poulet' in DB.shop_settings[0].recipe_images) && 'poisson' in DB.shop_settings[0].recipe_images, JSON.stringify(DB.shop_settings[0].recipe_images));
+    check('Gestion › Boutique : aucune erreur', aerr.length === 0, aerr.join(' | '));
+    delete DB.shop_settings[0].recipe_images; await ap.evaluate(() => window.MyraApp.navigate('shop')); await ap.waitForTimeout(1200);
+    check('Gestion : sans la migration V52, consigne claire au lieu des emplacements', /myra_v52_recettes\.sql/.test(await ap.textContent('#recipePhotos')) && !(await ap.$('#recipePhotos .rcp-slot')));
+    await ac.close();
   } catch (e) { check('Exécution du test', false, e.stack); }
   await b.close(); srv.close();
   results.forEach(r => console.log(r.join(' · ')));

@@ -97,6 +97,19 @@
       ]
     },
     {
+      "source": "/confidentialite(\\.html)?",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "script-src 'self'; frame-src 'none'; frame-ancestors 'none'; default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://fvpvfmlmszcoyhjlgago.supabase.co; connect-src 'self' https://fvpvfmlmszcoyhjlgago.supabase.co wss://fvpvfmlmszcoyhjlgago.supabase.co; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
       "source": "/document\\.html",
       "headers": [
         {
@@ -177,6 +190,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/confidentialite",
+      "destination": "/confidentialite.html"
+    },
     {
       "source": "/marinade",
       "destination": "/marinade.html"

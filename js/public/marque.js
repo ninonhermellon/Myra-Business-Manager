@@ -74,8 +74,22 @@
     ul.innerHTML = items.map(([i, t]) => `<li><i class="fa-solid ${i}" aria-hidden="true"></i>${esc(t)}</li>`).join(''); ul.hidden = !items.length;
   }
 
+  /* V52 : vraies photos des plats, publiées depuis l'espace de gestion (Boutique en ligne › Photos des recettes).
+     Sans photo, la recette garde son icône. Si la fonction n'existe pas encore, rien ne change. */
+  async function recipePhotos() {
+    try {
+      const { data, error } = await window.MyraShop.recipeImages(); if (error || !data || typeof data !== 'object') return;
+      document.querySelectorAll('.mq-recipe[data-recipe]').forEach(card => {
+        const url = data[card.dataset.recipe]; if (typeof url !== 'string' || !/^(https:\/\/|\/(?!\/))[^\s"<>]+$/.test(url) || card.querySelector('.mq-r-photo')) return;
+        const name = card.querySelector('h3')?.textContent.trim() || 'Recette';
+        card.insertAdjacentHTML('afterbegin', `<img class="mq-r-photo" src="${esc(url)}" alt="Photo : ${esc(name)} avec la Marinade Universelle" loading="lazy" width="640" height="480">`);
+        card.classList.add('has-photo');
+      });
+    } catch (_) { /* photos facultatives */ }
+  }
+
   document.addEventListener('myra:catalog', e => {
-    D = e.detail; render(); services();
+    D = e.detail; render(); services(); recipePhotos();
     const share = document.getElementById('recipeShare'), wa = window.MyraShop?.waLink('Bonjour, voici ma recette avec la Marinade Universelle : ');
     if (share && wa) { document.getElementById('recipeWa').href = wa; share.hidden = false; }
   });

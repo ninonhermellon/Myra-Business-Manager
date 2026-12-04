@@ -3,6 +3,16 @@
   const X = window.MyraX, { EXT, A, esc, money, fdate } = X;
   X.menu('RELATION CLIENT', [['shop', 'Boutique en ligne', 'fa-store']], 2);
   const shopUrl = () => new URL('boutique.html', location.href.split('#')[0]).href;
+  /* V52 : photos des recettes de la page d'accueil de la marque (/marinade › « Nos recettes ») */
+  const RECIPES = [['poulet', 'Poulet braisé'], ['poisson', 'Poisson grillé'], ['viande', 'Viande marinée'], ['grillades', 'Grillades'], ['famille', 'Recettes familiales']];
+  const recipeCard = s => {
+    const ready = s && typeof s.recipe_images === 'object' && s.recipe_images !== null, ri = ready ? s.recipe_images : {};
+    return `<section class="card" id="recipePhotos"><div class="card-head"><h3>Photos des recettes</h3><span class="muted">Page d’accueil de la marque (/marinade), section « Nos recettes »</span></div>
+      ${ready ? `<p class="muted" style="margin-top:0">Ajoutez une vraie photo de chaque plat préparé avec la Marinade Universelle. Sans photo, la recette s’affiche avec son icône.</p>
+      <div class="rcp-grid">${RECIPES.map(([k, l]) => `<div class="rcp-slot">${ri[k] ? `<img src="${esc(ri[k])}" alt="Photo actuelle : ${esc(l)}" loading="lazy">` : '<span class="rcp-empty"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>'}<b>${esc(l)}</b>
+        <div class="rcp-acts"><label class="btn light sm"><i class="fa-solid fa-image" aria-hidden="true"></i> ${ri[k] ? 'Remplacer' : 'Ajouter'}<input type="file" data-rcp="${k}" accept="image/png,image/jpeg,image/webp" hidden></label>${ri[k] ? `<button type="button" class="btn light sm" data-rcp-del="${k}" aria-label="Retirer la photo : ${esc(l)}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>` : ''}</div></div>`).join('')}</div>`
+      : '<p class="muted" style="margin-top:0">À activer une seule fois : exécutez <code>supabase/myra_v52_recettes.sql</code> dans Supabase › SQL Editor.</p>'}</section>`;
+  };
   async function copy(text) { try { await navigator.clipboard.writeText(text); A().toast('Lien copié.'); } catch (_) { prompt('Copiez ce lien :', text); } }
 
   EXT.pages.shop = {
@@ -29,7 +39,7 @@
       const todo = orders.filter(o => o.status === 'draft');
       const visible = products.filter(p => p.is_active !== false && Number(p.sale_price) > 0);
       const noPhoto = visible.filter(p => !p.image_url).length, noDesc = visible.filter(p => !p.description).length;
-      const wa = `https://wa.me/?text=${encodeURIComponent(`Commandez nos produits faits maison en ligne 🍲\n${url}`)}`;
+      const wa = `https://wa.me/?text=${encodeURIComponent(`Commandez la Marinade Universelle Les Saveurs de Myra en ligne 🌿\n${url}`)}`;
       host.innerHTML = X.head('Boutique en ligne', 'La page de commande de vos clients. Ils voient vos produits et commandent ; ils n’ont jamais accès à votre espace de gestion.',
         `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ouvrir la boutique</a>`)
         + X.kpis([['fa-bag-shopping', 'À traiter', String(todo.length), 'commande(s) en brouillon', todo.length ? 'k-amber' : 'k-green'],
@@ -96,6 +106,20 @@
         const { error } = await app.sb.from('promo_campaigns').update({ show_on_shop: c.checked, updated_at: new Date().toISOString() }).eq('id', c.dataset.promo);
         if (error) { c.checked = !c.checked; return app.toast(X.explain(error), true); } app.toast(c.checked ? 'Promotion affichée sur la boutique.' : 'Promotion retirée de la boutique.');
       });
+      host.querySelector('#shopForm')?.closest('.card')?.insertAdjacentHTML('afterend', recipeCard(s));
+      const saveRecipes = async (next, msg) => {
+        const { error } = await app.sb.from('shop_settings').update({ recipe_images: next, updated_at: new Date().toISOString() }).eq('id', true);
+        if (error) return app.toast(X.explain(error), true); app.toast(msg); EXT.pages.shop.render(host, app);
+      };
+      host.querySelectorAll('[data-rcp]').forEach(inp => inp.onchange = async e => {
+        const file = e.target.files?.[0], k = inp.dataset.rcp; if (!file) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return app.toast('Choisissez une image PNG, JPG ou WEBP de 5 Mo maximum.', true);
+        const path = `${app.state.user.id}/recette-${k}-${Date.now()}.${file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'}`;
+        const { error } = await app.sb.storage.from('myra-products').upload(path, file, { upsert: true, contentType: file.type, cacheControl: '86400' });
+        if (error) return app.toast('Envoi impossible : ' + X.explain(error), true);
+        saveRecipes({ ...(s.recipe_images || {}), [k]: app.sb.storage.from('myra-products').getPublicUrl(path).data.publicUrl }, 'Photo de la recette publiée sur la page Marinade.');
+      });
+      host.querySelectorAll('[data-rcp-del]').forEach(b => b.onclick = () => { const next = { ...(s.recipe_images || {}) }; delete next[b.dataset.rcpDel]; saveRecipes(next, 'Photo retirée.'); });
       host.querySelector('#heroDel')?.addEventListener('click', () => { host.querySelector('[name=hero_image_url]').value = ''; host.querySelector('#shopForm').requestSubmit(); });
       host.querySelector('#heroFile')?.addEventListener('change', async e => {
         const file = e.target.files?.[0]; if (!file) return;

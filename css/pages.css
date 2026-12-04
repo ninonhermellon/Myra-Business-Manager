@@ -85,3 +85,11 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 .geo-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.geo-ask p{margin:0}.geo-ask small{color:#66756b}
 .geo-ok{margin:0;color:#22401f}.geo-ok i{color:#348907}
 .linkish{background:none;border:0;padding:0;color:#DB820A;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+/* V52 : page Confidentialité et mesure d'audience */
+.legal .box h2{font-size:21px;margin:0 0 10px;color:var(--ink)}
+.legal .box p{margin:0 0 10px;color:var(--ink-2);line-height:1.65}
+.legal .box ul{margin:0 0 10px;padding-left:20px;color:var(--ink-2);line-height:1.65}
+.legal .ma-state{padding:10px 12px;border-radius:12px;background:var(--cream)}
+.legal .hint{margin-top:10px;font-size:13.5px;color:var(--muted)}
+.legal #maToggle{max-width:100%;white-space:normal;text-align:center;height:auto;min-height:46px}
+@media (max-width:480px){.legal #maToggle{width:100%}}

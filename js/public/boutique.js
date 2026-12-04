@@ -564,6 +564,7 @@
   $('#searchToggle').addEventListener('click', e => { const open = document.body.classList.toggle('search-open'); e.currentTarget.setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => $('#search').focus(), 50); });
   $('#cartBtn').onclick = openCart; $('#cartBar').onclick = openCart;
   $('#year').textContent = new Date().getFullYear();
-  window.MyraShop = { addToCart: (id, qty = 1) => { addToCart(id, qty); toast(`${byId(id)?.name || 'Produit'} ajouté au panier`); }, openProduct, openCart, openCheckout, money: n => money(n), waLink, weightOf, isOpen: () => S.shop.open !== false };
+  window.MyraShop = { addToCart: (id, qty = 1) => { addToCart(id, qty); toast(`${byId(id)?.name || 'Produit'} ajouté au panier`); }, openProduct, openCart, openCheckout, money: n => money(n), waLink, weightOf, isOpen: () => S.shop.open !== false,
+    recipeImages: () => sb.rpc('get_public_recipe_images') }; // V52 : photos des recettes (page /marinade)
   load();
 })();

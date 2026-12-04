@@ -58,7 +58,10 @@
 /* 4. Recettes */
 .mq-intro{margin:-6px 0 22px;color:var(--ink-2);font-size:16.5px;max-width:40em}
 .mq-recipes{display:grid;grid-template-columns:1fr;gap:14px}
-.mq-recipe{position:relative;background:var(--cream);border-radius:var(--r);padding:22px 20px 22px;border-top:4px solid var(--yellow)}
+.mq-recipe{position:relative;background:var(--cream);border-radius:var(--r);padding:22px 20px 22px;border-top:4px solid var(--yellow);overflow:hidden}
+/* V52 : vraie photo du plat (publiée depuis l'espace de gestion) */
+.mq-r-photo{display:block;width:calc(100% + 40px);max-width:none;margin:-22px -20px 16px;aspect-ratio:4/3;object-fit:cover;background:#eef1ea}
+.mq-recipe.has-photo .mq-r-ico{display:none}
 .mq-recipe:nth-child(2n){border-top-color:var(--leaf)}
 .mq-r-ico{width:48px;height:48px;border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center;font-size:20px;margin-bottom:12px;box-shadow:0 2px 8px rgba(13,68,38,.08)}
 .mq-recipe h3{font-size:20px;color:var(--ink);margin-bottom:6px}

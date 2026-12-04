@@ -70,6 +70,18 @@
       "noCanonical": true,
       "googleTag": true
     },
+    "confidentialite.html": {
+      "path": "/confidentialite",
+      "title": "Confidentialité et mesure d'audience · Les Saveurs de Myra",
+      "description": "Ce que Les Saveurs de Myra fait des informations confiées sur le site : commandes, avis, données gardées sur votre téléphone, mesure d'audience Google et comment la refuser.",
+      "ogTitle": "Confidentialité et mesure d'audience · Les Saveurs de Myra",
+      "ogDescription": "Vos commandes, vos avis, la mesure d'audience : ce que nous faisons de vos informations.",
+      "image": "/assets/og/og-marinade.jpg",
+      "imageAlt": "Les Saveurs de Myra — Marinade Universelle",
+      "robots": "noindex, follow",
+      "type": "website",
+      "noCanonical": true
+    },
     "index.html": {
       "path": "/",
       "title": "LSM Business Manager · Les saveurs de Myra",

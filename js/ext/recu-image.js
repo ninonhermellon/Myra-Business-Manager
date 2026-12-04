@@ -116,7 +116,7 @@
     // Pied
     y = H - 150; ctx.fillStyle = C.cream; ctx.fillRect(0, y, W, 150);
     ctx.textAlign = 'center'; ctx.fillStyle = C.green; ctx.font = F(800, 34); ctx.fillText('Merci pour votre confiance !', W / 2, y + 60);
-    ctx.fillStyle = C.muted; ctx.font = F(500, 23); ctx.fillText('Les saveurs de Myra · Le secret de nos marmites · Fait maison à Brazzaville', W / 2, y + 102);
+    ctx.fillStyle = C.muted; ctx.font = F(500, 23); ctx.fillText('Les saveurs de Myra · Le secret de nos marmites · Made in Congo, Brazzaville', W / 2, y + 102);
     ctx.fillStyle = C.gold; ctx.fillRect(0, H - 10, W, 10);
     return await new Promise(res => cv.toBlob(b => res(b), 'image/jpeg', 0.92));
   }
