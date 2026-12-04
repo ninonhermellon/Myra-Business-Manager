@@ -25,7 +25,7 @@
 .mq-spoon-txt>p{margin:18px 0 0;font-size:17.5px;color:var(--ink-2);max-width:32em;line-height:1.65}
 .mq-promise{display:flex;gap:12px;align-items:flex-start;margin-top:22px!important;padding:16px 18px;border-left:4px solid var(--leaf);background:var(--cream);border-radius:0 16px 16px 0;font:600 17px/1.45 var(--head)!important;color:var(--green)!important}
 .mq-promise i{color:var(--leaf);margin-top:3px}
-.mq-product{display:grid;grid-template-columns:1fr;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
+.mq-product{display:grid;grid-template-columns:minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
 .mq-p-media{background:#fff;padding:14px 14px 0}
 .mq-p-media picture img,.mq-main img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:18px}
 .mq-main{background:#fff}
@@ -39,10 +39,12 @@
 .mq-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 0;font-size:14.5px;color:var(--ink-2)}
 .mq-price{margin:10px 0 0;font:700 28px var(--body);color:var(--green)}.mq-price small{font-size:14px;color:var(--muted);font-weight:500}
 .mq-desc{margin:4px 0 0;color:var(--ink-2);font-size:15px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.mq-actions{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:16px;align-items:center}
-.mq-actions .btn-wa{grid-column:1/-1}
+/* Quantité + « Ajouter au panier » sur une ligne s'il y a la place, sinon l'un sous l'autre ; WhatsApp toujours sur toute la largeur */
+.mq-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.mq-actions .btn{flex:1 1 170px;min-width:0}
+.mq-actions .btn-wa{flex-basis:100%}
 .mq-actions .btn.done{background:var(--leaf-ink)}
-.mq-closed{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#6b4e00;font-weight:600;font-size:14px}
+.mq-closed{flex:1 1 100%;margin:0;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#6b4e00;font-weight:600;font-size:14px}
 .mq-more{align-self:flex-start;margin-top:10px;color:var(--green)!important;font-size:14.5px}
 .mq-wait{margin:8px 0 14px}
 
@@ -80,9 +82,10 @@
 @media (min-width:960px){
   .mq-hero{padding:76px 0 88px}
   .mq-hero-grid{grid-template-columns:1.1fr .9fr;gap:56px}
-  .mq-spoon-grid{grid-template-columns:.9fr 1.1fr;gap:56px}
-  .mq-product{grid-template-columns:1fr 1fr}
+  .mq-spoon-grid{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px}
+  .mq-product{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .mq-p-media{padding:18px}
+  .mq-thumbs button{width:52px;height:52px} /* les 5 photos tiennent sans défilement à côté de la fiche */
   .mq-p-body{padding:28px 28px 26px;justify-content:center}
   .mq-why{grid-template-columns:repeat(4,1fr)}
   .mq-recipes{grid-template-columns:repeat(3,1fr)}
@@ -93,4 +96,4 @@
   .mq-hero-art{order:-1;width:min(78vw,340px)}
   .mq-hero .hero-cta .btn{flex:1 1 auto}
 }
-@media (max-width:400px){.mq-actions{grid-template-columns:1fr}.mq-actions .qty{justify-self:start}.mq-pills li{font-size:13.5px}}
+@media (max-width:400px){.mq-pills li{font-size:13.5px}}

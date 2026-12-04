@@ -166,6 +166,11 @@ srv.listen(0, async () => {
         const c = await b.newContext({ viewport: { width: w, height: 820 }, serviceWorkers: 'block' }); await visitor(c);
         const q = await c.newPage(); await q.goto(base + url); await q.waitForTimeout(1100);
         const ov = await q.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 1) over.push(`${w}px:+${ov}`);
+        // Rien ne dépasse d'une carte (les cartes masquent ce qui dépasse : un bouton coupé ne se voit pas sur la page)
+        const cut = await q.evaluate(() => { const out = []; document.querySelectorAll('#mqProduct, #grid .card').forEach(c => { const r = c.getBoundingClientRect(); if (!r.width) return;
+          // (la bande de miniatures défile volontairement de côté : on vérifie la bande, pas chaque miniature)
+          c.querySelectorAll('a.btn, button, .mq-price, h3, h2, .mq-thumbs').forEach(e => { if (e.closest('.mq-thumbs') && !e.matches('.mq-thumbs')) return; const x = e.getBoundingClientRect(); if (x.width && (x.right > r.right + 1 || x.left < r.left - 1 || (!e.matches('.mq-thumbs') && e.scrollWidth > e.clientWidth + 1))) out.push((e.id || e.className || e.tagName).toString().slice(0, 24)); }); });
+          return [...new Set(out)].slice(0, 4); }); if (cut.length) over.push(`${w}px coupé: ${cut.join(', ')}`);
         const small = await q.evaluate(() => { const out = []; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
           while (walk.nextNode()) { const n = walk.currentNode; if (!n.textContent.trim()) continue; const e = n.parentElement; if (!e || e.closest('[hidden],.sr,.skip,script,style,noscript,#layer')) continue;
             const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue; const fs = parseFloat(getComputedStyle(e).fontSize); if (fs < 12) out.push(`${e.tagName.toLowerCase()}.${e.className}:${fs}px «${n.textContent.trim().slice(0, 20)}»`); }

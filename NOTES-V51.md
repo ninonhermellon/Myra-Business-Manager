@@ -149,7 +149,7 @@ vers la boutique : la page ne reste jamais vide.
   - l'accueil de la marque (textes exacts, produit en direct, panier commun, commande, fiche complète) ;
   - la boutique avec une seule marinade ;
   - les deux formats, la boutique fermée et le catalogue indisponible ;
-  - l'affichage de 320 à 1440 px (débordement, textes de moins de 12 px) ;
+  - l'affichage de 320 à 1440 px (débordement, textes de moins de 12 px, aucun bouton coupé dans une fiche produit) ;
   - les données structurées, Search Console, le plan du site et robots.txt ;
   - la balise Google : une seule, juste après `<head>`, chargée malgré la CSP, absente des pages privées ;
   - la politique de sécurité page par page et l'espace de gestion inchangé.
