@@ -84,7 +84,7 @@
       ]
     },
     {
-      "source": "/(client|avis|recu|pay)\\.html",
+      "source": "/(client|avis|recu|pay|paiement)\\.html",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -123,7 +123,7 @@
       ]
     },
     {
-      "source": "/(client|avis|loyverse|document|recu|pay)\\.html",
+      "source": "/(client|avis|loyverse|document|recu|pay|paiement)\\.html",
       "headers": [
         {
           "key": "X-Robots-Tag",

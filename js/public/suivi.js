@@ -44,13 +44,50 @@
         <div class="kv tot"><span>Total à payer à la boutique</span><b>${money(o.total)}</b></div>
         ${o.fulfillment === 'pickup' ? '' : `<div class="kv ship"><span>Livraison · à régler directement au livreur</span><b>${Number(o.delivery_fee) ? money(o.delivery_fee) : 'confirmée par téléphone'}</b></div>`}
         ${o.paid != null && Number(o.paid) > 0 ? `<div class="kv ok"><span>Déjà payé</span><b>${money(o.paid)}</b></div>` : ''}
-        ${o.pay ? `<div class="kv ${o.pay.status === 'paid' ? 'ok' : ''}"><span>Paiement</span><b>${{ mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', cash_on_delivery: 'À la livraison', card: 'Carte bancaire' }[o.pay.method] || 'À la livraison'} · ${{ paid: 'reçu ✔', to_verify: 'en cours de vérification', refused: 'non retrouvé : à régler à la livraison', unpaid: 'à la livraison' }[o.pay.status] || ''}</b></div>` : ''}</section>
+        ${o.pay ? `<div class="kv ${o.pay.status === 'paid' ? 'ok' : ''}"><span>Paiement</span><b>${payText(o.pay)}</b></div>` : ''}</section>
+      ${payOnline(o)}
       <div class="tr-actions">${help ? `<a class="btn btn-wa" href="${esc(help)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Une question ? WhatsApp</a>` : ''}<a class="btn btn-ghost" href="boutique.html"><i class="fa-solid fa-store" aria-hidden="true"></i> Retour à la boutique</a></div>
       <p class="tr-state ${cancelled ? 'bad' : ''}">${cancelled ? 'Commande annulée' : idx >= 0 ? `Étape ${idx + 1} sur ${STEPS.length} · ${esc(STEPS[idx][1])}` : ''}</p>`;
     out.hidden = false; if (!silent) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     out.querySelector('#geoShare')?.addEventListener('click', shareGeo);
+    out.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => startOnline(b, o));
     clearTimeout(refreshT); if (o.status === 'out_for_delivery') refreshT = setTimeout(() => lookup(true), 30000);
   }
+  /* V54 : paiement en ligne SasPay (MTN MoMo, Airtel Money, carte). Le montant est lu par le serveur dans la commande ;
+     la commande ne passe « payée » qu'après vérification serveur auprès de SasPay (page paiement.html). */
+  const PM = { mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', cash_on_delivery: 'À la livraison', card: 'Carte bancaire' };
+  const ONL = { mtn_momo: ['MTN MoMo', 'fa-mobile-screen'], airtel_money: ['Airtel Money', 'fa-mobile-screen-button'], card: ['carte bancaire', 'fa-credit-card'] };
+  function payText(p) {
+    const onl = p.online;
+    if (p.status !== 'paid' && onl && onl.status === 'PENDING') return `Paiement en ligne (${PM[onl.method] || 'SasPay'}) · en attente de confirmation`;
+    if (p.status !== 'paid' && onl && onl.status === 'REVIEW') return `Paiement en ligne (${PM[onl.method] || 'SasPay'}) · en vérification par notre équipe`;
+    if (p.status === 'unpaid' && onl && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(onl.status)) return 'Paiement en ligne non abouti · à régler à la livraison ou en ligne';
+    return `${PM[p.method] || 'À la livraison'} · ${{ paid: 'reçu ✔', to_verify: 'en cours de vérification', refused: 'non retrouvé : à régler à la livraison', unpaid: 'à la livraison' }[p.status] || ''}`;
+  }
+  function payOnline(o) {
+    const p = o.pay, methods = (p?.saspay || []).filter(m => ONL[m]);
+    if (!p || !methods.length || !['unpaid', 'refused'].includes(p.status) || ['cancelled', 'delivered', 'converted'].includes(o.status) || p.online?.status === 'REVIEW') return '';
+    if (o.created_at && Date.now() - new Date(o.created_at).getTime() > 7 * 864e5) return '';
+    let last = null; try { last = JSON.parse(localStorage.getItem('myra_saspay_last') || 'null'); } catch (_) {}
+    const pending = p.online?.status === 'PENDING' && last?.n === o.number && /^[0-9a-f]{32}$/.test(last?.t || '');
+    return `<section class="box" id="payOnline"><div class="box-h">${pending ? 'Paiement en ligne en cours' : 'Payer maintenant en ligne'}</div>
+        ${pending ? `<p><a class="btn btn-line full" href="paiement.html?t=${esc(last.t)}"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Voir l’état de mon paiement</a></p>` : ''}
+        <p class="hint">Réglez <b>${money(o.total)}</b> en toute sécurité sur la page de paiement SasPay.${Number(o.delivery_fee) && o.fulfillment !== 'pickup' ? ' Les frais de livraison restent à régler au livreur.' : ''}</p>
+        <div style="display:grid;gap:10px">${methods.map(m => `<button type="button" class="btn btn-green full" data-pay="${m}"><i class="fa-solid ${ONL[m][1]}" aria-hidden="true"></i> Payer par ${ONL[m][0]}</button>`).join('')}</div>
+        <p class="form-err" id="payOnErr" role="alert" hidden></p></section>`;
+  }
+  async function startOnline(btn, o) {
+    const e = out.querySelector('#payOnErr'); e.hidden = true; const label = btn.innerHTML;
+    out.querySelectorAll('[data-pay]').forEach(b => { b.disabled = true; }); btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Ouverture du paiement sécurisé…';
+    let m = 'Le paiement en ligne est momentanément indisponible.';
+    try {
+      const { data, error } = await sb.functions.invoke('myra-saspay', { body: { action: 'start', order_number: o.number, phone: form.phone.value.trim(), method: btn.dataset.pay } });
+      if (!error && data?.url && /^https:\/\//.test(data.url)) { try { localStorage.setItem('myra_saspay_last', JSON.stringify({ t: data.token, n: o.number })); } catch (_) {} location.href = data.url; return; }
+      try { m = (await error?.context?.json())?.error || data?.error || m; } catch (_) {}
+    } catch (_) {}
+    btn.innerHTML = label; out.querySelectorAll('[data-pay]').forEach(b => { b.disabled = false; }); e.textContent = m; e.hidden = false;
+  }
+
   /* V48 : position du livreur et du client */
   let refreshT = null;
   function geoBox(o) {

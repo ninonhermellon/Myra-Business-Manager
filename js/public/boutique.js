@@ -33,9 +33,16 @@
       ${Number(S.shop.free_delivery_from) ? `<p class="hint center"><i class="fa-solid fa-gift" aria-hidden="true"></i> Livraison offerte dès ${money(S.shop.free_delivery_from)} d’achats.</p>` : ''}
       <p class="hint center">Votre quartier n’est pas dans la liste ? Choisissez « Autre quartier » à la commande : nous vous confirmons les frais par téléphone.</p>`, 'side');
   }
-  const PAYS = () => [S.shop.cash_on_delivery !== false && ['cash_on_delivery', 'À la livraison', 'fa-hand-holding-dollar', 'Espèces ou Mobile Money au livreur'], S.shop.momo_code && ['mtn_momo', 'MTN MoMo', 'fa-mobile-screen', 'Paiement marchand, maintenant'], S.shop.airtel_code && ['airtel_money', 'Airtel Money', 'fa-mobile-screen-button', 'Paiement marchand, maintenant'], S.shop.card && ['card', 'Carte bancaire', 'fa-credit-card', 'Visa, Mastercard · sécurisé']].filter(Boolean);
+  // V54 : moyens payables en ligne par SasPay (choisis dans Paiements en ligne ; vide tant que le paiement en ligne est désactivé)
+  const onlineOn = k => Array.isArray(S.shop.saspay) && S.shop.saspay.includes(k);
+  const PAYS = () => [S.shop.cash_on_delivery !== false && ['cash_on_delivery', 'À la livraison', 'fa-hand-holding-dollar', 'Espèces ou Mobile Money au livreur'],
+    (S.shop.momo_code || onlineOn('mtn_momo')) && ['mtn_momo', 'MTN MoMo', 'fa-mobile-screen', onlineOn('mtn_momo') ? 'Paiement sécurisé, maintenant' : 'Paiement marchand, maintenant'],
+    (S.shop.airtel_code || onlineOn('airtel_money')) && ['airtel_money', 'Airtel Money', 'fa-mobile-screen-button', onlineOn('airtel_money') ? 'Paiement sécurisé, maintenant' : 'Paiement marchand, maintenant'],
+    (S.shop.card || onlineOn('card')) && ['card', onlineOn('card') ? 'Carte bancaire ou prépayée' : 'Carte bancaire', 'fa-credit-card', 'Visa, Mastercard · sécurisé']].filter(Boolean);
   const apiOn = k => (k === 'mtn_momo' && S.momoApi) || (k === 'airtel_money' && S.shop.airtel_api);
   const PROV = k => k === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo';
+  // Façons de payer un Mobile Money : en ligne (SasPay), demande sur le téléphone (API), ou code marchand + référence
+  const modesOf = k => [onlineOn(k) && 'online', apiOn(k) && 'api', (k === 'mtn_momo' ? S.shop.momo_code : S.shop.airtel_code) && 'manual'].filter(Boolean);
   const byId = id => S.products.find(p => p.id === id);
   const unitLabel = p => p.unit ? ` / ${esc(p.unit)}` : '';
   const stars = r => { const n = Math.round(Number(r) || 0); return '<span class="stars" aria-label="' + Number(r).toFixed(1) + ' sur 5">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>'; };
@@ -252,18 +259,26 @@
     function paintPay() {
       const k = f.querySelector('[name=pay]:checked')?.value || 'cash_on_delivery'; S.pay = k; const box = el.querySelector('#momoBox');
       if (k === 'cash_on_delivery') { box.hidden = true; box.innerHTML = ''; el.querySelector('#payHint').textContent = mode() === 'pickup' ? 'Vous payez au retrait (espèces ou Mobile Money sur place).' : 'Vous payez à la livraison (espèces ou Mobile Money au livreur).'; return; }
-      if (k === 'card') { box.hidden = false; box.innerHTML = `${amtHtml()}<p class="hint">Après « Envoyer », vous serez redirigé vers la page de paiement sécurisée de notre partenaire (Visa, Mastercard). La commande est confirmée dès le paiement accepté.</p>`; el.querySelector('#payHint').textContent = 'Paiement par carte sécurisé.'; return; }
+      const email = box.querySelector('[name=email]')?.value || store.get('myra_shop_me', {}).email || '';
+      const onlineHtml = () => `<p class="hint"><i class="fa-solid fa-lock" aria-hidden="true"></i> Après « Envoyer », vous êtes dirigé vers la page de paiement sécurisée <b>SasPay</b> pour régler ${money(due())} ${k === 'card' ? 'par carte (Visa, Mastercard)' : 'avec ' + PROV(k)}. Votre commande passe « payée » automatiquement dès que SasPay confirme le paiement.</p>
+        <label class="fld"><span>E-mail <small class="muted">(facultatif : pour recevoir le reçu)</small></span><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="vous@exemple.com" value="${esc(email)}"></label>`;
+      if (k === 'card') {
+        box.hidden = false;
+        if (onlineOn('card')) { box.innerHTML = amtHtml() + onlineHtml(); el.querySelector('#payHint').textContent = 'Paiement par carte sécurisé (SasPay).'; return; }
+        box.innerHTML = `${amtHtml()}<p class="hint">Après « Envoyer », vous serez redirigé vers la page de paiement sécurisée de notre partenaire (Visa, Mastercard). La commande est confirmée dès le paiement accepté.</p>`; el.querySelector('#payHint').textContent = 'Paiement par carte sécurisé.'; return; }
       const momo = k === 'mtn_momo'; const code = momo ? S.shop.momo_code : S.shop.airtel_code;
-      const keep = { ref: box.querySelector('[name=ref]')?.value || '', payer: box.querySelector('[name=payer]')?.value || '', mode: box.querySelector('[name=momomode]:checked')?.value || 'api' };
+      const modes = modesOf(k); const picked = box.querySelector('[name=momomode]:checked')?.value;
+      const keep = { ref: box.querySelector('[name=ref]')?.value || '', payer: box.querySelector('[name=payer]')?.value || '', mode: modes.includes(picked) ? picked : modes[0] };
       box.hidden = false;
-      if (apiOn(k)) {
+      if (modes.length > 1 || keep.mode !== 'manual') {
+        const LBL = { online: `<b>Payer maintenant en ligne</b> <small>(page sécurisée SasPay : vous validez avec votre code ${PROV(k)})</small>`,
+          api: `<b>Recevoir la demande de paiement sur mon téléphone</b> <small>(recommandé : vous validez avec votre code ${PROV(k)})</small>`, manual: `J’ai déjà payé au code marchand <b>${esc(code)}</b>` };
         box.innerHTML = `${amtHtml()}
-          <div class="momo-modes"><label><input type="radio" name="momomode" value="api" ${keep.mode === 'api' ? 'checked' : ''}> <b>Recevoir la demande de paiement sur mon téléphone</b> <small>(recommandé : vous validez avec votre code ${PROV(k)})</small></label>
-          <label><input type="radio" name="momomode" value="manual" ${keep.mode === 'manual' ? 'checked' : ''}> J’ai déjà payé au code marchand <b>${esc(code)}</b></label></div>
-          ${keep.mode === 'manual' ? `<div class="two"><label class="fld"><span>Référence de la transaction *</span><input name="ref" maxlength="40" autocomplete="off" placeholder="Ex. : MP2611.1234.A56789" value="${esc(keep.ref)}"></label><label class="fld"><span>Numéro qui a payé</span><input name="payer" type="tel" inputmode="tel" placeholder="06 …" value="${esc(keep.payer)}"></label></div>`
+          ${modes.length > 1 ? `<div class="momo-modes">${modes.map(m => `<label><input type="radio" name="momomode" value="${m}" ${keep.mode === m ? 'checked' : ''}> ${LBL[m]}</label>`).join('\n          ')}</div>` : ''}
+          ${keep.mode === 'online' ? onlineHtml() : keep.mode === 'manual' ? `<div class="two"><label class="fld"><span>Référence de la transaction *</span><input name="ref" maxlength="40" autocomplete="off" placeholder="Ex. : MP2611.1234.A56789" value="${esc(keep.ref)}"></label><label class="fld"><span>Numéro qui a payé</span><input name="payer" type="tel" inputmode="tel" placeholder="06 …" value="${esc(keep.payer)}"></label></div>`
             : `<label class="fld"><span>Numéro ${PROV(k)} qui va payer *</span><input name="payer" type="tel" inputmode="tel" placeholder="${momo ? '06' : '05'} …" value="${esc(keep.payer || f.elements.phone.value)}"></label>`}`;
         box.querySelectorAll('[name=momomode]').forEach(r => r.onchange = paintPay);
-        el.querySelector('#payHint').textContent = keep.mode === 'manual' ? 'Nous vérifions votre paiement puis vous appelons pour la livraison.' : `Après « Envoyer », validez la demande ${PROV(k)} qui s’affiche sur votre téléphone.`;
+        el.querySelector('#payHint').textContent = keep.mode === 'online' ? `Paiement ${PROV(k)} sécurisé par SasPay : la commande est confirmée dès le paiement validé.` : keep.mode === 'manual' ? 'Nous vérifions votre paiement puis vous appelons pour la livraison.' : `Après « Envoyer », validez la demande ${PROV(k)} qui s’affiche sur votre téléphone.`;
         return;
       }
       box.innerHTML = `${amtHtml()}
@@ -310,15 +325,24 @@
       if (!pickup && v.zone === '__other' && (v.other || '').trim().length < 2) return bad('other', 'Indiquez le nom de votre quartier.');
       if (!pickup && (v.address || '').trim().length < 3) return bad('address', 'Indiquez votre adresse de livraison.');
       const pay = v.pay || 'cash_on_delivery';
-      const momoApi = ['mtn_momo', 'airtel_money'].includes(pay) && apiOn(pay) && (v.momomode || 'api') === 'api';
+      const mobile = ['mtn_momo', 'airtel_money'].includes(pay), md = mobile ? (modesOf(pay).includes(v.momomode) ? v.momomode : modesOf(pay)[0]) : '';
+      const online = (pay === 'card' && onlineOn('card')) || md === 'online';   // V54 : paiement en ligne SasPay
+      const momoApi = md === 'api';
       if (momoApi && digits(v.payer).length < 8) return bad('payer', `Indiquez le numéro ${PROV(pay)} qui va payer.`);
-      if (!['cash_on_delivery', 'card'].includes(pay) && !momoApi && (v.ref || '').replace(/[^A-Za-z0-9]/g, '').length < 4) return bad('ref', 'Indiquez la référence de la transaction reçue par SMS après le paiement.');
+      if (md === 'manual' && (v.ref || '').replace(/[^A-Za-z0-9]/g, '').length < 4) return bad('ref', 'Indiquez la référence de la transaction reçue par SMS après le paiement.');
+      if (online && (v.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email.trim())) return bad('email', 'Adresse e-mail invalide (ou laissez la case vide).');
       const btn = el.querySelector('#sendOrder'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Envoi en cours…';
+      if (online) {   // Moyen fermé chez SasPay : on le dit AVANT d'enregistrer la commande
+        try { const { data: c } = await sb.functions.invoke('myra-saspay', { body: { action: 'config' } });
+          if (c?.open && c.open[pay] === false) { btn.disabled = false; btn.innerHTML = sendLabel(); err.textContent = `${pay === 'card' ? 'Le paiement par carte' : PROV(pay)} n’est pas encore disponible en ligne. Choisissez un autre moyen de paiement.`; err.hidden = false; return; }
+        } catch (_) {}
+      }
       const items = cartLines().map(l => ({ product_id: l.id, quantity: l.qty }));
       const args = { p_name: v.name.trim(), p_phone: v.phone.trim(), p_whatsapp: same.checked ? '' : (v.whatsapp || '').trim(), p_address: pickup ? '' : (v.address || '').trim(), p_zone: pickup ? '' : zoneVal(), p_delivery_date: v.date || null, p_notes: (v.notes || '').trim(), p_items: items };
       if (S.promo) args.p_promo_code = S.promo.code;
       if (pickup) args.p_fulfillment = 'pickup';
-      if (pay === 'card') args.p_payment_method = 'card';
+      if (online) { args.p_payment_method = pay; args.p_payment_reference = 'SASPAY'; }   // commande « non payée » jusqu'à la confirmation SasPay
+      else if (pay === 'card') args.p_payment_method = 'card';
       else if (pay !== 'cash_on_delivery') { args.p_payment_method = pay; args.p_payment_reference = momoApi ? 'APP' + crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase() : (v.ref || '').trim(); if ((v.payer || '').trim()) args.p_payer_phone = v.payer.trim(); }
       if (v.sub) args.p_subscription = v.sub;
       args.p_cart_token = cartToken();
@@ -329,16 +353,26 @@
         err.textContent = friendly ? msg : (navigator.onLine ? 'La commande n’a pas pu être envoyée. Réessayez dans un instant, ou écrivez-nous sur WhatsApp.' : 'Pas de connexion Internet. Vérifiez votre connexion puis réessayez.');
         err.hidden = false; return;
       }
-      store.set('myra_shop_me', { name: v.name.trim(), phone: v.phone.trim(), whatsapp: same.checked ? '' : (v.whatsapp || '').trim(), address: (v.address || '').trim() || me.address || '', zone: pickup ? (me.zone || '') : zoneVal(), mode: pickup ? 'pickup' : 'delivery' });
+      store.set('myra_shop_me', { name: v.name.trim(), phone: v.phone.trim(), whatsapp: same.checked ? '' : (v.whatsapp || '').trim(), address: (v.address || '').trim() || me.address || '', zone: pickup ? (me.zone || '') : zoneVal(), mode: pickup ? 'pickup' : 'delivery', email: (v.email || '').trim() || me.email || '' });
       v.address = v.address || ''; v.zone = pickup ? '' : zoneVal(); v.pickup = pickup;
       const summary = cartLines().map(l => `• ${l.qty} × ${l.p.name}`).join('\n');
       try { const r = store.get('myra_shop_orders', []).filter(x => x !== data.order_number); r.unshift(data.order_number); localStorage.setItem('myra_shop_orders', JSON.stringify(r.slice(0, 6))); } catch (_) {}
       S.cart = []; S.promo = null; S.promoCode = ''; saveCart(); store.set('myra_cart_token', '');
+      if (online) { btn.innerHTML = '<i class="fa-solid fa-lock" aria-hidden="true"></i> Ouverture du paiement sécurisé…'; return goOnline(data, v, summary, pay); }
       if (momoApi) return momoWait(data, v, summary, pay);
       if (pay === 'card') { const { data: c, error: ce } = await sb.functions.invoke('myra-card', { body: { action: 'init', order_number: data.order_number, phone: v.phone } }); if (!ce && c?.url) { location.href = c.url; return; }
         let m = 'Le paiement par carte est momentanément indisponible.'; try { m = (await ce?.context?.json())?.error || c?.error || m; } catch (_) {} return done({ ...data, payment_status: 'unpaid', momo_error: m }, v, summary); }
       done(data, v, summary);
     };
+  }
+
+  /* V54 : paiement en ligne SasPay. Le serveur lit le montant de la commande dans la base (jamais celui du navigateur), ouvre la
+     page de paiement sécurisée SasPay, et la commande ne passe « payée » qu'après vérification serveur (page paiement.html). */
+  async function goOnline(r, v, summary, pay) {
+    const { data: s, error } = await sb.functions.invoke('myra-saspay', { body: { action: 'start', order_number: r.order_number, phone: v.phone, method: pay, email: (v.email || '').trim() } });
+    if (!error && s?.url && /^https:\/\//.test(s.url)) { store.set('myra_saspay_last', { t: s.token, n: r.order_number }); location.href = s.url; return; }
+    let m = 'Le paiement en ligne est momentanément indisponible.'; try { m = (await error?.context?.json())?.error || s?.error || m; } catch (_) {}
+    done({ ...r, payment_status: 'unpaid', online_error: m }, v, summary);
   }
 
   /* Paiement MTN MoMo automatique : demande envoyée au téléphone du client, puis vérification toutes les 4 secondes */
@@ -368,7 +402,7 @@
   }
 
   function done(r, v, summary) {
-    const msg = `Bonjour, je viens de passer la commande ${r.order_number} sur votre boutique en ligne :\n${summary}\nTotal : ${money(r.total)}${Number(r.delivery_fee) ? '\nLivraison : ' + money(r.delivery_fee) + ' (à régler au livreur)' : ''}${r.payment_method && r.payment_method !== 'cash_on_delivery' ? '\nPayé par ' + (r.payment_method === 'mtn_momo' ? 'MTN MoMo' : 'Airtel Money') + ' (réf. ' + (v.ref || '').trim() + ')' : ''}\nNom : ${v.name.trim()}\n${v.pickup ? 'Je viens récupérer la commande.' : 'Adresse : ' + v.address.trim() + (r.zone || v.zone ? ' (' + (r.zone || v.zone) + ')' : '')}`;
+    const msg = `Bonjour, je viens de passer la commande ${r.order_number} sur votre boutique en ligne :\n${summary}\nTotal : ${money(r.total)}${Number(r.delivery_fee) ? '\nLivraison : ' + money(r.delivery_fee) + ' (à régler au livreur)' : ''}${(v.ref || '').trim() ? '\nPayé par ' + PROV(r.payment_method) + ' (réf. ' + v.ref.trim() + ')' : r.payment_status === 'paid' ? '\nPayé par ' + PROV(r.payment_method) + ' ✔' : ''}\nNom : ${v.name.trim()}\n${v.pickup ? 'Je viens récupérer la commande.' : 'Adresse : ' + v.address.trim() + (r.zone || v.zone ? ' (' + (r.zone || v.zone) + ')' : '')}`;
     const link = waLink(msg);
     sheet(`${closeBtn}<div class="ok">
       <span class="ok-ico"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
@@ -378,7 +412,8 @@
       ${Number(r.delivery_fee) ? `<p class="ok-pay ship"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Livraison : <b>${money(r.delivery_fee)}</b> à régler directement au livreur à la réception.</p>` : ''}
       ${r.payment_status === 'paid' ? `<p class="ok-pay"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paiement ${r.payment_method === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo'} reçu ✔ Merci !</p>` : ''}
       ${r.momo_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.momo_error)} Vous pouvez payer au code marchand <b>${esc(S.shop.momo_code || '')}</b> puis nous envoyer la référence sur WhatsApp.</p>` : ''}
-      ${r.payment_status === 'to_verify' && !r.momo_error ? '<p class="ok-pay"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Paiement Mobile Money reçu : nous le vérifions et vous confirmons la livraison.</p>' : ''}
+      ${r.online_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.online_error)} Votre commande est bien enregistrée : vous pouvez payer à la livraison, ou réessayer le paiement en ligne depuis « Suivre ma commande ».</p>` : ''}
+      ${r.payment_status === 'to_verify' && !r.momo_error ?'<p class="ok-pay"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Paiement Mobile Money reçu : nous le vérifions et vous confirmons la livraison.</p>' : ''}
       ${r.subscription ? '<p class="ok-pay"><i class="fa-solid fa-repeat" aria-hidden="true"></i> Votre demande d’abonnement est enregistrée : nous vous appelons pour la confirmer.</p>' : ''}
       ${r.fulfillment === 'pickup' ? `<p class="ok-pay"><i class="fa-solid fa-store" aria-hidden="true"></i> Retrait sur place${S.shop.pickup_address ? ' : ' + esc(S.shop.pickup_address) : ''}. Nous vous prévenons dès que votre commande est prête.</p>` : ''}
       ${r.fee_to_confirm ? '<p class="ok-pay warn"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Votre quartier n’est pas dans nos zones : nous vous confirmons les frais de livraison par téléphone.</p>' : ''}

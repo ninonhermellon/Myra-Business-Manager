@@ -79,7 +79,8 @@
         + `<section class="card" id="shopPlus"><div class="card-head"><h3><i class="fa-solid fa-share-nodes"></i> Réseaux sociaux, reçus et paiement automatique</h3></div>
             <div class="m-row"><span class="m-txt"><b>Catalogue Facebook · Instagram · WhatsApp Business</b><small>Adresse du flux à donner une seule fois à Meta (Commerce Manager › Catalogue › Sources de données › Flux planifié, chaque jour) : produits, prix, photos et disponibilité se mettent à jour tout seuls.</small><small><code id="feedUrl">${esc(location.origin)}/catalogue-facebook.csv</code></small></span><button type="button" class="btn light sm" id="feedCopy"><i class="fa-solid fa-copy"></i> Copier</button><a class="btn light sm" id="feedOpen" target="_blank" rel="noopener" href="${esc(location.origin)}/catalogue-facebook.csv">Voir</a></div>
             <div class="m-row"><span class="m-txt"><b>Reçu WhatsApp après chaque paiement</b><small id="waState">Vérification…</small></span><select id="rcMode" aria-label="Envoi du reçu"><option value="prompt">Proposer l’envoi (bouton)</option><option value="auto">Automatique (API WhatsApp Business)</option><option value="off">Désactivé</option></select></div>
-            <div class="m-row"><span class="m-txt"><b>Paiement MTN MoMo validé automatiquement</b><small id="momoState">Vérification…</small></span><input type="checkbox" class="switch" id="momoApi" ${s.momo_api_enabled ? 'checked' : ''} aria-label="Paiement MoMo automatique"></div></section>`
+            <div class="m-row"><span class="m-txt"><b>Paiement MTN MoMo validé automatiquement</b><small id="momoState">Vérification…</small></span><input type="checkbox" class="switch" id="momoApi" ${s.momo_api_enabled ? 'checked' : ''} aria-label="Paiement MoMo automatique"></div>
+            ${'saspay_enabled' in s ? `<div class="m-row"><span class="m-txt"><b>Paiement en ligne SasPay (MTN MoMo, Airtel Money, carte)</b><small>${s.saspay_enabled ? 'Proposé aux clients : ' + esc((s.saspay_methods || []).map(k => ({ mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', card: 'carte' })[k] || k).join(', ')) + '.' : 'Désactivé.'} Chaque paiement est vérifié auprès de SasPay avant de passer la commande « payée ».</small></span><button type="button" class="btn light sm" id="spGo"><i class="fa-solid fa-credit-card"></i> Régler</button></div>` : ''}</section>`
         + `<h3 style="margin:18px 0 8px">Commandes reçues en ligne</h3>`
         + X.table(['N° commande', 'Client', 'Livraison', 'Total', 'Statut', ''], orders.slice(0, 50).map(o => {
           const n = X.waNumber(o.customer_whatsapp || o.customers?.phone);
@@ -88,6 +89,7 @@
         + `<p class="muted" style="margin-top:8px">Les commandes en ligne arrivent en <b>Brouillon</b> dans <b>Commandes</b> : appelez le client, ajoutez les frais de livraison si besoin, puis confirmez.</p>`;
       host.querySelector('#shopCopy').onclick = () => copy(url);
       host.querySelector('#feedCopy').onclick = () => copy(host.querySelector('#feedUrl').textContent);
+      host.querySelector('#spGo')?.addEventListener('click', () => app.navigate('saspay'));
       (async () => {
         const [wa, momo, cs] = await Promise.all([app.sb.functions.invoke('myra-whatsapp', { body: { action: 'config' } }).catch(() => ({})), app.sb.functions.invoke('myra-momo', { body: { action: 'config' } }).catch(() => ({})), app.sb.from('company_settings').select('id,receipt_whatsapp').limit(1).maybeSingle()]);
         const waOk = !!wa?.data?.configured, momoOk = !!momo?.data?.configured; const csRow = cs?.data;

@@ -166,6 +166,18 @@
       "robots": "noindex, nofollow",
       "type": "website",
       "noCanonical": true
+    },
+    "paiement.html": {
+      "path": "/paiement.html",
+      "title": "Paiement en ligne · Les saveurs de Myra",
+      "description": "Suivi de votre paiement en ligne (MTN MoMo, Airtel Money ou carte) pour votre commande Les saveurs de Myra.",
+      "ogTitle": "Paiement en ligne · Les saveurs de Myra",
+      "ogDescription": "Suivi de votre paiement en ligne sécurisé.",
+      "image": "/assets/og/og-boutique.jpg",
+      "imageAlt": "Commander chez Les saveurs de Myra",
+      "robots": "noindex, nofollow",
+      "type": "website",
+      "noCanonical": true
     }
   },
   "googleSiteVerification": "DOA3_zc6HyZkqfy4mc8l5vNWmG8jhx5IkgT3OfW4Z3Q",
