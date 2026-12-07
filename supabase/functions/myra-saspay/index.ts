@@ -366,11 +366,12 @@ Deno.serve(async req => {
     }
     if (input.action === 'diagnose') {
       const mode = KEY.startsWith('sk_live_') ? 'live' : KEY.startsWith('sk_test_') ? 'test' : 'inconnu';
-      const [c, rates, hooks, logs] = await Promise.all([sp('/countries/'), sp('/pricing/my-rates/'), sp('/merchant-webhooks/?page_size=50'), sp('/webhook-logs/?page_size=5')]);
+      const [c, rates, hooks, logs, subs] = await Promise.all([sp('/countries/'), sp('/pricing/my-rates/'), sp('/merchant-webhooks/?page_size=50'), sp('/webhook-logs/?page_size=5'), sp('/merchant-webhook-subscriptions/?page_size=100')]);
       const list = (x: any) => Array.isArray(x) ? x : Array.isArray(x?.results) ? x.results : [];
-      // Webhooks déclarés chez SasPay vers CETTE fonction, et dernières livraisons (ni contenu, ni secret)
+      // Webhooks déclarés chez SasPay vers CETTE fonction, événements abonnés et dernières livraisons (ni contenu, ni secret)
       const mine = list(hooks.data).filter((h: any) => /\/functions\/v1\/myra-saspay/.test(String(h?.url || '')));
-      const webhooks = mine.map((h: any) => ({ active: !!h.is_active, environment: h.environment || null, with_hook_param: /[?&]hook=/.test(String(h.url || '')), created_at: h.created_at || null }));
+      const webhooks = mine.map((h: any) => ({ active: !!h.is_active, environment: h.environment || null, with_hook_param: /[?&]hook=/.test(String(h.url || '')), created_at: h.created_at || null,
+        events: subs.ok ? list(subs.data).filter((s: any) => String(s?.webhook || '') === String(h.id)).map((s: any) => String(s.event_type || '')).filter(Boolean) : null }));
       const deliveries = list(logs.data).filter((l: any) => /\/functions\/v1\/myra-saspay/.test(String(l?.url || ''))).slice(0, 5)
         .map((l: any) => ({ event: l.event_type || null, status: l.status || null, http_status: l.http_status ?? null, attempt: l.attempt ?? null, at: l.sent_at || l.created_at || null }));
       const countries = list(c.data); const r = list(rates.data);

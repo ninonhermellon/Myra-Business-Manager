@@ -106,7 +106,11 @@ Contrôle : `supabase/tests/verification_lecture_seule.sql` (8 lignes « V54 »,
    Dans les deux cas, une notification ne valide jamais rien par elle-même. Elle déclenche seulement une nouvelle
    vérification auprès de l'API SasPay. La fonction répond aussi 200 à une simple ouverture dans le navigateur (GET).
    Le webhook est reconnu même si l'adresse a été saisie sans `?hook=1`.
-   « Tester la connexion » indique aussi si le webhook existe chez SasPay et le résultat des dernières notifications.
+   « Tester la connexion » indique aussi si le webhook existe chez SasPay, les événements auxquels il est abonné (il faut
+   au moins transaction.success, transaction.failed et transaction.cancelled) et le résultat des dernières notifications.
+   *État vérifié le 7 décembre 2026* : secret `SASPAY_WEBHOOK_SECRET` en place, webhook actif et abonné à tous les
+   événements de paiement. MTN Congo et Airtel Congo : encaissement toujours fermé chez SasPay (aucun tarif publié pour
+   ces deux réseaux sur votre compte) ; l'ouverture se fait uniquement par SasPay.
 3. Dans l'application : **Paiements en ligne** › « Tester la connexion ». Les réseaux doivent être « encaissement ouvert ».
 4. Cochez les moyens ouverts, activez « Proposer le paiement en ligne », puis **Enregistrer**.
 5. Faites **un vrai paiement de test d'un petit montant** et vérifiez qu'il apparaît « Reçu » avec sa référence.

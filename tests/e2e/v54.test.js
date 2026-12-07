@@ -73,7 +73,7 @@ function saspay(b, auth) {
   if (sub !== '00000000-0000-4000-8000-000000000001') return [403, { error: 'Accès réservé à l’équipe.' }];
   if (b.action === 'refresh') { const r = DB.saspay_payments.find(x => x.id === b.id); if (!r) return [404, { error: 'Paiement introuvable.' }]; r.last_checked_at = new Date().toISOString(); return [200, { status: r.status }]; }
   if (b.action === 'diagnose') return [200, { key_mode: 'live', rates_status: 200, countries_status: 200, congo_listed: true, congo_currency: 'XAF', webhook_secret: false, open: { ...OPEN },
-    webhooks_status: 200, webhooks: [{ active: true, environment: 'LIVE', with_hook_param: true, created_at: '2026-12-07T22:50:00Z' }],
+    webhooks_status: 200, webhooks: [{ active: true, environment: 'LIVE', with_hook_param: true, created_at: '2026-12-07T22:50:00Z', events: ['transaction.created', 'transaction.success', 'transaction.failed', 'transaction.cancelled'] }],
     deliveries: [{ event: 'webhook.test', status: 'DELIVERED', http_status: 200, attempt: 1, at: '2026-12-07T22:51:00Z' }],
     congo_networks: [{ network_code: 'mtn_cg', network_name: 'MTN Congo', currency: 'XAF', payin: OPEN.mtn_momo }, { network_code: 'airtel_cg', network_name: 'Airtel Congo', currency: 'XAF', payin: OPEN.airtel_money }] }];
   return [400, { error: 'Action inconnue' }];
@@ -287,7 +287,7 @@ srv.listen(0, async () => {
   // Tester la connexion
   await p.click('#spDiag'); await p.waitForTimeout(1000); const dg = flat(await p.textContent('#modalRoot'));
   check('« Tester la connexion » : compte réel, réseaux du Congo, carte, notifications, aucune clé affichée', /compte réel/.test(dg) && /MTN Congo/.test(dg) && /Airtel Congo/.test(dg) && /Carte bancaire/.test(dg) && /secret de signature : non configuré/.test(dg) && !/sk_(live|test)_/.test(dg), dg.slice(0, 200));
-  check('« Tester la connexion » : webhook déclaré chez SasPay et dernière notification reçue (200), sans contenu ni secret', /Webhook chez SasPay : actif \(LIVE\)/.test(dg) && /webhook\.test → 200/.test(dg) && !/whsec|signing_secret/i.test(dg), dg.slice(0, 400));
+  check('« Tester la connexion » : webhook déclaré chez SasPay et dernière notification reçue (200), sans contenu ni secret', /Webhook chez SasPay : actif \(LIVE\)/.test(dg) && /webhook\.test → 200/.test(dg) && /paiements couverts/.test(dg) && !/whsec|signing_secret/i.test(dg), dg.slice(0, 400));
   await p.screenshot({ path: OUT + '/admin-diagnostic.png' });
   await p.evaluate(() => { document.getElementById('modalRoot').innerHTML = ''; });
   // Réglages : moyen fermé chez SasPay = avertissement + confirmation
