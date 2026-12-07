@@ -84,7 +84,7 @@
         prods = (rd('pos:products') || (rd('sale:products') || []).filter(p => Number(p.sale_price) > 0)).map(p => ({ ...p }));
         cats = rd('pos:categories') || [];
         const phones = new Map((rd('pos:customers') || []).map(c => [c.id, c.phone]));
-        custs = (await app.offlineSaleData()).customers.map(c => ({ id: c.id, full_name: c.full_name, phone: c.phone || phones.get(c.id) || null }));
+        custs = (await app.offlineSaleData()).customers.map(c => ({ id: c.id, full_name: c.full_name, phone: c.phone || phones.get(c.id) || null, ...(c._offline ? { _offline: true } : {}) }));
         company = await app.getCompanyDocumentInfo().catch(() => ({}));
         if (!prods.length) { host.innerHTML = X.head('Caisse rapide', 'Hors connexion : les produits ne sont pas encore enregistrés sur cet appareil. Ouvrez l’application une fois avec Internet : elle préparera automatiquement la caisse pour travailler sans connexion.'); return; }
       }
@@ -95,7 +95,7 @@
           <div class="pos-grid" id="posGrid"></div></section>
         <section class="pos-right card"><div class="card-head"><h3><i class="fa-solid fa-basket-shopping"></i> Vente</h3><button type="button" class="btn light sm" id="posClear">Vider</button></div>
           <div id="posLines" class="pos-lines"></div>
-          <label class="field">Client (facultatif)<input list="posCusts" id="posCust" placeholder="Client comptant" autocomplete="off"><datalist id="posCusts">${(custs || []).map(c => `<option value="${esc(c.full_name)}${c.phone ? ' · ' + esc(c.phone) : ''}"></option>`).join('')}</datalist></label>
+          <div class="pos-cust">${app.customerPickerHtml('pos')}</div>
           <label class="field">Remise (FCFA)<input type="number" min="0" step="50" id="posDisc" value="0" inputmode="numeric"></label>
           <div class="pos-total"><span>Total</span><b id="posTotal">0 FCFA</b></div>
           <div class="pos-pay" role="radiogroup" aria-label="Paiement">${PAY.map(([k, l, i]) => `<button type="button" role="radio" data-pay="${k}" class="${k === 'cash' ? 'on' : ''}" aria-checked="${k === 'cash'}"><i class="fa-solid ${i}"></i>${l}</button>`).join('')}</div>
@@ -104,7 +104,8 @@
           <p class="offline-hint pos-net" id="posNet" hidden><i class="fa-solid fa-wifi" aria-hidden="true"></i> Hors connexion : chaque vente est gardée sur cet appareil et envoyée automatiquement au retour d’Internet (stock et caisse mis à jour à ce moment).</p>
           <button type="button" class="btn primary full pos-go" id="posGo" disabled><i class="fa-solid fa-check"></i> Encaisser</button>
           <p class="muted small" id="posPrn"></p></section></div>`;
-      const custOf = () => { const v = host.querySelector('#posCust').value.trim(); if (!v) return null; return (custs || []).find(c => v === c.full_name + (c.phone ? ' · ' + c.phone : '') || v === c.full_name) || null; };
+      // V53 : client existant ou nouveau nom tapé (ajouté à la base à l'encaissement)
+      const picker = app.bindCustomerPicker(host.querySelector('.pos-cust'), custs || [], { source: 'Caisse rapide' });
       const total = () => Math.max(0, S.cart.reduce((n, l) => n + l.price * l.qty, 0) - S.discount);
       const grid = () => { const q = S.q.toLowerCase(); const list = (prods || []).filter(p => (!S.cat || p.category_id === S.cat) && (!q || `${p.name} ${p.barcode || ''} ${p.sku || ''}`.toLowerCase().includes(q)));
         host.querySelector('#posGrid').innerHTML = list.map(p => `<button type="button" class="pos-p ${p.stock_quantity <= 0 ? 'out' : ''}" data-id="${p.id}">${p.image_url && navigator.onLine ? `<img src="${esc(p.image_url)}" alt="" loading="lazy">` : `<span class="pos-ini">${esc(p.name.slice(0, 2).toUpperCase())}</span>`}<b>${esc(p.name)}</b><small>${money(p.sale_price)}</small><em>${p.stock_quantity <= 0 ? 'Rupture' : num(p.stock_quantity) + ' en stock'}</em></button>`).join('') || '<p class="muted">Aucun produit.</p>';
@@ -130,9 +131,12 @@
       host.querySelector('#posRecv').oninput = draw;
       host.querySelector('#posClear').onclick = () => { S.cart = []; draw(); };
       host.querySelector('#posGo').onclick = async e => {
-        const b = e.currentTarget; const cust = custOf();
-        if (S.pay === 'credit' && !cust) return app.toast('Choisissez le client pour une vente à crédit.', true);
+        const b = e.currentTarget; const pick = picker.resolve();
+        if (S.pay === 'credit' && pick.kind === 'none') return app.toast('Choisissez ou tapez le nom du client pour une vente à crédit.', true);
         b.disabled = true; b.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Encaissement…';
+        let custRes;
+        try { custRes = await picker.ensure(); } catch (err) { b.disabled = false; b.innerHTML = '<i class="fa-solid fa-check"></i> Encaisser'; return app.toast(err.message || 'Client non enregistré.', true); }
+        const cust = custRes.customer;
         const recv = S.pay === 'cash' && host.querySelector('#posRecv').value !== '' ? Number(host.querySelector('#posRecv').value) : null;
         const lines = S.cart.map(l => ({ ...l }));
         const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
@@ -151,6 +155,7 @@
         let r = null, er = null;
         try {
           if (!navigator.onLine) r = await queueSale('');
+          else if (custRes.queued) r = await queueSale('la fiche du nouveau client part d’abord');
           else {
             const args = { p_items: lines.map(l => ({ product_id: l.id, quantity: l.qty })), p_customer: cust?.id || null, p_discount: S.discount, p_method: S.pay, p_received: recv, p_note: null, p_client_id: clientId };
             let res = await app.sb.rpc('pos_checkout', args);
@@ -161,8 +166,9 @@
         b.innerHTML = '<i class="fa-solid fa-check"></i> Encaisser';
         if (er || !r) { b.disabled = false; return app.toast(X.explain(er || new Error('Encaissement impossible.')), true); }
         lines.forEach(l => { const p = prods.find(x => x.id === l.id); if (p) p.stock_quantity -= l.qty; });
-        S.cart = []; S.discount = 0; host.querySelector('#posDisc').value = 0; host.querySelector('#posRecv').value = ''; host.querySelector('#posCust').value = ''; grid(); draw();
+        S.cart = []; S.discount = 0; host.querySelector('#posDisc').value = 0; host.querySelector('#posRecv').value = ''; picker.reset(); grid(); draw();
         done(r, lines, cust);
+        if (custRes.created) app.toast(`Fiche client créée : ${cust.full_name}.`);
       };
       function done(r, lines, cust) {
         const receiptUrl = window.MyraShare?.receiptUrl(r.receipt_token);

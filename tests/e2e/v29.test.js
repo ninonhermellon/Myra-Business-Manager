@@ -26,11 +26,11 @@ srv.listen(0, async () => {
   // ---- Vente : tarifs automatiques
   await page.evaluate(() => window.MyraApp.openSaleWorkflow()); await page.waitForTimeout(1200);
   const f = '#saleWorkflowForm';
-  await page.selectOption(`${f} select[name=customer_id]`, customers[3].id); await page.waitForTimeout(600);
+  await page.fill(`${f} .cp-name`, customers[3].full_name); await page.waitForTimeout(600);
   await page.selectOption(`${f} .item-product`, products[0].id); await page.waitForTimeout(400);
   let price = await page.inputValue(`${f} .item-price`);
   check('Prix négocié appliqué (3 900 au lieu de 4 500)', price === '3900', price);
-  await page.selectOption(`${f} select[name=customer_id]`, customers[1].id); await page.waitForTimeout(600);
+  await page.fill(`${f} .cp-name`, customers[1].full_name); await page.waitForTimeout(600);
   await page.fill(`${f} .item-qty`, '12'); await page.waitForTimeout(300);
   price = await page.inputValue(`${f} .item-price`);
   check('Prix par quantité dès 10 (4 000)', price === '4000', price);
@@ -51,7 +51,7 @@ srv.listen(0, async () => {
   // ---- Plafond de crédit
   await page.evaluate(() => window.MyraApp.openSaleWorkflow()); await page.waitForTimeout(1200);
   await page.selectOption(`${f} select[name=sale_type]`, 'credit');
-  await page.selectOption(`${f} select[name=customer_id]`, customers[4].id); await page.waitForTimeout(700);
+  await page.fill(`${f} .cp-name`, customers[4].full_name); await page.waitForTimeout(700);
   await page.selectOption(`${f} .item-product`, products[3].id); await page.fill(`${f} .item-qty`, '30'); await page.waitForTimeout(300);
   const info = await page.textContent('#creditInfo').catch(() => '');
   posts.length = 0; await page.click(`${f} button[type=submit]`); await page.waitForTimeout(1000);

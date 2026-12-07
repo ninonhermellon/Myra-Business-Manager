@@ -112,7 +112,7 @@ srv.listen(0, async () => {
   // Nouvelle commande client
   await go('commandes'); await p.click('#newOrder'); await p.waitForTimeout(1200);
   const cust = customers.find(c => /Talangaï/.test(c.address || ''));
-  await p.selectOption('#orderForm [name=customer_id]', cust.id); await p.waitForTimeout(300);
+  await p.fill('#orderForm .cp-name', cust.full_name); await p.waitForTimeout(300);
   check('Client choisi : adresse reprise et quartier reconnu (Talangaï → Zone B)', await p.inputValue('#orderForm [name=delivery_zone]') === 'Talangaï' && await p.inputValue('#orderForm [name=delivery_fee]') === '1500' && /Zone B/.test(await p.textContent('#ofFee')));
   await p.selectOption('#orderLines .oprod', prod.id); await p.waitForTimeout(200);
   check('Total de la commande = produits seulement, livraison affichée à part', num(await p.textContent('#orderTotal')) === prod.sale_price && num(await p.textContent('#orderDelivery')) === 1500 && /livreur/.test(await p.textContent('#orderShipLine')));
@@ -142,7 +142,7 @@ srv.listen(0, async () => {
   // ---------- Nouvelle vente : frais de livraison ajoutés
   await go('sales'); await p.click('#addBtn'); await p.waitForTimeout(1200);
   check('Nouvelle vente : bloc Livraison (livraison par défaut)', await p.inputValue('#saleWorkflowForm [name=fulfillment]') === 'delivery' && await p.isVisible('#saleWorkflowForm [name=delivery_zone]'));
-  await p.selectOption('#saleWorkflowForm [name=customer_id]', cust.id); await p.waitForTimeout(300);
+  await p.fill('#saleWorkflowForm .cp-name', cust.full_name); await p.waitForTimeout(300);
   await p.selectOption('#saleItemRows .item-product', prod.id); await p.waitForTimeout(200);
   check('Vente : quartier du client reconnu, frais à part (au livreur), total = produits', await p.inputValue('#saleWorkflowForm [name=delivery_zone]') === 'Talangaï' && num(await p.textContent('#saleShipping')) === 1500 && await p.isVisible('#saleShipLine') && num(await p.textContent('#saleGrandTotal')) === prod.sale_price);
   await p.screenshot({ path: OUT + '/nouvelle-vente-livraison.png', fullPage: true });
