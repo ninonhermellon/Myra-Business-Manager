@@ -3,6 +3,10 @@
 Demande : « Ajoute les moyens de paiement : espèces à la livraison, MTN MoMo, Airtel Money et par carte prépayée, en
 utilisant SasPay. »
 
+> **En production depuis le 7 décembre 2026** (avec la V53), sur https://lessaveursdemyra.vercel.app (déploiement
+> `dpl_9EALXMDBjFgdr19pKDSqvR2DkaXa`, commit `ace9b41`). Le paiement en ligne reste **désactivé** tant que SasPay n'a pas
+> ouvert MTN Congo et Airtel Congo (demande envoyée au support SasPay).
+>
 > **État au moment de la livraison : rien n'a encore été payé pour de vrai par SasPay.** Tout est en place et testé avec un
 > SasPay simulé. Sur votre compte SasPay (clé « live »), **l'encaissement MTN Congo et Airtel Congo est encore fermé**. La
 > carte est annoncée ouverte par l'API, mais la page de paiement a déjà répondu « paiement par carte désactivé ». Le paiement
