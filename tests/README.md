@@ -30,7 +30,7 @@ node tests/e2e/v48.test.js        # 85 parcours : comptabilité, rapprochement, 
 node tests/e2e/v49.test.js        # 17 vérifications : frais de livraison payés au livreur, hors total et hors caisse (documents, livreur, reçus, suivi)
 node tests/e2e/v50.test.js        # 30 vérifications : travail sans Internet (vente, caisse rapide, encaissement), Wi-Fi sans Internet, envoi automatique sans doublon, écran de démarrage
 node tests/e2e/v53.test.js        # 37 vérifications : nom du client tapé à la main (commande, vente, caisse rapide), fiche client créée dans la base, sans doublon (nom, téléphone, homonymes), hors connexion, 390 px
-node tests/e2e/v54.test.js        # 63 vérifications : paiement en ligne SasPay simulé (boutique, carte, suivi, lien de paiement, page de retour, URL trafiquée, échec/expiré/annulé/à vérifier, écran équipe, réglages, CSP, aucun secret)
+node tests/e2e/v54.test.js        # 64 vérifications : paiement en ligne SasPay simulé (boutique, carte, suivi, lien de paiement, page de retour, URL trafiquée, échec/expiré/annulé/à vérifier, écran équipe, réglages, état du webhook, CSP, aucun secret)
 node tests/e2e/marque.test.js     # 87 vérifications : accueil de la marque /marinade, boutique à une seule marinade, formats 500 g / 1 kg, SEO et données structurées, Search Console, balise Google (CSP), photos des recettes (site + gestion), page Confidentialité et refus de la mesure d'audience, 320 → 1440 px
 node tests/e2e/v36.test.js        # 26 parcours : centre de notifications, menu avatar, profil, paramètres, suivi de commande, pages publiques
 node tests/e2e/documents.test.js     # 28 vérifications : tous les documents imprimables au gabarit unique

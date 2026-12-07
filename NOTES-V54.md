@@ -90,9 +90,23 @@ Contrôle : `supabase/tests/verification_lecture_seule.sql` (8 lignes « V54 »,
 1. **Chez SasPay** : demander l'ouverture de l'encaissement (payin) pour **MTN Congo (mtn_cg)** et **Airtel Congo
    (airtel_cg)**, et l'activation du **paiement par carte** sur votre compte.
 2. **Notifications (recommandé)** : dans votre tableau de bord SasPay, créez un webhook vers
-   `https://fvpvfmlmszcoyhjlgago.supabase.co/functions/v1/myra-saspay?hook=1` (événements de paiement). Copiez son secret
-   dans Supabase › Edge Functions › Secrets sous le nom `SASPAY_WEBHOOK_SECRET`. Ne le transmettez à personne, pas même
-   dans une conversation. Sans webhook, tout fonctionne quand même, avec une confirmation sous 3 minutes au plus.
+   `https://fvpvfmlmszcoyhjlgago.supabase.co/functions/v1/myra-saspay?hook=1` (événements de paiement). **Fait le 7 décembre
+   2026** : webhook actif (LIVE). Copiez son secret de signature dans Supabase › Edge Functions › Secrets sous le nom
+   `SASPAY_WEBHOOK_SECRET`. Ne le transmettez à personne, pas même dans une conversation. Si vous ne l'avez plus, faites
+   « rotation du secret » chez SasPay : il s'affiche à nouveau une fois. Ensuite, envoyez l'événement de test depuis
+   SasPay ; « Tester la connexion » doit afficher « webhook.test → 200 ».
+   Sans webhook, tout fonctionne quand même, avec une confirmation sous 3 minutes au plus.
+
+   *Correctif du 7 décembre 2026* : la création du webhook échouait (« Cet endpoint webhook ne répond pas correctement »).
+   Au moment de la création, SasPay teste l'adresse (`webhook.ping`) alors que le secret n'existe pas encore, et la fonction
+   répondait 503. Désormais :
+   - sans secret, elle accuse réception (200) ;
+   - avec le secret, toute notification sans signature valide, ou de plus de 5 minutes, est refusée (401).
+
+   Dans les deux cas, une notification ne valide jamais rien par elle-même. Elle déclenche seulement une nouvelle
+   vérification auprès de l'API SasPay. La fonction répond aussi 200 à une simple ouverture dans le navigateur (GET).
+   Le webhook est reconnu même si l'adresse a été saisie sans `?hook=1`.
+   « Tester la connexion » indique aussi si le webhook existe chez SasPay et le résultat des dernières notifications.
 3. Dans l'application : **Paiements en ligne** › « Tester la connexion ». Les réseaux doivent être « encaissement ouvert ».
 4. Cochez les moyens ouverts, activez « Proposer le paiement en ligne », puis **Enregistrer**.
 5. Faites **un vrai paiement de test d'un petit montant** et vérifiez qu'il apparaît « Reçu » avec sa référence.
@@ -101,7 +115,7 @@ Recommandation : l'ancienne fonction serveur `dynamic-task` reçoit le montant d
 par l'application. Désactivez-la ou supprimez-la dans Supabase quand vous le jugerez bon.
 
 ## Tests
-- `node tests/e2e/v54.test.js` : 63 vérifications, avec SasPay simulé. Elles couvrent la boutique, la carte, l'échec,
+- `node tests/e2e/v54.test.js` : 64 vérifications, avec SasPay simulé. Elles couvrent la boutique, la carte, l'échec,
   l'expiration, l'annulation, le montant anormal, le suivi de commande, le lien de paiement, l'URL trafiquée,
   l'écran équipe, les réglages, la CSP, l'affichage à 320 px et l'absence de secrets.
 - `supabase/tests/test_v54_saspay.sql` : 32 vérifications en base. Le script s'annule entièrement à la fin, rien n'est

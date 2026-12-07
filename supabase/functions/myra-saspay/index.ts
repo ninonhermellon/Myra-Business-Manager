@@ -14,7 +14,9 @@
 //   { action: 'refresh', id }            équipe connectée      → revérifie un paiement
 //   { action: 'diagnose' }               équipe ou x-myra-hook → réseaux et pays ouverts sur le compte (aucune donnée secrète)
 //   { action: 'sweep' }                  x-myra-hook (pg_cron) → revérifie les paiements en attente
-//   POST ?hook=1                         webhook SasPay signé (X-Webhook-Signature) → revérification auprès de l'API
+//   POST ?hook=1                         webhook SasPay (X-Webhook-Signature, obligatoire dès que SASPAY_WEBHOOK_SECRET existe)
+//                                        → accusé de réception immédiat, puis revérification auprès de l'API
+//   GET / HEAD                           contrôle d'adresse (tableau de bord SasPay, navigateur) → 200, rien d'autre
 //
 // Secrets (Supabase › Edge Functions › Secrets) : SASPAY_API_KEY (déjà configuré) ; facultatifs : SASPAY_WEBHOOK_SECRET (secret de
 // signature affiché une seule fois par SasPay à la création du webhook), SASPAY_API_URL (par défaut https://api.saspay.me/api/v1).
@@ -274,35 +276,72 @@ async function publicStatus(token: string) {
   };
 }
 
-/* ---------- Webhook SasPay : signature HMAC SHA-256 de « timestamp.corps brut » ---------- */
-async function webhook(req: Request) {
-  const raw = await req.text();
-  if (!HOOK_SECRET) return json({ error: 'Webhook non configuré' }, 503);
-  const ts = req.headers.get('X-Webhook-Timestamp') || '', sig = (req.headers.get('X-Webhook-Signature') || '').toLowerCase();
-  if (!/^\d{9,11}$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return json({ error: 'Horodatage invalide' }, 401);
+/* ---------- Webhook SasPay ----------
+   • SASPAY_WEBHOOK_SECRET configuré : signature HMAC SHA-256 de « timestamp.corps brut » obligatoire (±300 s), sinon 401.
+   • Pas encore de secret : SasPay teste l'adresse au moment où l'on crée le webhook, AVANT que son secret existe. On répond donc
+     200 (accusé de réception) pour que la création aboutisse.
+   Dans les deux cas, le contenu reçu n'est JAMAIS cru sur parole : il sert seulement à retrouver un paiement existant, dont l'état
+   est ensuite redemandé à l'API SasPay (refresh). Sans signature, au plus une revérification toutes les 15 secondes par paiement.
+   Réponse immédiate (2xx) puis traitement en tâche de fond, comme le demande SasPay ; traitement idempotent (saspay_apply). */
+const later = (p: Promise<unknown>) => {
+  const q = p.catch(e => console.error('webhook', (e as Error).message));
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt && typeof rt.waitUntil === 'function') { rt.waitUntil(q); return null; }
+  return q;
+};
+async function signatureError(req: Request, raw: string) {
+  const ts = req.headers.get('X-Webhook-Timestamp') || '', sig = (req.headers.get('X-Webhook-Signature') || '').trim().toLowerCase();
+  if (!sig) return 'Signature absente';
+  if (!/^\d{9,11}$/.test(ts) || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return 'Horodatage invalide';
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(HOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${ts}.${raw}`)));
   const expected = Array.from(mac, b => b.toString(16).padStart(2, '0')).join('');
-  if (!same(expected, sig)) return json({ error: 'Signature invalide' }, 401);
-  let ev: any = {}; try { ev = JSON.parse(raw); } catch { return json({ ok: true }); }
+  return same(expected, sig) ? '' : 'Signature invalide';
+}
+const ROW = 'id,session_id,transaction_id,amount,currency,method_requested,status,created_at,last_checked_at';
+async function webhook(req: Request, raw: string) {
+  const signed = !!HOOK_SECRET;
+  if (signed) { const bad = await signatureError(req, raw); if (bad) { console.warn('webhook refusé :', bad); return json({ error: bad }, 401); } }
+  let ev: any = {}; try { ev = raw ? JSON.parse(raw) : {}; } catch { ev = {}; }
+  const event = String(ev?.event || req.headers.get('X-Webhook-Event') || '').slice(0, 60);
+  console.log('webhook', event || '(sans événement)', signed ? 'signé' : 'sans secret');
+  // webhook.test, settlement.*, wallet_transfer.* ou appel de contrôle : simple accusé de réception
+  if (!/^transaction\./.test(event)) return json({ received: true });
   const d = ev?.data || {};
-  // On ne fait pas confiance au contenu : il sert seulement à retrouver le paiement, qui est ensuite revérifié auprès de l'API
-  const ids = [d.id, d.transaction_id, d.transaction, d.checkout_session, d.checkout_session_id, d.session_id].map(String).filter(x => UUID.test(x));
-  const ref = String(d.metadata?.myra_ref || ''); const ors = [];
+  const ids = [...new Set([d.id, d.transaction_id, d.transaction, d.checkout_session, d.checkout_session_id, d.session_id].map(x => String(x ?? '')).filter(x => UUID.test(x)))];
+  const ref = String(d.metadata?.myra_ref || ''), txRef = String(d.reference || '');
+  const ors: string[] = [];
   if (ids.length) ors.push(`transaction_id.in.(${ids.join(',')})`, `session_id.in.(${ids.join(',')})`);
   if (/^SPY[0-9A-F]{16}$/.test(ref)) ors.push(`id.eq.${ref}`);
-  if (ors.length) {
-    const { data: rows } = await admin.from('saspay_payments').select('id,session_id,transaction_id,amount,currency,method_requested,status,created_at').or(ors.join(',')).limit(3);
-    for (const r of rows || []) await refresh(r as Row);
-  }
-  return json({ ok: true });
+  if (/^[A-Za-z0-9_-]{4,64}$/.test(txRef)) ors.push(`transaction_reference.eq.${txRef}`);
+  const job = (async () => {
+    let rows: any[] = [];
+    if (ors.length) rows = (await admin.from('saspay_payments').select(ROW).or(ors.join(',')).limit(3)).data || [];
+    // Transaction pas encore rattachée chez nous (le client est encore sur la page SasPay) : on revérifie les paiements en attente récents
+    if (!rows.length) rows = (await admin.from('saspay_payments').select(ROW).eq('status', 'PENDING')
+      .gte('created_at', new Date(Date.now() - 2 * 3600e3).toISOString()).order('created_at', { ascending: false }).limit(5)).data || [];
+    for (const r of rows) {
+      if ((!signed || !ors.length) && r.last_checked_at && Date.now() - new Date(r.last_checked_at).getTime() < 15000) continue;
+      await refresh(r as Row);
+    }
+  })();
+  const wait = later(job); if (wait) await wait;
+  return json({ received: true });
 }
+const isHookCall = (req: Request, url: URL) => url.searchParams.has('hook') || req.headers.has('X-Webhook-Signature') || req.headers.has('X-Webhook-Event') || req.headers.has('X-Webhook-Timestamp');
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const url = new URL(req.url);
+  // Contrôle d'adresse (navigateur, tableau de bord SasPay) : la fonction répond, sans rien révéler
+  if (req.method === 'GET' || req.method === 'HEAD') return req.method === 'HEAD' ? new Response(null, { status: 200, headers: CORS }) : json({ ok: true, service: 'myra-saspay' });
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
-  if (new URL(req.url).searchParams.get('hook')) { try { return await webhook(req); } catch (e) { console.error('webhook', (e as Error).message); return json({ ok: false }, 500); } }
-  let input: Record<string, unknown> = {}; try { input = await req.json(); } catch { input = {}; }
+  const raw = await req.text();
+  let input: Record<string, unknown> = {}; try { const v = raw ? JSON.parse(raw) : {}; input = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { input = {}; }
+  // Webhook : adresse « ?hook=1 », en-têtes X-Webhook-* ou corps { event, data } sans « action » (adresse saisie sans ?hook=1)
+  if (isHookCall(req, url) || (!input.action && typeof input.event === 'string')) {
+    try { return await webhook(req, raw); } catch (e) { console.error('webhook', (e as Error).message); return json({ received: false }, 500); }
+  }
   try {
     if (input.action === 'config') return json({ configured: !!KEY, webhook: !!HOOK_SECRET, open: KEY ? await openMethods() : null });
     if (!KEY) return json({ error: 'Le paiement en ligne n’est pas encore configuré.' }, 503);
@@ -327,8 +366,13 @@ Deno.serve(async req => {
     }
     if (input.action === 'diagnose') {
       const mode = KEY.startsWith('sk_live_') ? 'live' : KEY.startsWith('sk_test_') ? 'test' : 'inconnu';
-      const [c, rates] = await Promise.all([sp('/countries/'), sp('/pricing/my-rates/')]);
+      const [c, rates, hooks, logs] = await Promise.all([sp('/countries/'), sp('/pricing/my-rates/'), sp('/merchant-webhooks/?page_size=50'), sp('/webhook-logs/?page_size=5')]);
       const list = (x: any) => Array.isArray(x) ? x : Array.isArray(x?.results) ? x.results : [];
+      // Webhooks déclarés chez SasPay vers CETTE fonction, et dernières livraisons (ni contenu, ni secret)
+      const mine = list(hooks.data).filter((h: any) => /\/functions\/v1\/myra-saspay/.test(String(h?.url || '')));
+      const webhooks = mine.map((h: any) => ({ active: !!h.is_active, environment: h.environment || null, with_hook_param: /[?&]hook=/.test(String(h.url || '')), created_at: h.created_at || null }));
+      const deliveries = list(logs.data).filter((l: any) => /\/functions\/v1\/myra-saspay/.test(String(l?.url || ''))).slice(0, 5)
+        .map((l: any) => ({ event: l.event_type || null, status: l.status || null, http_status: l.http_status ?? null, attempt: l.attempt ?? null, at: l.sent_at || l.created_at || null }));
       const countries = list(c.data); const r = list(rates.data);
       const cg = r.filter((x: any) => String(x.country_code || '').toUpperCase() === COUNTRY).map((x: any) => ({
         network_code: x.network_code, network_name: x.network_name, currency: x.currency,
@@ -337,6 +381,7 @@ Deno.serve(async req => {
       }));
       return json({
         key_mode: mode, api: API, webhook_secret: !!HOOK_SECRET, countries_status: c.status, rates_status: rates.status, open: await openMethods(),
+        webhooks_status: hooks.status, webhooks, deliveries,
         congo_listed: countries.some((x: any) => String(x.iso_code || '').toUpperCase() === COUNTRY),
         congo_currency: countries.find((x: any) => String(x.iso_code || '').toUpperCase() === COUNTRY)?.default_currency || null,
         countries_with_rates: [...new Set(r.map((x: any) => x.country_code))], congo_networks: cg,
