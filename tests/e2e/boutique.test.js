@@ -3,6 +3,7 @@ const fs = require('fs'); const path = require('path'); const { chromium, device
 const src = fs.readFileSync(__dirname + '/screens.js', 'utf8').replace(/srv\.listen\(0[\s\S]*$/, 'module.exports={srv,setup,DB,REQLOG,products,customers};');
 const mod = { exports: {} }; new Function('require', 'module', 'process', '__dirname', src)(require, mod, { argv: ['', '', path.resolve(__dirname, '../..'), path.join(__dirname, 'output')], env: {} }, __dirname);
 const { srv, setup, DB, REQLOG, products, customers } = mod.exports; const OUT = path.join(__dirname, 'output'); fs.mkdirSync(OUT, { recursive: true });
+const { step, send } = require('./etapes'); // V55 : commande en étapes
 const results = []; const check = (n, ok, d = '') => results.push([ok ? 'OK ' : 'ÉCHEC', n, d]);
 srv.listen(0, async () => {
   const base = `http://localhost:${srv.address().port}/`; const b = await chromium.launch();
@@ -35,14 +36,14 @@ srv.listen(0, async () => {
   check('Panier conservé après rechargement', /4 articles/.test(await page.textContent('#cartBarCount')));
   // Commande
   await page.click('#cartBar'); await page.waitForTimeout(300); await page.click('#toCheckout'); await page.waitForTimeout(300);
-  await page.click('#sendOrder'); await page.waitForTimeout(200);
+  await send(page); await page.waitForTimeout(200);
   check('Formulaire : nom obligatoire', /Indiquez votre nom/.test(await page.textContent('#formErr')));
-  await page.fill('[name=name]', 'Grâce Mabiala'); await page.fill('[name=phone]', '06 77 88 99 00'); await page.click('#sendOrder'); await page.waitForTimeout(200);
+  await page.fill('[name=name]', 'Grâce Mabiala'); await page.fill('[name=phone]', '06 77 88 99 00'); await send(page); await page.waitForTimeout(200);
   check('Formulaire : adresse obligatoire', /adresse/.test(await page.textContent('#formErr')));
   await page.uncheck('[name=same]'); await page.fill('[name=whatsapp]', '+242 05 444 55 66');
   await page.fill('[name=address]', '12 rue Mbochis, près du marché'); await page.fill('[name=zone]', 'Poto-Poto'); await page.fill('[name=notes]', 'Livrer avant midi');
   await page.screenshot({ path: OUT + '/boutique-mobile-commande.png', fullPage: false });
-  const nOrders = DB.customer_orders.length; await page.click('#sendOrder'); await page.waitForTimeout(1200);
+  const nOrders = DB.customer_orders.length; await send(page); await page.waitForTimeout(1200);
   const o = DB.customer_orders[0];
   check('Commande enregistrée en brouillon « boutique en ligne »', DB.customer_orders.length === nOrders + 1 && o.status === 'draft' && o.source === 'web' && o.total === saka.sale_price * 3 + other.sale_price, `${o.order_number} ${o.total}`);
   check('WhatsApp du client enregistré', o.customer_whatsapp === '242054445566', o.customer_whatsapp);
@@ -61,15 +62,15 @@ srv.listen(0, async () => {
   check('« Ajouter au panier » directement depuis la carte', /1 article/.test(await page.textContent('#cartBarCount')));
   const nAll = (await page.$$('#grid .card')).length; await page.click('#cats .cat >> nth=1'); await page.waitForTimeout(400);
   const nCat = (await page.$$('#grid .card')).length; check('Tuile de catégorie : filtre les produits', nCat > 0 && nCat < nAll, `${nCat}/${nAll}`); await page.click('#cats .cat:last-child');
-  await page.click('#cartBar'); await page.waitForTimeout(300); await page.click('#toCheckout'); await page.waitForTimeout(300);
+  await page.click('#cartBar'); await page.waitForTimeout(300); await page.click('#toCheckout'); await page.waitForTimeout(300); await step(page, 'recap');
   await page.fill('#promoCode', 'FETE10'); await page.click('#promoApply'); await page.waitForTimeout(500);
   check('Code promo trop tôt : minimum d’achat signalé', /valable dès/.test(await page.textContent('#promoMsg')));
   await page.keyboard.press('Escape'); await page.click(`#grid [data-add="${saka.id}"]`); await page.click(`#grid [data-add="${saka.id}"]`); await page.waitForTimeout(200);
-  await page.click('#cartBar'); await page.waitForTimeout(300); await page.click('#toCheckout'); await page.waitForTimeout(300);
+  await page.click('#cartBar'); await page.waitForTimeout(300); await page.click('#toCheckout'); await page.waitForTimeout(300); await step(page, 'recap');
   await page.fill('#promoCode', 'fete10'); await page.click('#promoApply'); await page.waitForTimeout(500);
   const recap = await page.textContent('#recap'); check('Code promo appliqué : remise de 10 % dans le récapitulatif', /FETE10/.test(recap) && /1\s?350/.test(recap), recap.replace(/\s+/g, ' ').slice(0, 120));
   await page.screenshot({ path: OUT + '/boutique-mobile-promo.png' });
-  const nb = DB.customer_orders.length; await page.click('#sendOrder'); await page.waitForTimeout(1200);
+  const nb = DB.customer_orders.length; await send(page); await page.waitForTimeout(1200);
   const po = DB.customer_orders[0]; check('Commande avec code promo : remise enregistrée par le serveur', DB.customer_orders.length === nb + 1 && po.discount === 1350 && po.total === 12150, `${po.discount} / ${po.total}`);
   check('Confirmation : lien « Suivre ma commande »', /commande\.html\?n=WEB-/.test(await page.getAttribute('.ok a[href*="commande.html"]', 'href') || ''));
   await page.click('.ok [data-close]');
@@ -94,7 +95,7 @@ srv.listen(0, async () => {
   await d.keyboard.press('Escape'); await d.waitForTimeout(200);
   check('Ordinateur : Échap ferme la fenêtre', !(await d.$('.sheet')));
   check('Aucune erreur JavaScript (ordinateur)', derrs.length === 0, derrs.join(' | '));
-  const pubLog = REQLOG.slice(); check('Seules les fonctions publiques prévues sont appelées', pubLog.filter(r => /^RPC|^GET|^POST|^PATCH|^DELETE/.test(r)).every(r => /get_public_catalog|place_public_order|check_public_promo|get_product_reviews|save_shop_cart|get_public_momo_api/.test(r)), REQLOG.filter(r => !/get_public_catalog|place_public_order/.test(r)).slice(0, 5).join(' | '));
+  const pubLog = REQLOG.slice(); check('Seules les fonctions publiques prévues sont appelées', pubLog.filter(r => /^RPC|^GET|^POST|^PATCH|^DELETE/.test(r)).every(r => /get_public_catalog|place_public_order|check_public_promo|get_product_reviews|save_shop_cart|get_public_momo_api|get_public_recipe_images/.test(r)), REQLOG.filter(r => !/get_public_catalog|place_public_order/.test(r)).slice(0, 5).join(' | '));
   await dctx.close();
   // ---- Côté équipe : écran Boutique en ligne + badge dans Commandes
   const actx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }); await setup(actx, true);

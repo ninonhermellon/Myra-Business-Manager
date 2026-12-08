@@ -97,14 +97,16 @@
       ${o.geo ? '<p class="geo-ok"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Votre position est partagée : le livreur vient directement chez vous. <button type="button" class="linkish" id="geoShare">Mettre à jour</button></p>'
         : '<div class="geo-ask"><p><b>📍 Aidez le livreur à vous trouver</b><br><small>Partagez votre position exacte (une seule fois, seulement pour cette commande).</small></p><button type="button" class="btn btn-green btn-sm" id="geoShare"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Partager ma position</button></div>'}</section>`;
   }
+  /* V55 : messages dans une fenêtre modale du site (plus d'alerte du navigateur) */
+  const notice = (title, message, tone = 'warn') => window.MyraModal ? window.MyraModal.alert({ title, message, tone }) : Promise.resolve();
   function shareGeo(e) {
-    const b = e.currentTarget; if (!navigator.geolocation) { alert('La localisation n’est pas disponible sur cet appareil.'); return; }
+    const b = e.currentTarget; if (!navigator.geolocation) { notice('Localisation indisponible', 'La localisation n’est pas disponible sur cet appareil. Vous pouvez indiquer un repère au livreur par téléphone.'); return; }
     b.disabled = true; b.textContent = 'Localisation…';
     navigator.geolocation.getCurrentPosition(async p => {
       const { error } = await sb.rpc('set_order_location', { p_number: form.number.value.trim().toUpperCase(), p_phone: form.phone.value.trim(), p_lat: p.coords.latitude, p_lng: p.coords.longitude });
-      if (error) { b.disabled = false; b.textContent = 'Réessayer'; alert(/^[A-ZÀ-Ü]/.test(error.message) ? error.message : 'Envoi impossible, réessayez.'); return; }
+      if (error) { b.disabled = false; b.textContent = 'Réessayer'; notice('Position non envoyée', /^[A-ZÀ-Ü]/.test(error.message) ? error.message : 'Envoi impossible, réessayez dans un instant.', 'bad'); return; }
       lookup(true);
-    }, () => { b.disabled = false; b.textContent = 'Partager ma position'; alert('Autorisez la localisation dans votre navigateur pour partager votre position.'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+    }, () => { b.disabled = false; b.textContent = 'Partager ma position'; notice('Autorisez la localisation', 'Autorisez la localisation dans votre navigateur (icône à gauche de l’adresse du site) pour partager votre position, puis réessayez.'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
   }
 
   async function lookup(silent) {

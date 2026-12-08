@@ -7,6 +7,7 @@ const src = fs.readFileSync(__dirname + '/screens.js', 'utf8').replace(/srv\.lis
 const mod = { exports: {} }; new Function('require', 'module', 'process', '__dirname', src)(require, mod, { argv: ['', '', ROOT, path.join(__dirname, 'output')], env: {} }, __dirname);
 const { srv, setup, DB, products, customers, sales, employees, lots, CARD_LOG, AIRTEL_LOG, NOTIFY_LOG, LAST_ORDER_ARGS } = mod.exports;
 const OUT = path.join(__dirname, 'output', 'v48'); fs.mkdirSync(OUT, { recursive: true });
+const { step, send, zone, zone1, pay } = require('./etapes');
 const results = []; const check = (n, ok, d = '') => results.push([ok ? 'OK ' : 'ÉCHEC', n, d]);
 const num = t => Number(String(t).replace(/[^\d-]/g, ''));
 const isoD = d => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
@@ -309,10 +310,10 @@ srv.listen(0, async () => {
   await w.click('#pdAdd'); await w.waitForTimeout(200); await w.click('#cartBar'); await w.waitForTimeout(300); await w.click('#toCheckout'); await w.waitForTimeout(400);
   const pays = await w.textContent('.pay-opts');
   check('Boutique : carte bancaire et Airtel Money proposés', /Carte bancaire/.test(pays) && /Airtel Money/.test(pays));
-  if (await w.$('[name=zone]')) await w.selectOption('[name=zone]', { index: 1 }).catch(() => {});
+  await zone1(w); await step(w, 'info');
   await w.fill('[name=name]', 'Awa Test'); await w.fill('[name=phone]', '06 123 45 67'); if (await w.isVisible('[name=address]')) await w.fill('[name=address]', 'Rue Mbochi 3');
-  await w.check('[name=pay][value=card]'); await w.waitForTimeout(200);
-  await w.click('#sendOrder'); await w.waitForTimeout(3500);
+  await pay(w, 'card');
+  await send(w); await w.waitForTimeout(3500);
   const lastArgs = LAST_ORDER_ARGS[LAST_ORDER_ARGS.length - 1] || {};
   check('Commande payée par carte : envoyée sans référence, redirection paiement puis suivi', lastArgs.p_payment_method === 'card' && !lastArgs.p_payment_reference && CARD_LOG.some(x => x.action === 'init' && x.order_number) && /commande\.html/.test(w.url()), w.url());
   if (await w.isVisible('[name=phone]').catch(() => false)) { await w.fill('[name=phone]', '06 123 45 67'); await w.click('form [type=submit]'); await w.waitForTimeout(1500); }

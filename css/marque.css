@@ -100,3 +100,23 @@
   .mq-hero .hero-cta .btn{flex:1 1 auto}
 }
 @media (max-width:400px){.mq-pills li{font-size:13.5px}}
+
+/* V55 — Accueil de la marque au style du modèle : héros clair, grande carte image beige, titres sans empattement */
+.mq-hero{background:linear-gradient(180deg,#F8F8F3 0%,#fff 100%);color:var(--ink);padding:48px 0 54px}
+.mq-hero .kicker{background:#fff;color:var(--green);border:1px solid #E3E6DF;letter-spacing:.03em;font-size:12.5px;text-transform:none}
+.mq-hero h1{color:var(--ink);font-weight:800;letter-spacing:-.035em}
+.mq-hero .hl{color:var(--leaf)}.mq-hero .hl path{stroke:var(--leaf);stroke-width:6}
+.mq-lead{color:var(--ink-2)}
+.mq-pills li{background:#fff;border:1px solid #E3E6DF;color:var(--ink)}
+.mq-pills i{color:var(--leaf)}
+.mq-hero-art{border-radius:32px;background:var(--beige);aspect-ratio:1}
+.mq-hero-art::before{display:none}
+.mq-hero-art picture{width:86%}
+.mq-hero-art img{border-radius:0;mix-blend-mode:multiply}
+.mq-hero .btn{border-radius:999px;min-height:52px}
+.mq-spoon-txt h2,.mq-why-item h3,.mq-p-body h3{font-weight:800;letter-spacing:-.03em}
+.mq-spoon-txt h2 em{background:none;color:var(--leaf)}
+.mq-promise{font-family:var(--body)!important}
+.mq-ico{border-radius:14px;background:var(--mint);color:var(--green)}
+.mq-why-item,.mq-product{border-radius:18px;border-color:#ECEEE8}
+.mq-cta h2{font-weight:800;letter-spacing:-.03em}

@@ -86,6 +86,8 @@
   function close() { layer.innerHTML = ''; document.body.classList.remove('locked'); paintCart(); lastFocus?.focus?.({ preventScroll: true }); }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && layer.firstChild) close(); });
   const closeBtn = '<button type="button" class="x" data-close aria-label="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
+  const pick = '<span class="opt-pick" aria-hidden="true"><i></i><span class="pick-off">Sélectionner</span><span class="pick-on">Sélectionné</span></span>';
+  const M = () => window.MyraModal;   // fenêtres modales (js/public/modal.js) : choix d'un élément, messages
   const stepper = (val, id = '') => `<div class="qty" ${id ? `data-line="${esc(id)}"` : ''}><button type="button" data-step="-1" aria-label="Diminuer">−</button><input type="number" inputmode="numeric" min="1" max="500" value="${val}" aria-label="Quantité"><button type="button" data-step="1" aria-label="Augmenter">+</button></div>`;
   function bindStepper(root, onChange) {
     root.querySelectorAll('.qty').forEach(q => {
@@ -127,7 +129,7 @@
         ${p.reviews ? `<p class="pd-rate">${stars(p.rating)} <span>${Number(p.rating).toFixed(1)} · ${p.reviews} avis</span></p>` : ''}
         <p class="pd-price">${money(p.price)}<small>${unitLabel(p)}</small></p>
         ${metaHtml(p, 'pd-meta')}
-        ${formatsOf(p).length > 1 ? `<div class="pd-formats"><span>Formats</span>${formatsOf(p).map(x => `<button type="button" data-fmt="${esc(x.id)}" class="${x.id === p.id ? 'on' : ''}" aria-pressed="${x.id === p.id}">${esc(weightOf(x))} · ${money(x.price)}</button>`).join('')}</div>` : ''}
+        ${formatsOf(p).length > 1 ? `<div class="pd-formats" role="group" aria-label="Formats"><span>Choisissez votre format</span><div class="opts">${formatsOf(p).map(x => `<button type="button" data-fmt="${esc(x.id)}" class="opt ${x.id === p.id ? 'on' : ''}" aria-pressed="${x.id === p.id}"><span class="opt-ico">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : '<i class="fa-solid fa-jar" aria-hidden="true"></i>'}</span><span class="opt-txt"><span class="opt-t"><b>${esc(weightOf(x))}</b></span><small>${x.available ? 'Disponible' : 'Sur commande'}</small><span class="opt-price">${money(x.price)}</span></span>${pick}</button>`).join('')}</div></div>` : ''}
         ${p.available ? '' : '<p class="pd-note"><i class="fa-solid fa-clock" aria-hidden="true"></i> Préparé sur commande : nous vous confirmons le délai par téléphone.</p>'}
         ${p.description ? `<p class="pd-desc">${esc(p.description)}</p>` : ''}
         ${p.ingredients || p.allergens || p.storage ? `<div class="pd-info">${p.ingredients ? `<p><b>Composition :</b> ${esc(p.ingredients)}</p>` : ''}${p.allergens ? `<p class="pd-al"><b>Allergènes :</b> ${String(p.allergens).split(/\s*,\s*/).filter(Boolean).map(a => `<span>${esc(a)}</span>`).join('')}</p>` : ''}${p.storage ? `<p><b>Conservation :</b> ${esc(p.storage)}</p>` : ''}</div>` : ''}
@@ -186,53 +188,148 @@
   function openCart() {
     const lines = cartLines();
     if (!lines.length) { sheet(`${closeBtn}<div class="empty"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i><h2>Votre panier est vide</h2><p>Touchez un produit pour l’ajouter.</p><button type="button" class="btn btn-green" data-close>Voir les produits</button></div>`, 'side'); return; }
-    const el = sheet(`${closeBtn}<h2 class="sh-title">Mon panier</h2>
+    const el = sheet(`${closeBtn}<h2 class="sh-title">Mon panier</h2><p class="sh-sub">${cartCount()} article${cartCount() > 1 ? 's' : ''} · vérifiez les quantités avant de commander</p>
       <div class="lines">${lines.map(l => `<div class="line" data-id="${esc(l.id)}">${thumb(l.p, 'ln-img')}<div class="ln-txt"><b>${esc(l.p.name)}</b><small>${money(l.p.price)}${unitLabel(l.p)}</small>${stepper(l.qty, l.id)}</div><div class="ln-end"><b class="ln-sum">${money(l.p.price * l.qty)}</b><button type="button" class="ln-del" data-del="${esc(l.id)}" aria-label="Retirer ${esc(l.p.name)}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></div></div>`).join('')}</div>
       <div class="sum"><span>Sous-total</span><b id="cartSum">${money(cartTotal())}</b></div>
       <p class="hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> ${S.zones.length ? `Livraison : ${S.zones.map(z => `${esc(z.name)} ${money(z.fee)}`).join(' · ')}${canPickup() ? ' — ou retrait gratuit' : ''}${Number(S.shop.free_delivery_from) ? ` · offerte dès ${money(S.shop.free_delivery_from)} d’achats` : ''}. <button type="button" class="linkish" id="seeTariffs">Voir les quartiers</button>` : 'Frais de livraison confirmés par téléphone.'}</p>
-      <button type="button" class="btn btn-green full" id="toCheckout">Passer la commande <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>`, 'side');
+      <div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close>Continuer mes achats</button><button type="button" class="btn btn-green" id="toCheckout">Passer la commande <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>`, 'side');
     bindStepper(el, (v, id) => { const l = S.cart.find(x => x.id === id); if (l) l.qty = v; saveCart(); const row = el.querySelector(`.line[data-id="${id}"]`); row.querySelector('.ln-sum').textContent = money(byId(id).price * v); el.querySelector('#cartSum').textContent = money(cartTotal()); });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { S.cart = S.cart.filter(x => x.id !== b.dataset.del); saveCart(); openCart(); });
     el.querySelector('#toCheckout').onclick = openCheckout; el.querySelector('#seeTariffs')?.addEventListener('click', openTariffs);
   }
 
+  /* V55 : la commande se fait en étapes, chacune dans la même fenêtre modale :
+     1. Réception (livraison ou retrait) · 2. Quartier · 3. Coordonnées · 4. Paiement · 5. Récapitulatif et envoi.
+     Tous les champs restent dans un seul formulaire (#orderForm) : l'envoi au serveur est inchangé (place_public_order). */
   function openCheckout() {
     const lines = cartLines(); if (!lines.length) return openCart();
     const me = store.get('myra_shop_me', {});
     const minDate = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    const el = sheet(`${closeBtn}<h2 class="sh-title">Finaliser ma commande</h2>
-      <div class="recap" id="recap"></div>
+    const pays = PAYS(), pay0 = pays.some(x => x[0] === S.pay) ? S.pay : pays[0]?.[0];
+    const meOther = String(me.zone || '').startsWith('Autre');
+    const subs = [['', 'Une seule fois'], ['weekly', 'Chaque semaine'], ['biweekly', 'Toutes les 2 semaines'], ['monthly', 'Chaque mois']];
+    const zoneStep = S.zones.length ? `<section class="ck-step" data-step="zone" hidden>
+          <h3 class="ck-h">Dans quel quartier livrer ? <button type="button" class="linkish" id="seeTariffs2">Tarifs</button></h3>
+          <label class="zs-in"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="sr">Rechercher un quartier</span><input type="search" id="zoneSearch" placeholder="Rechercher mon quartier…" autocomplete="off"></label>
+          <div class="zcards">${S.zones.map(z => `<section class="zcard z-${esc(z.color || 'green')}" data-zcard>
+            <div class="zc-head"><span class="opt-ico"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><span class="opt-txt"><span class="opt-t"><b>${esc(z.name)}</b></span><small>${(z.areas || []).length} quartier${(z.areas || []).length > 1 ? 's' : ''}${z.delay ? ' · ' + esc(z.delay) : ''}</small></span><span class="zc-fee">${Number(z.fee) ? money(z.fee) : 'Offerte'}</span></div>
+            <div class="zc-areas" role="radiogroup" aria-label="${esc(z.name)}">${(z.areas || []).map(a => `<label class="area" data-area="${esc(norm(a))}"><input type="radio" name="zone" value="${esc(a)}" ${!meOther && norm(me.zone) === norm(a) ? 'checked' : ''}><span>${esc(a)}</span></label>`).join('')}</div></section>`).join('')}
+            <label class="opt zother"><input type="radio" name="zone" value="__other" ${meOther ? 'checked' : ''}><span class="opt-ico"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i></span><span class="opt-txt"><span class="opt-t"><b>Mon quartier n’est pas dans la liste</b></span><small>Autre quartier : frais de livraison confirmés par téléphone</small></span>${pick}</label></div>
+          <label class="fld" id="otherFld" hidden><span>Nom de votre quartier *</span><input name="other" maxlength="60" value="${esc(meOther ? String(me.zone).replace(/^Autre\s*:\s*/, '') : '')}" placeholder="Ex. : Djiri"></label>
+          <p class="zone-fee" id="zoneFee" aria-live="polite" hidden></p>
+          ${Number(S.shop.free_delivery_from) ? `<p class="hint"><i class="fa-solid fa-gift" aria-hidden="true"></i> Livraison offerte dès ${money(S.shop.free_delivery_from)} d’achats.</p>` : ''}
+        </section>` : '';
+    const el = sheet(`${closeBtn}<h2 class="sh-title">Finaliser ma commande</h2><p class="sh-sub" id="ckSub"></p>
+      <ol class="ck-steps" id="ckSteps" aria-label="Étapes de la commande"></ol>
       <form id="orderForm" novalidate>
-        <label class="fld" for="promoCode"><span>Code promo</span></label><div class="promo-fld"><input id="promoCode" name="promo" maxlength="30" autocomplete="off" placeholder="Facultatif" value="${esc(S.promoCode || '')}" class="fldx"><button type="button" class="btn btn-ghost btn-sm" id="promoApply">Appliquer</button></div><p class="promo-msg" id="promoMsg" hidden></p>
-        <label class="fld"><span>Nom complet *</span><input name="name" autocomplete="name" required maxlength="120" value="${esc(me.name || '')}" placeholder="Ex. : Grâce Mabiala"></label>
-        <div class="two">
-          <label class="fld"><span>Téléphone *</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(me.phone || '')}" placeholder="06 123 45 67"></label>
-          <label class="fld"><span>WhatsApp</span><input name="whatsapp" type="tel" inputmode="tel" value="${esc(me.whatsapp || '')}" placeholder="Si différent du téléphone"></label>
-        </div>
-        <label class="check"><input type="checkbox" name="same" ${me.whatsapp ? '' : 'checked'}> Mon numéro WhatsApp est le même que mon téléphone</label>
-        ${canPickup() ? `<fieldset class="mode"><legend>Comment recevoir votre commande ?</legend><div class="mode-opts">
-          <label class="mode-opt"><input type="radio" name="mode" value="delivery" ${me.mode !== 'pickup' ? 'checked' : ''}><span><i class="fa-solid fa-motorcycle" aria-hidden="true"></i><b>Livraison</b><small>${S.zones.length ? 'Dès ' + money(Math.min(...S.zones.map(z => Number(z.fee)))) + ' selon le quartier' : 'Frais confirmés par téléphone'}</small></span></label>
-          <label class="mode-opt"><input type="radio" name="mode" value="pickup" ${me.mode === 'pickup' ? 'checked' : ''}><span><i class="fa-solid fa-store" aria-hidden="true"></i><b>Je viens la récupérer</b><small>Gratuit</small></span></label></div></fieldset>` : ''}
-        <div id="deliveryFields">
-          ${S.zones.length ? `<label class="fld"><span>Quartier * <button type="button" class="linkish" id="seeTariffs2">Tarifs</button></span><select name="zone" required><option value="">Choisissez votre quartier…</option>${S.zones.map(z => `<optgroup label="${esc(zoneLabel(z))}">${(z.areas || []).map(a => `<option value="${esc(a)}" ${norm(me.zone) === norm(a) ? 'selected' : ''}>${esc(a)}</option>`).join('')}</optgroup>`).join('')}<optgroup label="Mon quartier n’est pas dans la liste"><option value="__other" ${String(me.zone || '').startsWith('Autre') ? 'selected' : ''}>Autre quartier (frais confirmés par téléphone)</option></optgroup></select></label>
-          <label class="fld" id="otherFld" hidden><span>Nom de votre quartier *</span><input name="other" maxlength="60" value="${esc(String(me.zone || '').startsWith('Autre') ? String(me.zone).replace(/^Autre\s*:\s*/, '') : '')}" placeholder="Ex. : Djiri"></label>
-          <p class="zone-fee" id="zoneFee" aria-live="polite" hidden></p>` : `<label class="fld"><span>Quartier / arrondissement</span><input name="zone" maxlength="80" value="${esc(me.zone || '')}" placeholder="Ex. : Moungali"></label>`}
-          <label class="fld"><span>Adresse de livraison *</span><input name="address" autocomplete="street-address" required maxlength="300" value="${esc(me.address || '')}" placeholder="N°, rue, repère (ex. : près de l’église…)"></label>
-        </div>
-        <div class="pickup-box" id="pickupBox" hidden><i class="fa-solid fa-store" aria-hidden="true"></i><div><b>Retrait sur place, gratuit</b><span>${S.shop.pickup_address ? esc(S.shop.pickup_address) : 'Nous vous indiquons l’adresse et l’heure par téléphone.'}</span></div></div>
-        <label class="fld"><span id="dateLbl">Livraison souhaitée le</span><input name="date" type="date" min="${minDate}"></label>
-        <label class="fld"><span>Remarque</span><textarea name="notes" rows="2" maxlength="500" placeholder="Heure préférée, précisions…"></textarea></label>
-        <fieldset class="pay"><legend>Paiement</legend><div class="pay-opts">${PAYS().map(([k, l, i, d]) => `<label class="pay-opt"><input type="radio" name="pay" value="${k}" ${k === (PAYS().some(x => x[0] === S.pay) ? S.pay : PAYS()[0]?.[0]) ? 'checked' : ''}><span><i class="fa-solid ${i}" aria-hidden="true"></i><b>${l}</b><small>${d}</small></span></label>`).join('')}</div>
+        ${canPickup() ? `<section class="ck-step" data-step="mode"><h3 class="ck-h">Comment recevoir votre commande ?</h3><fieldset class="mode"><legend>Comment recevoir votre commande ?</legend><div class="opts mode-opts">
+          <label class="opt opt-mode"><input type="radio" name="mode" value="delivery" ${me.mode !== 'pickup' ? 'checked' : ''}><span class="opt-ico"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><span class="opt-txt"><span class="opt-t"><b>Livraison</b></span><small>${S.zones.length ? 'Livrée chez vous à Brazzaville, à régler au livreur' : 'Frais confirmés par téléphone'}</small>${S.zones.length ? `<span class="opt-price">Dès ${money(Math.min(...S.zones.map(z => Number(z.fee))))}</span>` : ''}</span>${pick}</label>
+          <label class="opt opt-mode"><input type="radio" name="mode" value="pickup" ${me.mode === 'pickup' ? 'checked' : ''}><span class="opt-ico"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span class="opt-txt"><span class="opt-t"><b>Je viens la récupérer</b></span><small>${S.shop.pickup_address ? esc(S.shop.pickup_address) : 'Retrait sur place : adresse et heure confirmées par téléphone'}</small><span class="opt-price">Gratuit</span></span>${pick}</label></div></fieldset></section>` : ''}
+        ${zoneStep}
+        <section class="ck-step" data-step="info" hidden>
+          <h3 class="ck-h">Vos coordonnées</h3>
+          <label class="fld"><span>Nom complet *</span><input name="name" autocomplete="name" required maxlength="120" value="${esc(me.name || '')}" placeholder="Ex. : Grâce Mabiala"></label>
+          <div class="two">
+            <label class="fld"><span>Téléphone *</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(me.phone || '')}" placeholder="06 123 45 67"></label>
+            <label class="fld"><span>WhatsApp</span><input name="whatsapp" type="tel" inputmode="tel" value="${esc(me.whatsapp || '')}" placeholder="Si différent du téléphone"></label>
+          </div>
+          <label class="check"><input type="checkbox" name="same" ${me.whatsapp ? '' : 'checked'}> Mon numéro WhatsApp est le même que mon téléphone</label>
+          <div id="deliveryFields">
+            ${S.zones.length ? '' : `<label class="fld"><span>Quartier / arrondissement</span><input name="zone" maxlength="80" value="${esc(me.zone || '')}" placeholder="Ex. : Moungali"></label>`}
+            <label class="fld"><span>Adresse de livraison *</span><input name="address" autocomplete="street-address" required maxlength="300" value="${esc(me.address || '')}" placeholder="N°, rue, repère (ex. : près de l’église…)"></label>
+          </div>
+          <div class="pickup-box" id="pickupBox" hidden><i class="fa-solid fa-store" aria-hidden="true"></i><div><b>Retrait sur place, gratuit</b><span>${S.shop.pickup_address ? esc(S.shop.pickup_address) : 'Nous vous indiquons l’adresse et l’heure par téléphone.'}</span></div></div>
+          <div class="two"><label class="fld"><span id="dateLbl">Livraison souhaitée le</span><input name="date" type="date" min="${minDate}"></label>
+          <label class="fld"><span>Remarque</span><textarea name="notes" rows="1" maxlength="500" placeholder="Heure préférée, précisions…"></textarea></label></div>
+        </section>
+        <section class="ck-step" data-step="pay" hidden>
+          <h3 class="ck-h">Comment souhaitez-vous payer ?</h3>
+          <fieldset class="pay"><legend>Paiement</legend><div class="opts pay-opts">${pays.map(([k, l, i, d]) => `<label class="opt opt-pay"><input type="radio" name="pay" value="${k}" ${k === pay0 ? 'checked' : ''}><span class="opt-ico"><i class="fa-solid ${i}" aria-hidden="true"></i></span><span class="opt-txt"><span class="opt-t"><b>${l}</b>${onlineOn(k) ? '<em class="opt-badge">En ligne</em>' : ''}</span><small>${d}</small></span>${pick}</label>`).join('')}</div>
           <div class="momo" id="momoBox" hidden></div></fieldset>
-        <label class="fld"><span>Recevoir cette commande régulièrement ?</span><select name="sub"><option value="">Non, une seule fois</option><option value="weekly">Oui, chaque semaine</option><option value="biweekly">Oui, toutes les 2 semaines</option><option value="monthly">Oui, chaque mois</option></select></label>
-        <p class="form-err" id="formErr" role="alert" hidden></p>
-        <button type="submit" class="btn btn-green full" id="sendOrder"></button>
-        <p class="hint center" id="payHint">Nous vous appelons pour confirmer la commande et l’heure de livraison.</p>
-      </form>`, 'side');
-    const f = el.querySelector('#orderForm'), wa = f.elements.whatsapp, same = f.elements.same;
+        </section>
+        <section class="ck-step" data-step="recap" hidden>
+          <h3 class="ck-h">Vérifiez votre commande</h3>
+          <div class="ck-sum" id="ckSum"></div>
+          <div class="recap" id="recap"></div>
+          <label class="fld" for="promoCode"><span>Code promo</span></label><div class="promo-fld"><input id="promoCode" name="promo" maxlength="30" autocomplete="off" placeholder="Facultatif" value="${esc(S.promoCode || '')}" class="fldx"><button type="button" class="btn btn-ghost btn-sm" id="promoApply">Appliquer</button></div><p class="promo-msg" id="promoMsg" hidden></p>
+          <span class="fld-l">Recevoir cette commande régulièrement ?</span><div class="chips-r" role="radiogroup" aria-label="Commande régulière">${subs.map(([k, l], i) => `<label class="chip-r"><input type="radio" name="sub" value="${k}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div>
+          <p class="hint center" id="payHint">Nous vous appelons pour confirmer la commande et l’heure de livraison.</p>
+        </section>
+        <div class="ck-foot"><p class="form-err" id="formErr" role="alert" hidden></p><button type="button" class="btn btn-ghost" id="ckBack">Retour</button><button type="button" class="btn btn-green" id="ckNext">Continuer <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button><button type="submit" class="btn btn-green" id="sendOrder" hidden></button></div>
+      </form>`, 'side ck');
+    const f = el.querySelector('#orderForm'), wa = f.elements.whatsapp, same = f.elements.same, err = el.querySelector('#formErr');
     const mode = () => f.querySelector('[name=mode]:checked')?.value || 'delivery';
     const zoneVal = () => { const z = f.elements.zone?.value || ''; return z === '__other' ? 'Autre : ' + (f.elements.other?.value || '').trim() : z; };
     const fee = () => mode() === 'pickup' ? 0 : S.zones.length ? (f.elements.zone.value === '__other' ? null : zoneFee(f.elements.zone.value)) : null;
+    const digits = x => String(x || '').replace(/\D/g, '');
+
+    /* ---- Étapes ---- */
+    const STEPS = [
+      { id: 'mode', label: 'Réception', title: 'Livraison ou retrait', on: () => canPickup() },
+      { id: 'zone', label: 'Quartier', title: 'Votre quartier', on: () => mode() !== 'pickup' && S.zones.length > 0 },
+      { id: 'info', label: 'Coordonnées', title: 'Vos coordonnées', on: () => true },
+      { id: 'pay', label: 'Paiement', title: 'Moyen de paiement', on: () => true },
+      { id: 'recap', label: 'Récapitulatif', title: 'Vérifier et envoyer', on: () => true }];
+    const steps = () => STEPS.filter(x => x.on());
+    let cur = steps()[0].id;
+    function paintSteps() {
+      const list = steps(), i = Math.max(0, list.findIndex(x => x.id === cur));
+      el.querySelector('#ckSteps').innerHTML = list.map((x, k) => `<li><button type="button" data-goto="${x.id}" class="${x.id === cur ? 'on' : k < i ? 'done' : ''}" ${x.id === cur ? 'aria-current="step"' : ''}><b>${k + 1}</b><span>${esc(x.label)}</span></button></li>`).join('');
+      el.querySelector('#ckSub').textContent = `Étape ${i + 1} sur ${list.length} · ${list[i].title}`;
+      const last = i === list.length - 1;
+      el.querySelector('#ckBack').textContent = i ? 'Retour' : 'Annuler';
+      el.querySelector('#ckNext').hidden = last; el.querySelector('#sendOrder').hidden = !last;
+    }
+    function go(id) {
+      const list = steps(); if (!list.some(x => x.id === id)) id = list[0].id;
+      cur = id; el.querySelectorAll('.ck-step').forEach(x => { x.hidden = x.dataset.step !== id; });
+      err.hidden = true; f.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
+      if (id === 'recap') paintSum();
+      paintSteps(); el.scrollTop = 0;
+    }
+    /* Contrôle d'une étape : renvoie [champ, message] au premier problème, sinon null (mêmes messages qu'avant) */
+    function check(step) {
+      const v = Object.fromEntries(new FormData(f)), pickup = mode() === 'pickup';
+      if (step === 'zone' && !pickup && S.zones.length) {
+        if (!v.zone) return ['zone', 'Choisissez votre quartier de livraison.'];
+        if (v.zone === '__other' && (v.other || '').trim().length < 2) return ['other', 'Indiquez le nom de votre quartier.'];
+      }
+      if (step === 'info') {
+        if ((v.name || '').trim().length < 2) return ['name', 'Indiquez votre nom.'];
+        if (digits(v.phone).length < 8 || digits(v.phone).length > 15) return ['phone', 'Numéro de téléphone invalide.'];
+        if (!same.checked && v.whatsapp && (digits(v.whatsapp).length < 8 || digits(v.whatsapp).length > 15)) return ['whatsapp', 'Numéro WhatsApp invalide.'];
+        if (!pickup && (v.address || '').trim().length < 3) return ['address', 'Indiquez votre adresse de livraison.'];
+      }
+      if (step === 'pay') {
+        const k = v.pay || 'cash_on_delivery', mobile = ['mtn_momo', 'airtel_money'].includes(k), md = mobile ? (modesOf(k).includes(v.momomode) ? v.momomode : modesOf(k)[0]) : '';
+        const online = (k === 'card' && onlineOn('card')) || md === 'online';
+        if (md === 'api' && digits(v.payer).length < 8) return ['payer', `Indiquez le numéro ${PROV(k)} qui va payer.`];
+        if (md === 'manual' && (v.ref || '').replace(/[^A-Za-z0-9]/g, '').length < 4) return ['ref', 'Indiquez la référence de la transaction reçue par SMS après le paiement.'];
+        if (online && (v.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email.trim())) return ['email', 'Adresse e-mail invalide (ou laissez la case vide).'];
+      }
+      return null;
+    }
+    const node = name => { const x = f.elements[name]; return x && typeof x.length === 'number' && !x.tagName ? x[0] : x; };
+    const bad = (name, msg) => {
+      const n = node(name), st = n?.closest?.('.ck-step')?.dataset.step;
+      if (st && st !== cur) go(st);
+      err.textContent = msg; err.hidden = false; n?.closest?.('.fld')?.classList.add('bad');
+      try { n?.focus({ preventScroll: true }); } catch (_) {}
+      (n?.closest?.('.fld') || n?.closest?.('.zcards') || err).scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      return false;
+    };
+    /* Aller à une étape : vers l'avant, les étapes intermédiaires sont d'abord vérifiées */
+    function goTo(id) {
+      const list = steps(), ti = list.findIndex(x => x.id === id), ci = list.findIndex(x => x.id === cur);
+      if (ti > ci) for (const x of list.slice(Math.max(0, ci), ti)) { const r = check(x.id); if (r) { if (x.id !== cur) go(x.id); return bad(...r); } }
+      go(id);
+    }
+    el.querySelector('#ckNext').onclick = () => { const list = steps(), i = list.findIndex(x => x.id === cur); if (list[i + 1]) goTo(list[i + 1].id); };
+    el.querySelector('#ckBack').onclick = () => { const list = steps(), i = list.findIndex(x => x.id === cur); if (i > 0) go(list[i - 1].id); else close(); };
+    el.addEventListener('click', e => { const b = e.target.closest('[data-goto]'); if (b) { e.preventDefault(); goTo(b.dataset.goto); } });
+    // Entrée dans un champ : passer à l'étape suivante (et non envoyer la commande trop tôt)
+    f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !['promoCode', 'zoneSearch'].includes(e.target.id) && cur !== 'recap') { e.preventDefault(); el.querySelector('#ckNext').click(); } });
+
     function paintMode() {
       const pick = mode() === 'pickup';
       el.querySelector('#deliveryFields').hidden = pick; el.querySelector('#pickupBox').hidden = !pick;
@@ -241,20 +338,29 @@
       const zf = el.querySelector('#zoneFee');
       if (zf) { const z = zoneOf(f.elements.zone.value); zf.hidden = !z && f.elements.zone.value !== '__other';
         zf.innerHTML = z ? `<i class="fa-solid fa-motorcycle" aria-hidden="true"></i> ${esc(f.elements.zone.value)} est en <b>${esc(z.name)}</b> : livraison <b>${freeNow() ? 'offerte' : money(z.fee)}</b>${freeNow() ? '' : ' à régler au livreur'}${z.delay ? ' · ' + esc(z.delay) : ''}` : '<i class="fa-solid fa-phone" aria-hidden="true"></i> Nous vous appelons pour confirmer les frais de livraison.'; }
-      const cash = f.querySelector('.pay-opt input[value=cash_on_delivery]')?.closest('.pay-opt');
-      if (cash) { cash.querySelector('b').textContent = pick ? 'Au retrait' : 'À la livraison'; cash.querySelector('small').textContent = pick ? 'Espèces ou Mobile Money sur place' : 'Espèces ou Mobile Money au livreur'; }
+      const cash = f.querySelector('.opt-pay input[value=cash_on_delivery]')?.closest('.opt-pay');
+      if (cash) { cash.querySelector('.opt-t b').textContent = pick ? 'Au retrait' : 'À la livraison'; cash.querySelector('.opt-txt small').textContent = pick ? 'Espèces ou Mobile Money sur place' : 'Espèces ou Mobile Money au livreur'; }
     }
     // V49 : la boutique n'encaisse que les produits ; la livraison se règle directement au livreur
     const due = () => Math.max(0, cartTotal() - (S.promo?.discount || 0));
     const amtHtml = () => `<p class="momo-amt">Montant à payer : <b>${money(due())}</b>${fee() ? `<small class="muted"> + livraison ${money(fee())} à régler au livreur</small>` : ''}</p>`;
     const sendLabel = () => `<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Envoyer ma commande · ${money(due())}`;
+    const payName = () => { const k = f.querySelector('[name=pay]:checked')?.value; const o = f.querySelector(`.opt-pay input[value="${k}"]`)?.closest('.opt-pay'); return o ? o.querySelector('.opt-t b').textContent : 'À la livraison'; };
+    function paintSum() {
+      const v = Object.fromEntries(new FormData(f)), pickup = mode() === 'pickup';
+      const row = (step, icon, label, val) => `<div class="ck-row"><span class="opt-ico"><i class="fa-solid ${icon}" aria-hidden="true"></i></span><span class="opt-txt"><small>${label}</small><b>${val}</b></span>${steps().some(x => x.id === step) ? `<button type="button" class="linkish" data-goto="${step}">Modifier</button>` : '<span></span>'}</div>`;
+      el.querySelector('#ckSum').innerHTML = [
+        row(canPickup() ? 'mode' : 'info', pickup ? 'fa-store' : 'fa-motorcycle', pickup ? 'Retrait sur place' : 'Livraison', pickup ? esc(S.shop.pickup_address || 'Adresse confirmée par téléphone') : esc([zoneVal(), (v.address || '').trim()].filter(Boolean).join(' · ') || 'À compléter')),
+        row('info', 'fa-user', 'Vos coordonnées', esc([(v.name || '').trim(), (v.phone || '').trim()].filter(Boolean).join(' · ') || 'À compléter')),
+        row('pay', 'fa-wallet', 'Paiement', esc(payName()))].join('');
+    }
     const paintRecap = () => {
       el.querySelector('#recap').innerHTML = cartLines().map(l => `<div><span>${l.qty} × ${esc(l.p.name)}</span><b>${money(l.p.price * l.qty)}</b></div>`).join('')
         + (S.promo ? `<div class="disc"><span>Code ${esc(S.promo.code)} (${esc(S.promo.name)})</span><b>− ${money(S.promo.discount)}</b></div>` : '')
         + `<div class="recap-total"><span>${S.zones.length || mode() === 'pickup' ? 'Total à payer' : S.promo ? 'Total des produits' : 'Sous-total'}</span><b>${money(due())}</b></div>`
         + (mode() === 'pickup' ? '<div class="recap-ship"><span>Retrait sur place</span><b>gratuit</b></div>'
           : S.zones.length ? `<div class="recap-ship"><span>Livraison · à régler au livreur${f.elements.zone.value && f.elements.zone.value !== '__other' ? ' · ' + esc(f.elements.zone.value) + (zoneOf(f.elements.zone.value) ? ' (' + esc(zoneOf(f.elements.zone.value).name) + ')' : '') : ''}</span><b>${fee() === null ? (f.elements.zone.value === '__other' ? 'à confirmer' : 'selon le quartier') : fee() ? money(fee()) : 'offerte'}</b></div>` : '');
-      el.querySelector('#sendOrder').innerHTML = sendLabel(); paintMode(); paintPay();
+      el.querySelector('#sendOrder').innerHTML = sendLabel(); paintMode(); paintPay(); paintSteps(); if (cur === 'recap') paintSum();
     };
     function paintPay() {
       const k = f.querySelector('[name=pay]:checked')?.value || 'cash_on_delivery'; S.pay = k; const box = el.querySelector('#momoBox');
@@ -307,30 +413,26 @@
     }
     el.querySelector('#promoApply').onclick = () => applyPromo(false);
     el.querySelector('#promoCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(false); } });
-    paintRecap(); if (S.promoCode) applyPromo(true);
+    paintRecap(); go(cur); if (S.promoCode) applyPromo(true);
+    // Quartiers : recherche, et le résultat (zone, frais) s'affiche dès qu'un quartier est touché
+    el.querySelector('#zoneSearch')?.addEventListener('input', e => { const q = norm(e.target.value);
+      el.querySelectorAll('[data-zcard]').forEach(c => { let n = 0; c.querySelectorAll('.area').forEach(x => { const ok = !q || x.dataset.area.includes(q); x.hidden = !ok; if (ok) n++; }); c.hidden = !n; }); });
+    f.addEventListener('change', e => { if (e.target.name === 'zone' && cur === 'zone') setTimeout(() => (el.querySelector('#otherFld:not([hidden])') || el.querySelector('#zoneFee:not([hidden])'))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); });
     const syncWa = () => { wa.closest('.fld').classList.toggle('dim', same.checked); wa.disabled = same.checked; if (same.checked) wa.value = ''; };
     same.onchange = syncWa; syncWa();
-    f.addEventListener('input', e => { e.target.closest('.fld')?.classList.remove('bad'); el.querySelector('#formErr').hidden = true; });
+    f.addEventListener('input', e => { e.target.closest('.fld')?.classList.remove('bad'); err.hidden = true; });
+    f.addEventListener('change', () => { err.hidden = true; });
     f.onsubmit = async e => {
       e.preventDefault();
-      const v = Object.fromEntries(new FormData(f)); const err = el.querySelector('#formErr');
-      const bad = (name, msg) => { err.textContent = msg; err.hidden = false; f.elements[name]?.focus(); f.elements[name]?.closest('.fld')?.classList.add('bad'); return false; };
+      const v = Object.fromEntries(new FormData(f));
       f.querySelectorAll('.bad').forEach(x => x.classList.remove('bad')); err.hidden = true;
-      const digits = s => String(s || '').replace(/\D/g, '');
-      if ((v.name || '').trim().length < 2) return bad('name', 'Indiquez votre nom.');
-      if (digits(v.phone).length < 8 || digits(v.phone).length > 15) return bad('phone', 'Numéro de téléphone invalide.');
-      if (!same.checked && v.whatsapp && (digits(v.whatsapp).length < 8 || digits(v.whatsapp).length > 15)) return bad('whatsapp', 'Numéro WhatsApp invalide.');
+      for (const x of steps()) { const r = check(x.id); if (r) return bad(...r); }   // toutes les étapes, dans l'ordre
+      if (cur !== 'recap') return goTo('recap');
       const pickup = mode() === 'pickup';
-      if (!pickup && S.zones.length && !v.zone) return bad('zone', 'Choisissez votre quartier de livraison.');
-      if (!pickup && v.zone === '__other' && (v.other || '').trim().length < 2) return bad('other', 'Indiquez le nom de votre quartier.');
-      if (!pickup && (v.address || '').trim().length < 3) return bad('address', 'Indiquez votre adresse de livraison.');
       const pay = v.pay || 'cash_on_delivery';
       const mobile = ['mtn_momo', 'airtel_money'].includes(pay), md = mobile ? (modesOf(pay).includes(v.momomode) ? v.momomode : modesOf(pay)[0]) : '';
       const online = (pay === 'card' && onlineOn('card')) || md === 'online';   // V54 : paiement en ligne SasPay
       const momoApi = md === 'api';
-      if (momoApi && digits(v.payer).length < 8) return bad('payer', `Indiquez le numéro ${PROV(pay)} qui va payer.`);
-      if (md === 'manual' && (v.ref || '').replace(/[^A-Za-z0-9]/g, '').length < 4) return bad('ref', 'Indiquez la référence de la transaction reçue par SMS après le paiement.');
-      if (online && (v.email || '').trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email.trim())) return bad('email', 'Adresse e-mail invalide (ou laissez la case vide).');
       const btn = el.querySelector('#sendOrder'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Envoi en cours…';
       if (online) {   // Moyen fermé chez SasPay : on le dit AVANT d'enregistrer la commande
         try { const { data: c } = await sb.functions.invoke('myra-saspay', { body: { action: 'config' } });
@@ -447,12 +549,26 @@
       </div></article>`;
   function bindCards(root) {
     root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openProduct(b.dataset.open));
-    root.querySelectorAll('[data-add]').forEach(b => b.onclick = e => {
-      e.stopPropagation(); const p = byId(b.dataset.add); addToCart(p.id, 1); toast(`${p.name} ajouté au panier`);
+    root.querySelectorAll('[data-add]').forEach(b => b.onclick = async e => {
+      e.stopPropagation(); let p = byId(b.dataset.add); const fm = formatsOf(p);
+      if (fm.length > 1 && M()) {
+        const id = await M().choose({ title: 'Choisissez votre format', sub: `${String(p.name).replace(WEIGHT, '').trim()} · prix réels de la boutique`, ok: 'Ajouter au panier', value: p.id,
+          options: fm.map(x => ({ value: x.id, title: weightOf(x), desc: x.available ? 'Disponible' : 'Sur commande : délai confirmé par téléphone', price: money(x.price), img: x.image, icon: 'fa-jar' })) });
+        if (!id || !byId(id)) return; p = byId(id);
+      }
+      addToCart(p.id, 1); toast(`${p.name} ajouté au panier`);
       b.classList.add('done'); b.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Ajouté'; setTimeout(() => { b.classList.remove('done'); b.innerHTML = '<i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier'; }, 1600);
     });
   }
-  function setCat(id, scroll) { S.cat = id; S.limit = 12; $('#searchCat').value = id; paintChips(); paintCats(); paintGrid(); if (scroll) $('#produits').scrollIntoView({ behavior: 'smooth' }); }
+  const catName = () => S.cat ? (S.categories.find(c => c.id === S.cat)?.name || 'Catégorie') : 'Toutes catégories';
+  function setCat(id, scroll) { S.cat = id; S.limit = 12; $('#searchCatLbl').textContent = catName(); paintChips(); paintCats(); paintGrid(); if (scroll) $('#produits').scrollIntoView({ behavior: 'smooth' }); }
+  async function chooseCat() {
+    if (!M()) return;
+    const v = await M().choose({ title: 'Choisir une catégorie', sub: 'Les produits affichés sont filtrés selon votre choix.', value: S.cat,
+      options: [{ value: '', title: 'Toutes catégories', desc: `${S.products.length} produit${S.products.length > 1 ? 's' : ''}`, icon: 'fa-border-all' }]
+        .concat(S.categories.map(c => { const n = c.count ?? S.products.filter(p => p.category_id === c.id).length; return { value: c.id, title: c.name, desc: `${n} produit${n > 1 ? 's' : ''}`, img: c.image, icon: 'fa-jar' }; })) });
+    if (v !== null) setCat(v, true);
+  }
   function paintChips() {
     const chips = [['', 'Tout']].concat(S.categories.map(c => [c.id, c.name]));
     $('#chips').hidden = S.categories.length < 2;
@@ -502,7 +618,7 @@
   let cdTimer = null;
   function paintCountdown() {
     clearInterval(cdTimer);
-    const pr = S.promos.filter(x => x.ends_at && new Date(x.ends_at) - Date.now() < 31 * 864e5).sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
+    const pr = S.promos.filter(x => x.ends_at && new Date(x.ends_at) - Date.now() < 100 * 864e5).sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
     $('#compte').hidden = !pr; if (!pr) return;
     const img = (S.products.find(p => p.image) || {}).image;
     $('#countdown').innerHTML = `<div class="cd-card"><span class="promo-chip">${esc(promoLabel(pr))} · offre limitée</span><h2>${esc(pr.name)}</h2><p>${esc(pr.description || 'Profitez-en avant la fin de l’offre !')}</p><div class="cd" id="cd" role="timer" aria-live="off"></div><p class="muted">Code <span class="promo-code">${esc(pr.code)}</span></p><button type="button" class="btn btn-green" data-code="${esc(pr.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div><div class="cd-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : '<img src="assets/logo-les-saveurs-de-myra.png" alt="" style="width:50%;border-radius:50%">'}</div>`;
@@ -538,8 +654,7 @@
       S.company.address && !/@/.test(S.company.address) && `<li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>${esc(S.company.address)}</li>`,
       S.shop.hours && `<li><i class="fa-regular fa-clock" aria-hidden="true"></i>${esc(S.shop.hours)}</li>`].filter(Boolean).join('');
     $('#socials').innerHTML = [['facebook', 'fa-facebook-f', 'Facebook'], ['instagram', 'fa-instagram', 'Instagram'], ['tiktok', 'fa-tiktok', 'TikTok']].filter(([k]) => /^https:\/\//.test(S.shop[k] || '')).map(([k, i, l]) => `<a href="${esc(S.shop[k])}" target="_blank" rel="noopener" aria-label="${l}"><i class="fa-brands ${i}" aria-hidden="true"></i></a>`).join('') + (S.wa ? `<a href="${esc(waLink('Bonjour'))}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>` : '');
-    $('#searchCat').innerHTML = '<option value="">Toutes catégories</option>' + S.categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-    $('#searchCat').value = S.cat;
+    $('#searchCatLbl').textContent = catName();
     $('#closedBanner').hidden = S.shop.open !== false;
     paintHero(); paintCats(); paintPromos(); paintChips(); paintGrid(); paintCountdown(); paintPopular(); paintCart(); productsJsonLd();
     const deep = new URLSearchParams(location.search).get('p'); if (deep && byId(deep) && !layer.firstChild) openProduct(deep);
@@ -580,7 +695,21 @@
 
   $('#search').addEventListener('input', e => { S.q = e.target.value; S.limit = 12; paintGrid(); });
   $('#searchForm').addEventListener('submit', e => { e.preventDefault(); S.q = $('#search').value; paintGrid(); $('#produits').scrollIntoView({ behavior: 'smooth' }); });
-  $('#searchCat').addEventListener('change', e => setCat(e.target.value, true));
+  $('#searchCat').addEventListener('click', chooseCat);
+  /* V55 : tuiles « Idéale pour vos recettes » → fenêtre avec la recette (texte de /marinade) et la photo choisie dans la gestion */
+  const useTiles = [...document.querySelectorAll('#usageTiles [data-use]')];
+  useTiles.forEach(t => t.addEventListener('click', () => {
+    if (!M()) return; const img = t.querySelector('.tile-img img')?.getAttribute('src');
+    const m = M().open({ title: t.querySelector('b').textContent, sub: 'Avec la Marinade Universelle', cls: 'md-use',
+      body: `<div class="use-photo">${img ? `<img src="${esc(img)}" alt="${esc(t.querySelector('b').textContent)}">` : `<i class="fa-solid ${esc(t.dataset.icon)}" aria-hidden="true"></i>`}</div><p class="md-text" style="text-align:left">${esc(t.querySelector('.tile-txt').textContent)}</p>`,
+      foot: `<a class="btn btn-ghost" href="/marinade#recettes">Toutes nos recettes</a><button type="button" class="btn btn-green" data-buy>Commander la marinade <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>` });
+    m.querySelector('[data-buy]').onclick = () => { M().close(); $('#produits').scrollIntoView({ behavior: 'smooth' }); };
+  }));
+  if (useTiles.length) sb.rpc('get_public_recipe_images').then(({ data }) => {
+    if (!data || typeof data !== 'object') return;
+    useTiles.forEach(t => { const u = data[t.dataset.use]; if (typeof u !== 'string' || !/^(https:\/\/|\/(?!\/))[^\s"<>]+$/.test(u)) return;
+      t.querySelector('.tile-img').innerHTML = `<img src="${esc(u)}" alt="" loading="lazy">`; });
+  }, () => {});
   $('#moreBtn').addEventListener('click', () => { S.limit += 12; paintGrid(); });
   const navLinks = [...document.querySelectorAll('.nav a[href^="#"]')];
   addEventListener('scroll', () => { const y = scrollY + 170; let cur = navLinks[0]; navLinks.forEach(a => { const t = document.querySelector(a.getAttribute('href')); if (t && !t.hidden && t.offsetTop <= y) cur = a; }); navLinks.forEach(a => a.classList.toggle('on', a === cur)); }, { passive: true });

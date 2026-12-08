@@ -9,6 +9,7 @@ const src = fs.readFileSync(__dirname + '/screens.js', 'utf8').replace(/srv\.lis
 const mod = { exports: {} }; new Function('require', 'module', 'process', '__dirname', src)(require, mod, { argv: ['', '', ROOT, path.join(__dirname, 'output')], env: {} }, __dirname);
 const { srv, setup, DB, rpc, LAST_ORDER_ARGS } = mod.exports;
 const OUT = path.join(__dirname, 'output', 'v54'); fs.mkdirSync(OUT, { recursive: true });
+const { step, send, zone, zone1, pay } = require('./etapes');
 const results = []; const check = (n, ok, d = '') => results.push([ok ? 'OK ' : 'ÉCHEC', n, d]);
 const flat = t => String(t || '').replace(/\s+/g, ' ');
 const fcfa = n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n).replace(/\s/g, ' ');
@@ -116,7 +117,7 @@ srv.listen(0, async () => {
     await w.click('.card-hit >> nth=0'); await w.waitForTimeout(300); await w.click('#pdAdd'); await w.waitForTimeout(200); await w.click('#cartBar'); await w.waitForTimeout(300); await w.click('#toCheckout'); await w.waitForTimeout(400);
   };
   const fillOrder = async (w, phone) => {
-    if (await w.$('select[name=zone]')) await w.selectOption('select[name=zone]', { index: 1 }).catch(() => {});
+    await zone1(w); await step(w, 'info');
     await w.fill('[name=name]', 'Awa Test'); await w.fill('[name=phone]', phone); if (await w.isVisible('[name=address]')) await w.fill('[name=address]', 'Rue Mbochi 3');
   };
   const payText = w => w.textContent('#momoBox').catch(() => '');
@@ -124,7 +125,7 @@ srv.listen(0, async () => {
   // ================= 1. Boutique : SasPay désactivé = parcours d'origine inchangé
   let [vc, w] = await visitor();
   await toCheckout(w); await fillOrder(w, '06 111 11 11');
-  await w.check('[name=pay][value=mtn_momo]'); await w.waitForTimeout(250);
+  await pay(w, 'mtn_momo');
   check('SasPay désactivé : MTN MoMo garde les étapes du code marchand (aucun changement)', await w.isVisible('#momoBox .momo-steps') && !/SasPay/.test(await payText(w)) && !(await w.$('[name=momomode]')));
   check('SasPay désactivé : « À la livraison » (espèces) toujours proposé', /À la livraison/.test(await w.textContent('.pay-opts')) && !!(await w.$('[name=pay][value=cash_on_delivery]')));
   check('SasPay désactivé : pas de carte proposée (carte non activée)', !(await w.$('[name=pay][value=card]')));
@@ -137,20 +138,20 @@ srv.listen(0, async () => {
   const opts = flat(await w.textContent('.pay-opts'));
   check('Boutique : 4 moyens proposés (livraison, MTN MoMo, Airtel Money, carte bancaire ou prépayée)', /À la livraison/.test(opts) && /MTN MoMo/.test(opts) && /Airtel Money/.test(opts) && /Carte bancaire ou prépayée/.test(opts), opts.slice(0, 200));
   await fillOrder(w, '06 222 22 22');
-  await w.check('[name=pay][value=mtn_momo]'); await w.waitForTimeout(250);
+  await pay(w, 'mtn_momo');
   const box = flat(await payText(w));
   check('MTN MoMo : « Payer maintenant en ligne » proposé par défaut, code marchand en second choix', (await w.isChecked('[name=momomode][value=online]')) && !!(await w.$('[name=momomode][value=manual]')) && /SasPay/.test(box), box.slice(0, 200));
   check('MTN MoMo en ligne : montant affiché = produits seulement, champ e-mail facultatif', /Montant à payer/.test(box) && await w.isVisible('#momoBox [name=email]'));
   await w.check('[name=momomode][value=manual]'); await w.waitForTimeout(200);
   check('Choix « code marchand » : référence demandée comme avant', await w.isVisible('#momoBox [name=ref]'));
   await w.check('[name=momomode][value=online]'); await w.waitForTimeout(200);
-  await w.fill('#momoBox [name=email]', 'pas-un-email'); await w.click('#sendOrder'); await w.waitForTimeout(400);
+  await w.fill('#momoBox [name=email]', 'pas-un-email'); await send(w); await w.waitForTimeout(400);
   check('E-mail invalide refusé avant tout envoi', /e-mail invalide/i.test(await w.textContent('#formErr')) && ORPC.length === 0);
   // Moyen fermé chez SasPay : on prévient AVANT d'enregistrer la commande
-  OPEN.mtn_momo = false; await w.fill('#momoBox [name=email]', 'awa@example.com'); await w.click('#sendOrder'); await w.waitForTimeout(900);
+  OPEN.mtn_momo = false; await w.fill('#momoBox [name=email]', 'awa@example.com'); await send(w); await w.waitForTimeout(900);
   check('Moyen fermé chez SasPay : message clair et aucune commande créée', /pas encore disponible en ligne/.test(await w.textContent('#formErr')) && ORPC.length === 0, await w.textContent('#formErr'));
   OPEN.mtn_momo = true;
-  await w.click('#sendOrder'); await w.waitForURL(/checkout\.saspay\.test/, { timeout: 8000 }).catch(() => {});
+  await send(w); await w.waitForURL(/checkout\.saspay\.test/, { timeout: 8000 }).catch(() => {});
   const A = ORPC[ORPC.length - 1] || {}; const sA = startCalls().pop() || {}; const oA = DB.customer_orders.find(o => o.order_number === sA.order_number) || {}; const rowA = DB.saspay_payments.find(r => r.order_id === oA.id) || {};
   check('Commande enregistrée « à payer en ligne » (référence SASPAY, MTN MoMo)', A.p_payment_method === 'mtn_momo' && A.p_payment_reference === 'SASPAY' && oA.payment_status === 'unpaid', JSON.stringify({ m: A.p_payment_method, r: A.p_payment_reference, s: oA.payment_status }));
   check('Paiement demandé au serveur sans aucun montant venant du navigateur', sA.order_number === oA.order_number && sA.method === 'mtn_momo' && sA.email === 'awa@example.com' && !('amount' in sA) && !('total' in sA), JSON.stringify(sA));
@@ -180,10 +181,10 @@ srv.listen(0, async () => {
 
   // ================= 3. Boutique : carte bancaire ou prépayée via SasPay
   await toCheckout(w); await fillOrder(w, '06 333 33 33');
-  await w.check('[name=pay][value=card]'); await w.waitForTimeout(250);
+  await pay(w, 'card');
   const cb = flat(await payText(w));
   check('Carte : page SasPay annoncée, pas de choix de mode', /SasPay/.test(cb) && /par carte/.test(cb) && !(await w.$('[name=momomode]')), cb.slice(0, 160));
-  await w.click('#sendOrder'); await w.waitForURL(/checkout\.saspay\.test/, { timeout: 8000 }).catch(() => {});
+  await send(w); await w.waitForURL(/checkout\.saspay\.test/, { timeout: 8000 }).catch(() => {});
   const sC = startCalls().pop() || {}; const oC = DB.customer_orders.find(o => o.order_number === sC.order_number) || {}; const rowC = DB.saspay_payments.find(r => r.order_id === oC.id) || {};
   check('Carte : commande « à payer en ligne » puis page SasPay', ORPC[ORPC.length - 1]?.p_payment_reference === 'SASPAY' && sC.method === 'card' && /checkout\.saspay\.test/.test(w.url()));
   // Paiement refusé : la page le dit et propose de réessayer (MTN, Airtel, carte)
@@ -209,7 +210,7 @@ srv.listen(0, async () => {
   // ================= 4. Échec d'ouverture du paiement : la commande reste enregistrée
   FN.fail = 'Le paiement en ligne est momentanément indisponible. Réessayez ou payez à la livraison.';
   await toCheckout(w); await fillOrder(w, '06 444 44 44');
-  await w.check('[name=pay][value=airtel_money]'); await w.waitForTimeout(250); await w.click('#sendOrder'); await w.waitForTimeout(2500);
+  await pay(w, 'airtel_money'); await send(w); await w.waitForTimeout(2500);
   const oD = DB.customer_orders.find(o => o.order_number === (ORPC.length && DB.customer_orders[0].order_number)) || DB.customer_orders[0]; let body = flat(await w.textContent('body'));
   check('Paiement indisponible : commande bien enregistrée, message clair (livraison ou réessayer)', /momentanément indisponible/.test(body) && /commande est bien enregistrée/.test(body) && oD.payment_status === 'unpaid' && /localhost/.test(w.url()), body.slice(0, 200));
   FN.fail = null;

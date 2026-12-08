@@ -5,6 +5,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const src = fs.readFileSync(__dirname + '/screens.js', 'utf8').replace(/srv\.listen\(0[\s\S]*$/, 'module.exports={srv,setup,DB,products,customers,LAST_ORDER_ARGS};');
 const mod = { exports: {} }; new Function('require', 'module', 'process', '__dirname', src)(require, mod, { argv: ['', '', ROOT, path.join(__dirname, 'output')], env: {} }, __dirname);
 const { srv, setup, DB, products, customers, LAST_ORDER_ARGS } = mod.exports; const OUT = path.join(__dirname, 'output', 'v42'); fs.mkdirSync(OUT, { recursive: true });
+const { step, send, zone } = require('./etapes'); // V55 : commande en étapes
 const results = []; const check = (n, ok, d = '') => results.push([ok ? 'OK ' : 'ÉCHEC', n, d]);
 const num = t => Number(String(t || '').replace(/\D/g, ''));
 
@@ -36,20 +37,20 @@ srv.listen(0, async () => {
   await w.click('#toCheckout'); await w.waitForTimeout(400);
   check('Choix : livraison ou « Je viens la récupérer »', await w.isVisible('[name=mode][value=delivery]') && await w.isChecked('[name=mode][value=delivery]') && /récupérer/.test(await w.textContent('.mode')));
   const sub = prod.sale_price;
-  await w.selectOption('[name=zone]', 'Talangaï'); await w.waitForTimeout(200);
+  await zone(w, 'Talangaï'); await w.waitForTimeout(200);
   check('Talangaï → Zone B : 1 500 FCFA à régler au livreur, hors total', /Zone B/.test(await w.textContent('#zoneFee')) && /1[\s  ]?500/.test(await w.textContent('#zoneFee')) && /livreur/.test(await w.textContent('#zoneFee')) && num(await w.textContent('.recap-total b')) === sub && num(await w.textContent('.recap-ship b')) === 1500);
-  await w.selectOption('[name=zone]', 'Kombo'); await w.waitForTimeout(200);
+  await zone(w, 'Kombo'); await w.waitForTimeout(200);
   check('Kombo → Zone C : 2 000 FCFA (hors total)', num(await w.textContent('.recap-total b')) === sub && num(await w.textContent('.recap-ship b')) === 2000 && /Kombo \(Zone C\)/.test(await w.textContent('#recap')));
-  await w.selectOption('[name=zone]', 'Bacongo'); await w.waitForTimeout(200);
+  await zone(w, 'Bacongo'); await w.waitForTimeout(200);
   check('Bacongo → Zone A : 1 000 FCFA (hors total)', num(await w.textContent('.recap-total b')) === sub && num(await w.textContent('.recap-ship b')) === 1000);
   check('Bouton d’envoi : prix des produits seulement', num(await w.textContent('#sendOrder')) === sub);
-  await w.selectOption('[name=zone]', '__other'); await w.waitForTimeout(200);
+  await zone(w, '__other'); await w.waitForTimeout(200);
   check('Autre quartier : nom demandé, frais « à confirmer »', await w.isVisible('[name=other]') && /à confirmer/.test(await w.textContent('#recap')));
   await w.screenshot({ path: OUT + '/boutique-autre-quartier.png', fullPage: true });
-  await w.selectOption('[name=zone]', 'Bacongo'); await w.waitForTimeout(150);
+  await zone(w, 'Bacongo'); await w.waitForTimeout(150); await step(w, 'info');
   await w.fill('[name=name]', 'Grâce Mabiala'); await w.fill('[name=phone]', '06 77 88 99 01'); await w.fill('[name=address]', 'Rue Mbochi n°12');
   await w.screenshot({ path: OUT + '/boutique-livraison.png', fullPage: true });
-  await w.click('#sendOrder'); await w.waitForTimeout(1500);
+  await send(w); await w.waitForTimeout(1500);
   let a = LAST_ORDER_ARGS[LAST_ORDER_ARGS.length - 1] || {};
   const o1 = DB.customer_orders[0];
   check('Commande livrée : quartier envoyé, frais calculés par le serveur', a.p_zone === 'Bacongo' && !a.p_fulfillment && o1.delivery_fee === 1000 && o1.delivery_zone === 'Bacongo · Zone A' && o1.total === sub, JSON.stringify({ z: a.p_zone, f: o1.delivery_fee, dz: o1.delivery_zone }));
@@ -62,7 +63,7 @@ srv.listen(0, async () => {
   check('Retrait : quartier et adresse masqués, adresse du point de retrait affichée', !(await w.isVisible('[name=address]')) && !(await w.isVisible('[name=zone]')) && /Poto-Poto, rue Mbochis/.test(await w.textContent('#pickupBox')));
   check('Retrait : gratuit, paiement « Au retrait »', /Retrait sur place/.test(await w.textContent('#recap')) && num(await w.textContent('.recap-total b')) === sub && /Au retrait/.test(await w.textContent('.pay-opts')) && /Retrait souhaité/.test(await w.textContent('#dateLbl')));
   await w.screenshot({ path: OUT + '/boutique-retrait.png', fullPage: true });
-  await w.click('#sendOrder'); await w.waitForTimeout(1500);
+  await send(w); await w.waitForTimeout(1500);
   a = LAST_ORDER_ARGS[LAST_ORDER_ARGS.length - 1] || {}; const o2 = DB.customer_orders[0];
   check('Commande retrait : envoyée sans adresse, sans frais', a.p_fulfillment === 'pickup' && a.p_address === '' && o2.fulfillment === 'pickup' && o2.delivery_fee === 0 && o2.total === sub);
   check('Confirmation : retrait sur place', /Retrait sur place/.test(await w.textContent('.ok')) && /heure de retrait/.test(await w.textContent('.ok')));
@@ -72,11 +73,11 @@ srv.listen(0, async () => {
   await order(); await w.click('#toCheckout'); await w.waitForTimeout(400);
   check('Le choix « retrait » est mémorisé pour la prochaine commande', await w.isChecked('[name=mode][value=pickup]'));
   await w.check('[name=mode][value=delivery]'); await w.waitForTimeout(150);
-  check('…et le dernier quartier aussi', await w.inputValue('[name=zone]') === 'Bacongo');
+  check('…et le dernier quartier aussi', await w.isChecked('[name=zone][value="Bacongo"]'));
   // Livraison offerte
   DB.shop_settings[0].free_delivery_from = 1000;
   await w.goto(base + 'boutique.html'); await w.waitForTimeout(1500); await w.click('#cartBar'); await w.waitForTimeout(300); await w.click('#toCheckout'); await w.waitForTimeout(400);
-  await w.check('[name=mode][value=delivery]'); await w.selectOption('[name=zone]', 'Kombo'); await w.waitForTimeout(200);
+  await w.check('[name=mode][value=delivery]'); await zone(w, 'Kombo'); await w.waitForTimeout(200);
   check('Livraison offerte au-delà du seuil', /offerte/.test(await w.textContent('#zoneFee')) && /offerte/.test(await w.textContent('#recap')));
   DB.shop_settings[0].free_delivery_from = null;
 

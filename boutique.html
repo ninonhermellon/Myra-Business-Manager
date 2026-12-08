@@ -42,7 +42,7 @@
   <!-- SEO:END -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=DM+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap">
   <link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/all.min.css">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/boutique.css">
@@ -55,7 +55,7 @@
     <div class="wrap top-row">
       <a class="brand" href="#top" aria-label="Les saveurs de Myra, accueil"><img src="assets/icons/public-192.png" alt="" width="46" height="46"><span><b id="shopName">Les saveurs de Myra</b><small>MARINADES NATURELLES · MADE IN CONGO</small></span></a>
       <form class="search" id="searchForm" role="search">
-        <label class="sr" for="searchCat">Catégorie</label><select id="searchCat"><option value="">Toutes catégories</option></select>
+        <button type="button" class="s-cat" id="searchCat" aria-haspopup="dialog" aria-label="Choisir une catégorie"><span id="searchCatLbl">Toutes catégories</span> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
         <label class="sr" for="search">Rechercher un produit</label><input id="search" type="search" placeholder="Rechercher une marinade…" autocomplete="off">
         <button type="submit" aria-label="Rechercher"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
       </form>
@@ -63,21 +63,22 @@
         <button type="button" class="act only-m" id="searchToggle" aria-label="Rechercher un produit" aria-expanded="false" aria-controls="searchForm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
         <a class="act hide-m" href="commande.html" title="Suivre ma commande"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span class="lbl">Suivi</span></a>
         <a class="act" id="waTop" href="#" target="_blank" rel="noopener" title="Nous écrire sur WhatsApp" hidden><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
+        <a class="act hide-m" href="client.html" title="Mon espace client" aria-label="Mon espace client"><i class="fa-regular fa-user" aria-hidden="true"></i></a>
         <button type="button" class="act cart" id="cartBtn" aria-label="Voir mon panier"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i><span class="lbl">Panier</span><em id="cartCount" hidden>0</em></button>
         <button type="button" class="act only-m burger" id="menuBtn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mainNav"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
       </div>
     </div>
     <div class="nav-ov" aria-hidden="true"></div>
-    <nav class="wrap nav" id="mainNav" aria-label="Menu principal"><div class="nav-head only-m"><span class="brand"><img src="assets/icons/public-192.png" alt="" width="40" height="40"><span><b>Les saveurs de Myra</b><small>MARINADES NATURELLES · MADE IN CONGO</small></span></span><button type="button" class="nav-close" aria-label="Fermer le menu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><a href="/marinade">Accueil</a><a href="#top" class="on">Boutique</a><a href="#produits">Nos marinades</a><a href="#categories" id="navCats">Catégories</a><a href="#offres" id="navPromo" hidden>Promotions</a><a href="#populaires" id="navPop" hidden>Les plus commandés</a><a href="#livraison">Livraison</a><a href="commande.html">Suivre ma commande</a><a href="#contact">Contact</a><div class="nav-foot only-m"><a class="btn btn-wa full" href="https://wa.me/242069007022" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a><a class="nav-tel" href="tel:069007022"><i class="fa-solid fa-phone" aria-hidden="true"></i> 06 900 70 22</a><p><i class="fa-regular fa-clock" aria-hidden="true"></i> Lun – Sam · 07 h 00 – 17 h 30<br><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Centre-ville, Brazzaville</p></div></nav>
+    <nav class="wrap nav" id="mainNav" aria-label="Menu principal"><div class="nav-head only-m"><span class="brand"><img src="assets/icons/public-192.png" alt="" width="40" height="40"><span><b>Les saveurs de Myra</b><small>MARINADES NATURELLES · MADE IN CONGO</small></span></span><button type="button" class="nav-close" aria-label="Fermer le menu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><a href="/marinade">Accueil</a><a href="#top" class="on">Boutique</a><a href="#produits">Nos marinades</a><a href="#usages">Recettes</a><a href="#categories" id="navCats">Catégories</a><a href="#offres" id="navPromo" hidden>Promotions</a><a href="#populaires" id="navPop" hidden>Les plus commandés</a><a href="#livraison">Livraison</a><a href="commande.html">Suivre ma commande</a><a href="#contact">Contact</a><div class="nav-foot only-m"><a class="btn btn-wa full" href="https://wa.me/242069007022" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a><a class="nav-tel" href="tel:069007022"><i class="fa-solid fa-phone" aria-hidden="true"></i> 06 900 70 22</a><p><i class="fa-regular fa-clock" aria-hidden="true"></i> Lun – Sam · 07 h 00 – 17 h 30<br><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Centre-ville, Brazzaville</p></div></nav>
   </header>
 
   <main id="top">
-    <section class="hero hero-brand" aria-labelledby="heroTitle"><div class="wrap hero-grid">
+    <section class="hero hero-light" aria-labelledby="heroTitle"><div class="wrap hero-grid">
       <div class="hero-txt">
         <p class="kicker"><span class="flag" aria-hidden="true"></span> Marinades naturelles · Made in Congo</p>
         <h1 id="heroTitle">Le secret de nos <span class="hl">marmites<svg viewBox="0 0 200 14" aria-hidden="true" preserveAspectRatio="none"><path d="M3 10 C 50 2, 120 2, 197 8" /></svg></span></h1>
         <p class="hero-intro" id="heroIntro">Nous vous proposons une marinade universelle, une préparation 100% naturelle, conçue pour apporter une saveur authentique à vos plats.</p>
-        <div class="hero-cta"><a class="btn btn-yellow" href="#produits">Commander maintenant <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><a class="btn btn-outline-light" id="heroWa" href="#" target="_blank" rel="noopener" hidden><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</a></div>
+        <div class="hero-cta"><a class="btn btn-green" href="#produits">Commander maintenant <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><a class="btn btn-ghost" id="heroWa" href="#" target="_blank" rel="noopener" hidden><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</a></div>
         <ul class="trust"><li><i class="fa-solid fa-leaf" aria-hidden="true"></i><span><b>100 % naturelle</b>sans arômes ni conservateurs artificiels</span></li><li><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span><b>Made in Congo</b>produite au Congo-Brazzaville</span></li><li><i class="fa-solid fa-truck-fast" aria-hidden="true"></i><span><b>Livraison</b>à Brazzaville</span></li></ul>
       </div>
       <div class="hero-art" id="heroArt"><picture><source type="image/webp" srcset="assets/marinade/pot-500g-560.webp 560w, assets/marinade/pot-500g.webp 960w" sizes="(min-width:960px) 540px, 92vw"><img class="ha-pot" src="assets/marinade/pot-500g.jpg" srcset="assets/marinade/pot-500g-560.jpg 560w, assets/marinade/pot-500g.jpg 960w" sizes="(min-width:960px) 540px, 92vw" alt="Pot de Marinade Universelle Les Saveurs de Myra, 500 g, 100 % naturelle" width="960" height="960" fetchpriority="high"></picture></div>
@@ -87,14 +88,26 @@
     <div class="wrap"><div class="closed-banner" id="closedBanner" hidden><i class="fa-solid fa-store-slash" aria-hidden="true"></i> <span>La boutique en ligne est momentanément fermée. Vous pouvez nous écrire sur WhatsApp.</span></div></div>
 
     <section class="sec" id="categories" aria-labelledby="catH"><div class="wrap">
-      <div class="sec-head"><div><small>Notre sélection</small><h2 id="catH">Nos <em>catégories</em></h2></div><a href="#produits">Voir tous les produits <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div>
+      <div class="sec-head sec-split"><div><h2 id="catH">Nos <em>catégories</em></h2></div><a href="#produits">Voir tous les produits <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div>
       <div class="cats" id="cats"></div>
+    </div></section>
+
+    <!-- V55 : « Idéale pour vos recettes » — les 5 usages réels de la marinade (mêmes textes que /marinade#recettes) -->
+    <section class="sec" id="usages" aria-labelledby="useH"><div class="wrap">
+      <div class="sec-head sec-split"><div><h2 id="useH">Idéale pour vos <em>recettes</em></h2></div><a href="/marinade#recettes">Toutes nos recettes <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div>
+      <div class="tiles" id="usageTiles">
+        <button type="button" class="tile" data-use="poulet" data-icon="fa-drumstick-bite"><span class="tile-img"><i class="fa-solid fa-drumstick-bite" aria-hidden="true"></i></span><b>Poulet braisé</b><span class="tile-txt" hidden>Enrobez vos morceaux de poulet de Marinade Universelle, laissez-les s’imprégner, puis faites-les braiser jusqu’à ce qu’ils soient bien dorés.</span></button>
+        <button type="button" class="tile" data-use="poisson" data-icon="fa-fish"><span class="tile-img"><i class="fa-solid fa-fish" aria-hidden="true"></i></span><b>Poisson grillé</b><span class="tile-txt" hidden>Incisez le poisson, garnissez les entailles et l’intérieur de marinade, puis grillez-le doucement pour une chair parfumée.</span></button>
+        <button type="button" class="tile" data-use="viande" data-icon="fa-utensils"><span class="tile-img"><i class="fa-solid fa-utensils" aria-hidden="true"></i></span><b>Viande marinée</b><span class="tile-txt" hidden>Bœuf, chèvre ou porc : badigeonnez la viande et laissez-la reposer au frais avant la cuisson. Elle s’imprègne de toutes les saveurs.</span></button>
+        <button type="button" class="tile" data-use="grillades" data-icon="fa-fire"><span class="tile-img"><i class="fa-solid fa-fire" aria-hidden="true"></i></span><b>Grillades</b><span class="tile-txt" hidden>Brochettes, côtelettes, saucisses : une cuillère de marinade avant de passer sur le feu, et vos grillades ont tout de suite plus de goût.</span></button>
+        <button type="button" class="tile" data-use="famille" data-icon="fa-people-roof"><span class="tile-img"><i class="fa-solid fa-people-roof" aria-hidden="true"></i></span><b>Recettes familiales</b><span class="tile-txt" hidden>Sauces, ragoûts, plats mijotés : ajoutez-la directement en cuisson pour relever le goût des plats de toute la famille.</span></button>
+      </div>
     </div></section>
 
     <section class="sec pt0" id="offres" aria-label="Offres"><div class="wrap promos" id="promos"></div></section>
 
     <section class="sec cream" id="produits" aria-labelledby="prodH"><div class="wrap">
-      <div class="sec-head"><div><small id="catSub">Nos produits</small><h2 id="prodH">Nos <em>marinades</em></h2></div></div>
+      <div class="sec-head center"><div><small id="catSub">Nos produits</small><h2 id="prodH">Nos <em>marinades</em></h2></div></div>
       <div class="chips" id="chips" role="tablist" aria-label="Catégories"></div>
       <div class="grid" id="grid" aria-live="polite"><div class="card skeleton"></div><div class="card skeleton"></div><div class="card skeleton"></div><div class="card skeleton"></div></div>
       <div class="more"><button type="button" class="btn btn-ghost btn-sm" id="moreBtn" hidden>Voir plus</button></div>
@@ -103,7 +116,7 @@
     <section class="sec" id="compte" hidden><div class="wrap countdown" id="countdown"></div></section>
 
     <section class="sec cream" id="populaires" hidden aria-labelledby="popH"><div class="wrap">
-      <div class="sec-head"><div><small>Vos préférés</small><h2 id="popH">Les plus <em>commandés</em></h2></div></div>
+      <div class="sec-head center"><div><small>Vos préférés</small><h2 id="popH">Les plus <em>commandés</em></h2></div></div>
       <div class="grid pop" id="popGrid"></div>
     </div></section>
 
@@ -137,6 +150,7 @@
   <script src="vendor/supabase-js-2.118.0.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/public/avis-ui.js"></script>
+  <script src="js/public/modal.js"></script>
   <script src="js/public/boutique.js"></script>
 </body>
 </html>

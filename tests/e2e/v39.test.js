@@ -5,6 +5,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const src = fs.readFileSync(__dirname + '/screens.js', 'utf8').replace(/srv\.listen\(0[\s\S]*$/, 'module.exports={srv,setup,DB,TEAMLOG,USER,REQLOG,products,customers,LAST_ORDER_ARGS};');
 const mod = { exports: {} }; new Function('require', 'module', 'process', '__dirname', src)(require, mod, { argv: ['', '', ROOT, path.join(__dirname, 'output')], env: {} }, __dirname);
 const { srv, setup, DB, TEAMLOG, USER, REQLOG, products, customers, LAST_ORDER_ARGS } = mod.exports; const OUT = path.join(__dirname, 'output', 'v39'); fs.mkdirSync(OUT, { recursive: true });
+const { step, send, zone, zone1, pay } = require('./etapes');
 const results = []; const check = (n, ok, d = '') => results.push([ok ? 'OK ' : 'ÉCHEC', n, d]);
 const vercel = JSON.parse(fs.readFileSync(ROOT + '/vercel.json', 'utf8')); // CSP de la page, comme sur Vercel : la dernière règle de vercel.json qui correspond à l'adresse l'emporte
 // (V51 : la boutique et le suivi autorisent la balise Google, les pages à lien privé restent strictes)
@@ -166,18 +167,18 @@ srv.listen(0, async () => {
   await w.click('#cartBar'); await w.waitForTimeout(300);
   check('Panier : frais selon le quartier annoncés', /Zone B/.test(await w.textContent('.hint')));
   await w.click('#toCheckout'); await w.waitForTimeout(400);
-  await w.fill('[name=name]', 'Grâce Mabiala'); await w.fill('[name=phone]', '06 77 88 99 00'); await w.fill('[name=address]', 'Rue Mbochi n°12'); await w.waitForTimeout(1500);
+  await zone(w, 'Bacongo'); await step(w, 'info'); await w.fill('[name=name]', 'Grâce Mabiala'); await w.fill('[name=phone]', '06 77 88 99 00'); await w.fill('[name=address]', 'Rue Mbochi n°12'); await w.waitForTimeout(1500);
   check('Panier enregistré dès la saisie du téléphone', DB.shop_carts.some(c => c.phone === '0677889900' && c.status === 'open'));
-  await w.selectOption('[name=zone]', 'Bacongo'); await w.waitForTimeout(200);
+  await step(w, 'recap');
   check('Récapitulatif : frais de livraison du quartier', /Bacongo/.test(await w.textContent('#recap')) && /1[\s  ]?500/.test(await w.textContent('#recap')));
-  await w.check('[name=pay][value=mtn_momo]'); await w.waitForTimeout(200);
+  await pay(w, 'mtn_momo');
   const momo = await w.textContent('#momoBox');
   check('MTN MoMo : code marchand 245950, nom et montant affichés', momo.includes('245950') && momo.includes('Hermellon Glacial') && momo.includes('068172503'), momo.slice(0, 140));
   await w.screenshot({ path: OUT + '/boutique-momo.png', fullPage: true });
-  await w.click('#sendOrder'); await w.waitForTimeout(300);
+  await send(w); await w.waitForTimeout(300);
   check('MTN MoMo : référence obligatoire', /référence/.test(await w.textContent('#formErr')));
-  await w.fill('[name=ref]', 'MP2711.0042.B12345'); await w.selectOption('[name=sub]', 'monthly');
-  await w.click('#sendOrder'); await w.waitForTimeout(1500);
+  await w.fill('[name=ref]', 'MP2711.0042.B12345'); await step(w, 'recap'); await w.check('[name=sub][value=monthly]');
+  await send(w); await w.waitForTimeout(1500);
   const a = LAST_ORDER_ARGS[LAST_ORDER_ARGS.length - 1] || {};
   check('Commande : paiement, quartier, abonnement et panier transmis', a.p_payment_method === 'mtn_momo' && a.p_payment_reference === 'MP2711.0042.B12345' && a.p_zone === 'Bacongo' && a.p_subscription === 'monthly' && /^[0-9a-f-]{36}$/.test(a.p_cart_token || ''), JSON.stringify(a).slice(0, 200));
   check('Confirmation : paiement en vérification + abonnement', /vérifions/.test(await w.textContent('.ok')) && /abonnement/.test(await w.textContent('.ok')));

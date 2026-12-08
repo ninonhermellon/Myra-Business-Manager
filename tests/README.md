@@ -34,7 +34,7 @@ node tests/e2e/v54.test.js        # 64 vérifications : paiement en ligne SasPay
 node tests/e2e/marque.test.js     # 87 vérifications : accueil de la marque /marinade, boutique à une seule marinade, formats 500 g / 1 kg, SEO et données structurées, Search Console, balise Google (CSP), photos des recettes (site + gestion), page Confidentialité et refus de la mesure d'audience, 320 → 1440 px
 node tests/e2e/v36.test.js        # 26 parcours : centre de notifications, menu avatar, profil, paramètres, suivi de commande, pages publiques
 node tests/e2e/documents.test.js     # 28 vérifications : tous les documents imprimables au gabarit unique
-node tests/e2e/audit.test.js         # 73 vérifications : en-têtes de sécurité (CSP par page, balise Google seulement sur les pages publiques), Open Graph / SEO, responsive 320 → 1440 px, menu latéral fixe au défilement
+node tests/e2e/audit.test.js         # 76 vérifications : en-têtes de sécurité (CSP par page, balise Google seulement sur les pages publiques), Open Graph / SEO, responsive 320 → 1440 px, menu latéral fixe au défilement
 node tests/e2e/entetes.test.js       # 15 vérifications : en-têtes COEP / DNS-prefetch / X-XSS-Protection, page isolée, service worker, facture, photo Supabase sans CORP (témoin require-corp)
 node tests/e2e/notifications.test.js  # 16 parcours : notifications push (activation, préférences, iPhone, Android, blocage)
 node tests/e2e/screens.js . tests/e2e/output   # captures de tous les écrans, ordinateur + mobile
@@ -46,6 +46,10 @@ Limiter les écrans capturés : `PAGES=sales,lots,report node tests/e2e/screens.
 
 La balise Google (Tag Manager / Analytics) n'est jamais contactée pendant les tests : `tests/e2e/screens.js` bloque ces
 adresses, et `marque.test.js` la remplace par un faux script pour vérifier qu'elle n'est pas bloquée par la CSP.
+
+V55 : la commande de la boutique se fait en étapes dans une fenêtre (Réception → Quartier → Coordonnées → Paiement →
+Récapitulatif). Les tests passent par `tests/e2e/etapes.js` (`step`, `send`, `zone`, `zone1`, `pay`), qui avancent comme un
+client : la boutique vérifie chaque étape et s'arrête sur la première incomplète, avec son message.
 
 Le faux Supabase (`tests/e2e/screens.js`) refuse un tri sur une colonne inexistante, comme le vrai :
 c'est ce qui a permis de reproduire le bug « Stock par lieu » de la V29.
