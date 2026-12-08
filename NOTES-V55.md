@@ -3,7 +3,18 @@
 Demande : « Mon site web partie Public (boutique etc) doit ressembler comme deux gouttes d'eau à ce modèle de site avec des
 modals pop-up pour chaque étape de saisie, sélection d'un élément, à la place des alertes standard de JS ».
 
-> **État : aperçu Vercel seulement, pas en production.** La mise en production attend votre validation.
+> **En production depuis le 8 décembre 2026**, après votre validation, sur https://lessaveursdemyra.vercel.app
+> (déploiement `dpl_DgzfVJRoZotPMieFHJWPDdJQL1vN`, commit `7139edd`). Vérifié sur le site réel, avec le vrai catalogue et
+> sans envoyer de commande :
+> - fenêtres de catégorie et de format (500 g à 1 500 FCFA, 1 kg à 3 000 FCFA) ;
+> - commande en 5 étapes ;
+> - aucune erreur JavaScript, aucune violation CSP ;
+> - service worker v44.
+>
+> **Correctif V55.1 (en aperçu, pas encore en production)** : sur un téléphone de 320 px, le bouton « Recevoir mon lien
+> sur WhatsApp » de `avis.html` et `client.html` dépassait de la carte (+19 px et +26 px). Le défaut existait déjà en V54.
+> Le texte du bouton passe maintenant à la ligne (`css/pages.css`).
+>
 > Rien n'a changé dans la base Supabase : aucune migration, aucune donnée modifiée ou supprimée, aucune règle d'accès (RLS)
 > touchée, aucun secret modifié. Les prix, les frais de livraison et les paiements restent calculés par le serveur, comme avant.
 
