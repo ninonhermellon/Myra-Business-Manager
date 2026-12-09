@@ -121,7 +121,13 @@ compatible ; tâche de nuit et temps réel en place. Fichier de test : `supabase
 ## 8. Tests
 - `tests/e2e/v56.test.js` : **38/38** avec la vraie CSP de `vercel.json`, position GPS simulée, aucune tuile téléchargée chez
   OpenStreetMap pendant les tests.
-- Non-régression : voir le rapport de livraison.
+- Non-régression : les 22 suites existantes réussissent (848/848 vérifications : audit, boutique, documents, en-têtes,
+  marque, notifications, v29 à v54).
+- Base réelle, après application de la migration (9 décembre 2026) : test `supabase/tests/v56_suivi_gps_test.sql`
+  (annulé à la fin) — 24 contrôles conformes : envoi accepté puis limité (trop tôt, imprécis, hors Congo), livreur limité
+  à sa propre position, carte de la direction refusée au livreur et aux visiteurs, suivi client avec position, distance
+  (4 km) et arrivée estimée (19 min), mauvais téléphone refusé, trace à l'arrêt non enregistrée, position masquée au
+  client dès l'arrêt du partage, temps réel et tâche de nuit actifs. Vérifié ensuite : rien n'a été conservé.
 
 ## 9. Pour passer en production (sur votre validation)
 1. Appliquer `supabase/myra_v56_suivi_gps.sql` (une seule fois ; rejouable sans risque).
