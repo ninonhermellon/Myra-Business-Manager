@@ -51,7 +51,7 @@
     out.hidden = false; if (!silent) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     out.querySelector('#geoShare')?.addEventListener('click', shareGeo);
     out.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => startOnline(b, o));
-    clearTimeout(refreshT); if (o.status === 'out_for_delivery') refreshT = setTimeout(() => lookup(true), 30000);
+    clearTimeout(refreshT); trackStart(o);
   }
   /* V54 : paiement en ligne SasPay (MTN MoMo, Airtel Money, carte). Le montant est lu par le serveur dans la commande ;
      la commande ne passe « payée » qu'après vérification serveur auprès de SasPay (page paiement.html). */
@@ -88,15 +88,86 @@
     btn.innerHTML = label; out.querySelectorAll('[data-pay]').forEach(b => { b.disabled = false; }); e.textContent = m; e.hidden = false;
   }
 
-  /* V48 : position du livreur et du client */
+  /* V48 : position du livreur et du client — V56 : carte en direct (Leaflet + OpenStreetMap, gratuits) */
   let refreshT = null;
+  const MM = () => window.MyraMap;
+  const llOf = p => p && p.lat != null && p.lng != null ? [Number(p.lat), Number(p.lng)] : null;
+  const fmtDist = m => MM() ? MM().fmtDist(m) : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+  const fmtAge = s => MM() ? MM().fmtAge(s) : (s < 60 ? 'à l’instant' : 'il y a ' + Math.round(s / 60) + ' min');
   function geoBox(o) {
-    if (o.fulfillment === 'pickup' || ['delivered', 'cancelled', 'converted'].includes(o.status)) return '';
-    const d = o.driver; const ago = d ? Math.max(0, Math.round((Date.now() - new Date(d.updated_at)) / 60000)) : 0;
-    return `<section class="box geo-box">${d ? `<div class="geo-driver"><span class="ill"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><div><b>${esc(d.name || 'Votre livreur')} arrive${d.distance_m != null ? ` · à ≈ ${(d.distance_m / 1000).toFixed(1).replace('.', ',')} km` : ''}</b><small>Position mise à jour ${ago ? 'il y a ' + ago + ' min' : 'à l’instant'} · actualisation automatique</small></div><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}">Voir sur la carte</a></div>` : ''}
+    if (['delivered', 'cancelled', 'converted'].includes(o.status)) return '';
+    if (o.fulfillment === 'pickup') return o.status === 'ready' ? '<section class="box trk-box" id="trkBox" aria-live="off" hidden><div class="box-h">Où récupérer votre commande</div><div id="trkMap" class="mm-map" role="region" aria-label="Carte : emplacement de la boutique"></div><div class="trk-links" id="trkLinks"></div></section>' : '';
+    const live = o.status === 'out_for_delivery';
+    return `<section class="box geo-box trk-box" aria-live="off">${live ? `<div class="trk-eta" id="trkEta">${etaHtml(fallback(o))}</div>
+        <div id="trkMap" class="mm-map" role="region" aria-label="Carte du suivi de la livraison" hidden></div>
+        <p class="trk-hint" id="trkHint" hidden>Durée estimée à titre indicatif · position actualisée automatiquement toutes les 10 secondes environ.</p>` : ''}
       ${o.geo ? '<p class="geo-ok"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Votre position est partagée : le livreur vient directement chez vous. <button type="button" class="linkish" id="geoShare">Mettre à jour</button></p>'
         : '<div class="geo-ask"><p><b>📍 Aidez le livreur à vous trouver</b><br><small>Partagez votre position exacte (une seule fois, seulement pour cette commande).</small></p><button type="button" class="btn btn-green btn-sm" id="geoShare"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Partager ma position</button></div>'}</section>`;
   }
+  /* Données de secours si la fonction de suivi V56 n'est pas encore installée (position fournie par get_public_order) */
+  function fallback(o) {
+    const d = o.driver;
+    return { status: o.status, poll_after: 30, destination: null, shop: null,
+      driver: d ? { ...d, age_s: Math.max(0, Math.round((Date.now() - new Date(d.updated_at)) / 1000)), eta_min: d.distance_m != null ? Math.max(1, Math.ceil(d.distance_m * 1.35 / 5 / 60)) : null } : null };
+  }
+  function etaHtml(t) {
+    const d = t.driver;
+    if (!d) return '<span class="ill"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><div><b>Votre commande est en route</b><small>La position du livreur s’affichera ici dès qu’il partagera sa localisation.</small></div>';
+    const who = d.name || 'Votre livreur', near = d.distance_m != null && d.distance_m < 200;
+    const title = near ? `${who} est tout près de chez vous !` : d.eta_min ? `Arrivée estimée dans ≈ ${d.eta_min} min` : `${who} est en route`;
+    const sub = [near || !d.eta_min ? '' : who, d.distance_m != null ? 'à ' + fmtDist(d.distance_m) : '', 'position mise à jour ' + fmtAge(d.age_s)].filter(Boolean).join(' · ');
+    return `<span class="ill"><i class="fa-solid fa-${near ? 'bell' : 'motorcycle'}" aria-hidden="true"></i></span><div><b>${esc(title)}</b><small>${esc(sub)}</small></div>`;
+  }
+  const TRK = { t: null, o: null, phone: '', rpc: true, map: null, making: null, last: null, seq: 0, paused: false };
+  function trackStop() { clearTimeout(TRK.t); TRK.seq++; TRK.paused = false; TRK.making = null; if (TRK.map) { TRK.map.destroy(); TRK.map = null; } }
+  function trackStart(o) {
+    trackStop(); TRK.o = o; TRK.phone = form.phone.value.trim(); TRK.last = null;
+    if (['delivered', 'cancelled', 'converted'].includes(o.status)) return;
+    if (!TRK.rpc) { paintTrack(fallback(o)); if (o.status === 'out_for_delivery') refreshT = setTimeout(() => lookup(true), 30000); return; }
+    trackTick();
+  }
+  /* Interrogation légère toutes les 10 s pendant la livraison (60 s avant), en pause quand la page est cachée */
+  async function trackTick() {
+    clearTimeout(TRK.t); const o = TRK.o, seq = TRK.seq; if (!o) return;
+    if (document.hidden) { TRK.paused = true; return; }
+    let t = null;
+    try {
+      const { data, error } = await sb.rpc('get_public_tracking', { p_number: o.number, p_phone: TRK.phone });
+      if (error) { if (/get_public_tracking|schema cache|PGRST202|42883/i.test(`${error.message} ${error.code}`)) TRK.rpc = false; } else t = data;
+    } catch (_) {}
+    if (seq !== TRK.seq) return;
+    if (!t) {
+      if (!TRK.rpc) { paintTrack(fallback(o)); if (o.status === 'out_for_delivery') { clearTimeout(refreshT); refreshT = setTimeout(() => lookup(true), 30000); } return; }
+      TRK.t = setTimeout(trackTick, 20000); return;   // réseau coupé : nouvel essai dans 20 s
+    }
+    if (t.status !== o.status) return lookup(true);    // l'étape a changé : toute la page est réaffichée
+    TRK.last = t; paintTrack(t);
+    if (t.poll_after > 0) TRK.t = setTimeout(trackTick, t.poll_after * 1000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && TRK.paused) { TRK.paused = false; trackTick(); } });
+  async function paintTrack(t) {
+    const eta = out.querySelector('#trkEta');
+    if (eta) { eta.innerHTML = etaHtml(t); eta.classList.toggle('near', t.driver?.distance_m != null && t.driver.distance_m < 200); }
+    const el = out.querySelector('#trkMap'); if (!el || !MM()) return;
+    const drv = llOf(t.driver), dest = llOf(t.destination), shop = llOf(t.shop);
+    if (!drv && !dest && !shop) return;
+    el.hidden = false; out.querySelector('#trkBox')?.removeAttribute('hidden'); out.querySelector('#trkHint')?.removeAttribute('hidden');
+    const seq = TRK.seq;
+    if (!TRK.map) {
+      if (!TRK.making) TRK.making = MM().create(el, { recenter: () => fitTrack() }).catch(() => null);
+      const m = await TRK.making; if (seq !== TRK.seq) { m?.destroy(); return; }
+      if (!m) { el.hidden = true; return; }
+      TRK.map = m;
+    }
+    const M = TRK.map, d = t.driver;
+    M.mark('driver', drv, { kind: 'driver', heading: d?.heading, cls: d && d.age_s > 120 ? 'stale' : 'live', title: 'Position du livreur', label: d?.name || 'Livreur', z: 1000 });
+    M.mark('home', dest, { kind: 'home', title: 'Votre adresse', label: 'Vous' });
+    M.mark('shop', shop, { kind: 'shop', title: 'Boutique', label: 'Boutique' });
+    if (!M.userMoved) fitTrack();
+    const links = out.querySelector('#trkLinks');
+    if (links && shop) links.innerHTML = `<a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="${esc(MM().navUrl(shop))}"><i class="fa-solid fa-route" aria-hidden="true"></i> Itinéraire jusqu’à la boutique</a>`;
+  }
+  function fitTrack() { const t = TRK.last || fallback(TRK.o || {}); TRK.map?.fit([llOf(t.driver), llOf(t.destination), llOf(t.shop)].filter(Boolean), { maxZoom: 16 }); }
   /* V55 : messages dans une fenêtre modale du site (plus d'alerte du navigateur) */
   const notice = (title, message, tone = 'warn') => window.MyraModal ? window.MyraModal.alert({ title, message, tone }) : Promise.resolve();
   function shareGeo(e) {

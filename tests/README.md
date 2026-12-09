@@ -51,5 +51,11 @@ V55 : la commande de la boutique se fait en étapes dans une fenêtre (Réceptio
 Récapitulatif). Les tests passent par `tests/e2e/etapes.js` (`step`, `send`, `zone`, `zone1`, `pay`), qui avancent comme un
 client : la boutique vérifie chaque étape et s'arrête sur la première incomplète, avec son message.
 
+V56 : suivi GPS. `v56.test.js` applique les en-têtes de `vercel.json` (vraie CSP) et simule la position GPS avec Playwright.
+Les tuiles OpenStreetMap ne sont jamais téléchargées pendant les tests : `screens.js` répond avec une tuile locale neutre
+(`TILELOG` garde la liste des adresses demandées). Les fonctions `push_driver_position`, `get_live_map` et
+`get_public_tracking` sont simulées avec les mêmes règles que `supabase/myra_v56_suivi_gps.sql` ; les droits réels sont
+vérifiés sur la base par `supabase/tests/v56_suivi_gps_test.sql` (transaction annulée).
+
 Le faux Supabase (`tests/e2e/screens.js`) refuse un tri sur une colonne inexistante, comme le vrai :
 c'est ce qui a permis de reproduire le bug « Stock par lieu » de la V29.

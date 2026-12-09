@@ -37,6 +37,7 @@ const DB = { push_subscriptions: [], shop_settings: [{ id: true, is_open: true, 
 
 // ---------- Données V29 ----------
 const nowIso = () => new Date().toISOString();
+const TILELOG = []; const TILE_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89eHDfwAJ3QPw5Jtk2wAAAABJRU5ErkJggg==', 'base64');
 customers.forEach((c, i) => { c.price_tier = i % 4 === 3 ? 'wholesale' : 'retail'; c.credit_limit = i === 4 ? 100000 : null; c.payment_terms_days = 30; c.birth_date = i === 1 ? new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10).replace(/^\d{4}/, '1990') : null; });
 products.forEach((p, i) => { p.barcode = '61300000000' + i; p.wholesale_price = Math.round(p.sale_price * 0.85); });
 sales.forEach((s, i) => { s.created_by = i % 3 === 0 ? uid(2) : USER.id; });
@@ -182,7 +183,7 @@ Object.assign(DB, {
   payment_links: [{ id: uid(9600), token: '1'.repeat(32), label: 'Acompte mariage du 20/12', amount: 75000, customer_id: customers[3].id, phone: customers[3].phone, sale_id: null, order_id: null, status: 'open', expires_at: new Date(Date.now() + 5 * 864e5).toISOString(), created_at: day(2) },
     { id: uid(9601), token: '2'.repeat(32), label: 'Commande CMD-2403', amount: 18500, customer_id: customers[4].id, phone: customers[4].phone, sale_id: null, order_id: customer_orders[3].id, status: 'to_verify', method: 'mtn_momo', reference: 'MP261201.1234.A56789', payer: '06 555 12 34', expires_at: new Date(Date.now() + 3 * 864e5).toISOString(), created_at: day(1) },
     { id: uid(9602), token: '3'.repeat(32), label: 'Plateau traiteur', amount: 45000, customer_id: customers[5].id, phone: customers[5].phone, sale_id: null, order_id: null, status: 'paid', method: 'airtel_money', paid_at: day(3), expires_at: day(-4), created_at: day(5) }],
-  driver_locations: [],
+  driver_locations: [], driver_location_points: [],
   hr_settings: [{ id: true, cnss_employee_rate: 4, cnss_employer_rate: 20.285, cnss_ceiling: 1200000, its_brackets: [], working_days_per_month: 26, leave_days_per_year: 26, validated: false, updated_at: day(1) }],
   payslips: [],
   leave_requests: [{ id: uid(9700), employee_id: employees[1].id, kind: 'paid', start_date: isoD(10), end_date: isoD(14), days: 5, reason: 'Mariage d’un proche', status: 'pending', created_at: day(1) }],
@@ -213,6 +214,47 @@ function v48payslip(e, month) {
   const adv = v48sum((DB.salary_advances || []).filter(a => a.employee_id === e.id && String(a.advance_date).slice(0, 7) === month.slice(0, 7)), a => a.amount);
   const gross = Number(e.monthly_salary || 0), cnss = Math.round(Math.min(gross, 1200000) * 0.04), employer = Math.round(Math.min(gross, 1200000) * 0.20285);
   return { employee_id: e.id, month, base_salary: gross, worked_days: 26, absent_days: 0, leave_days: 0, absence_deduction: 0, bonuses: 0, overtime: 0, gross, cnss_employee: cnss, its: 0, advances: adv, other_deductions: 0, net: gross - cnss - adv, employer_charges: employer, status: 'draft' };
+}
+/* V56 : suivi GPS (mêmes règles que supabase/myra_v56_suivi_gps.sql, simplifiées) */
+const V56 = { role: () => PROFILE.role };
+const hav = (a, b, c, d) => { const R = 6371000, r = x => x * Math.PI / 180; const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(h))); };
+function v56rpc(args) {
+  return {
+    push_driver_position: () => {
+      if (args.p_lat < -6 || args.p_lat > 5 || args.p_lng < 10 || args.p_lng > 20) return { error: 'Position hors du Congo.' };
+      if (args.p_accuracy != null && args.p_accuracy > 1500) return { saved: false, reason: 'imprecise' };
+      const ex = DB.driver_locations.find(x => x.profile_id === USER.id);
+      const row = { profile_id: USER.id, lat: args.p_lat, lng: args.p_lng, accuracy: args.p_accuracy ?? null, speed: args.p_speed ?? null, heading: args.p_heading ?? null, sharing: true, updated_at: nowIso() };
+      if (ex) Object.assign(ex, row); else DB.driver_locations.push(row);
+      DB.driver_location_points.push({ profile_id: USER.id, lat: args.p_lat, lng: args.p_lng, recorded_at: nowIso() });
+      return { saved: true, at: nowIso(), en_route: DB.customer_orders.filter(o => o.driver_id === USER.id && o.status === 'out_for_delivery').length };
+    },
+    get_live_map: () => {
+      if (!['owner', 'admin', 'manager', 'sales'].includes(V56.role())) return { error: 'Accès refusé.' };
+      const all = [...DB.profiles, ...PROFILES].filter((x, i, a) => a.findIndex(y => y.id === x.id) === i);
+      const drivers = all.filter(p => p.is_active !== false && (p.role === 'driver' || DB.driver_locations.some(d => d.profile_id === p.id))).map(p => { const d = DB.driver_locations.find(x => x.profile_id === p.id) || {};
+        const live = !!d.sharing && Date.now() - new Date(d.updated_at) < 20 * 60000;
+        return { id: p.id, name: p.full_name, role: p.role, phone: p.phone || null, lat: d.lat ?? null, lng: d.lng ?? null, accuracy: d.accuracy ?? null, speed: d.speed ?? null, heading: d.heading ?? null, sharing: !!d.sharing, updated_at: d.updated_at || null, live,
+          en_route: DB.customer_orders.filter(o => o.driver_id === p.id && o.status === 'out_for_delivery').length,
+          trail: args.p_trail_minutes > 0 ? DB.driver_location_points.filter(t => t.profile_id === p.id && Date.now() - new Date(t.recorded_at) < args.p_trail_minutes * 60000).map(t => [t.lat, t.lng, Math.floor(new Date(t.recorded_at) / 1000)]) : [] }; });
+      const sh = DB.shop_settings[0];
+      return { now: nowIso(), shop: sh.shop_lat != null ? { lat: sh.shop_lat, lng: sh.shop_lng, address: sh.pickup_address || 'Poto-Poto, Brazzaville' } : null, drivers,
+        orders: DB.customer_orders.filter(o => (o.fulfillment || 'delivery') === 'delivery' && ['confirmed', 'processing', 'ready', 'out_for_delivery'].includes(o.status)).map(o => { const c = customers.find(x => x.id === o.customer_id) || {};
+          return { id: o.id, number: o.order_number, status: o.status, customer: c.full_name, phone: c.phone, address: o.delivery_address || null, zone: o.delivery_zone || null, lat: o.delivery_lat ?? null, lng: o.delivery_lng ?? null, driver_id: o.driver_id || null, requested: o.requested_delivery_at || null, out_at: o.out_for_delivery_at || null }; }) };
+    },
+    get_public_tracking: () => {
+      const o = DB.customer_orders.find(x => x.order_number === String(args.p_number || '').trim().toUpperCase()); const c = o && customers.find(x => x.id === o.customer_id);
+      if (!o || !c || String(c.phone).replace(/\D/g, '').slice(-8) !== String(args.p_phone).replace(/\D/g, '').slice(-8)) return { error: 'Commande introuvable. Vérifiez le numéro de commande et le téléphone.' };
+      const f = o.fulfillment || 'delivery'; const d = DB.driver_locations.find(x => x.profile_id === o.driver_id) || DB.driver_locations[0];
+      const live = o.status === 'out_for_delivery' && f === 'delivery' && d && d.sharing && Date.now() - new Date(d.updated_at) < 20 * 60000;
+      const dist = live && o.delivery_lat != null ? hav(d.lat, d.lng, o.delivery_lat, o.delivery_lng) : null; const sh = DB.shop_settings[0];
+      return { number: o.order_number, status: o.status, fulfillment: f, now: nowIso(), out_at: o.out_for_delivery_at || null,
+        destination: f === 'delivery' && o.delivery_lat != null ? { lat: o.delivery_lat, lng: o.delivery_lng } : null,
+        shop: f === 'pickup' && sh.shop_lat != null ? { lat: sh.shop_lat, lng: sh.shop_lng } : null,
+        driver: live ? { lat: d.lat, lng: d.lng, accuracy: d.accuracy ?? null, heading: d.heading ?? null, speed: d.speed ?? null, updated_at: d.updated_at, age_s: Math.max(0, Math.floor((Date.now() - new Date(d.updated_at)) / 1000)), name: 'Junior', distance_m: dist, eta_min: dist != null ? Math.max(1, Math.ceil(dist * 1.35 / 5 / 60)) : null } : null,
+        poll_after: o.status === 'out_for_delivery' ? 10 : ['delivered', 'cancelled', 'converted'].includes(o.status) ? 0 : 60 };
+    }
+  };
 }
 function v48rpc(args) {
   return {
@@ -356,6 +398,7 @@ function rpc(name, args) {
     get_public_order_payment: () => { const o = DB.customer_orders.find(x => x.order_number === String(args.p_number || '').trim().toUpperCase()); return o ? { method: o.payment_method || 'cash_on_delivery', status: o.payment_status || 'unpaid', delivery_fee: o.delivery_fee, zone: o.delivery_zone } : null; }
   };
   Object.assign(R, v48rpc(args));
+  Object.assign(R, v56rpc(args));
   { const cat = R.get_public_catalog, po = R.get_public_order, gd = R.get_deliveries;
     R.get_public_catalog = () => { const c = cat(); const sh = DB.shop_settings[0]; c.shop = { ...c.shop, airtel_api: !!sh.airtel_api_enabled, card: !!sh.card_payments_enabled }; c.products.forEach(p => { const x = products.find(y => y.id === p.id) || {}; Object.assign(p, { ingredients: x.ingredients || null, allergens: x.allergens || null, storage: x.storage_instructions || null }); }); return c; };
     R.get_public_order = () => { const r = po(); if (!r || r.error) return r; const o = DB.customer_orders.find(x => x.order_number === r.number) || {}; const d = DB.driver_locations[0]; return { ...r, geo: o.delivery_lat != null, driver: r.status === 'out_for_delivery' && d ? { lat: d.lat, lng: d.lng, updated_at: d.updated_at, name: 'Junior', distance_m: 1200 } : null }; };
@@ -407,6 +450,8 @@ async function setup(ctx, loggedIn = true) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com/, route => route.continue().catch(() => route.abort()));
+  // Cartes (V56) : les tuiles OpenStreetMap ne sont jamais téléchargées pendant les tests (tuile locale neutre)
+  await ctx.route(/tile\.openstreetmap\.org/, route => { TILELOG.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'image/png', body: TILE_PNG }); });
   // Balise Google (Tag Manager / Analytics) : jamais contactée pendant les tests (aucune fausse visite envoyée à Google)
   await ctx.route(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/, route => route.abort());
 }
