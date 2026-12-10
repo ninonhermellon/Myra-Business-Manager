@@ -8,7 +8,7 @@
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const money = n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number(n || 0)) + ' FCFA';
   const app = $('#payApp'); const qs = new URLSearchParams(location.search); const token = qs.get('t') || '';
-  const box = (ico, title, text, cls = '') => `<div class="tr-hero ${cls}"><span class="ill"><i class="fa-solid ${ico}" aria-hidden="true"></i></span><h2>${title}</h2><p>${text}</p></div>`;
+  const box = (ico, title, text, cls = '') => `<div class="tr-hero ${cls}"><span class="ill"><i class="fa-solid ${ico}" aria-hidden="true"></i></span><h1>${title}</h1><p>${text}</p></div>`;
   const fail = m => { app.innerHTML = box('fa-link-slash', 'Paiement indisponible', esc(m), 'bad'); };
   if (!/^[0-9a-f]{32}$/.test(token)) return fail('Ce lien est incomplet. Demandez à Les saveurs de Myra de vous le renvoyer.');
   let L;
@@ -30,7 +30,7 @@
     const opts = [L.momo?.api || L.momo?.code || SP('mtn_momo') ? ['mtn_momo', 'MTN MoMo', 'fa-mobile-screen'] : null, L.airtel?.api || L.airtel?.code || SP('airtel_money') ? ['airtel_money', 'Airtel Money', 'fa-mobile-screen-button'] : null, L.card || SP('card') ? ['card', SP('card') ? 'Carte bancaire ou prépayée' : 'Carte bancaire', 'fa-credit-card'] : null].filter(Boolean);
     const modesOf = m => m === 'card' ? [SP('card') ? 'online' : 'card'] : [SP(m) && 'online', (m === 'mtn_momo' ? L.momo?.api : L.airtel?.api) && 'api', (m === 'mtn_momo' ? L.momo?.code : L.airtel?.code) && 'manual'].filter(Boolean);
     const modeOf = m => { const ms = modesOf(m), v = f.querySelector('[name=md]:checked')?.value; return ms.includes(v) ? v : ms[0]; };
-    app.innerHTML = `<div class="tr-hero"><span class="ill"><i class="fa-solid fa-lock" aria-hidden="true"></i></span><h2>${esc(L.company?.name || 'Les saveurs de Myra')}</h2><p>Paiement sécurisé${L.customer ? ' pour ' + esc(L.customer) : ''}</p></div>
+    app.innerHTML = `<div class="tr-hero"><span class="ill"><i class="fa-solid fa-lock" aria-hidden="true"></i></span><h1>${esc(L.company?.name || 'Les saveurs de Myra')}</h1><p>Paiement sécurisé${L.customer ? ' pour ' + esc(L.customer) : ''}</p></div>
       <section class="box"><div class="box-h">${esc(L.label)}${L.reference ? ` <span class="muted">${esc(L.reference)}</span>` : ''}</div><div class="kv tot"><span>Montant à payer</span><b>${money(L.amount)}</b></div>
         <div class="kv"><span>Lien valable jusqu’au</span><b>${new Date(L.expires_at).toLocaleDateString('fr-FR')}</b></div></section>
       <form class="box" id="payForm" novalidate><div class="box-h">Comment souhaitez-vous payer ?</div>

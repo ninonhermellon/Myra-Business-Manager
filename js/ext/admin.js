@@ -13,7 +13,7 @@
 
   /* ---------- Droits de la personne connectée ---------- */
   const ALWAYS = ['profile', 'notifications', 'display'];
-  const ADMIN_ONLY = ['users', 'permissions', 'activity', 'activation'];
+  const ADMIN_ONLY = ['users', 'permissions', 'activity', 'activation', 'company_settings']; // V57 : comme dans la base (propriétaire / administrateur)
   const navIds = () => new Set((A()?.groups || []).flatMap(g => g.items.map(i => i[0])));
   window.MyraPerm = {
     data: null,
@@ -38,6 +38,7 @@
     apply() {
       document.body.classList.toggle('perm-no-delete', !this.can('can_delete'));
       document.body.classList.toggle('perm-no-costs', !this.can('see_costs'));
+      document.dispatchEvent(new CustomEvent('myra:perm')); // V57 : la barre du bas se règle sur les droits
     }
   };
 

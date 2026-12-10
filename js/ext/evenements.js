@@ -30,10 +30,18 @@
         const y = cursor.getFullYear(), mth = cursor.getMonth(), first = (new Date(y, mth, 1).getDay() + 6) % 7, days = new Date(y, mth + 1, 0).getDate();
         const byDay = {}; live.forEach(e => { const d = new Date(e.event_date); if (d.getFullYear() === y && d.getMonth() === mth) (byDay[d.getDate()] = byDay[d.getDate()] || []).push(e); });
         const cells = []; for (let i = 0; i < first; i++) cells.push('<div class="cal-cell empty"></div>');
-        for (let d = 1; d <= days; d++) { const isToday = iso(new Date(y, mth, d)) === today(); cells.push(`<div class="cal-cell ${isToday ? 'today' : ''}"><span>${d}</span>${(byDay[d] || []).map(e => `<button type="button" class="cal-ev s-${esc(e.status)}" data-id="${esc(e.id)}" title="${esc(e.title)}">${esc(e.title)}</button>`).join('')}</div>`); }
+        for (let d = 1; d <= days; d++) { const isToday = iso(new Date(y, mth, d)) === today(); cells.push(`<div class="cal-cell ${isToday ? 'today' : ''}"${byDay[d] ? ` data-day="${d}"` : ''}><span>${d}</span>${(byDay[d] || []).map(e => `<button type="button" class="cal-ev s-${esc(e.status)}" data-id="${esc(e.id)}" title="${esc(e.title)}">${esc(e.title)}</button>`).join('')}</div>`); }
         host.querySelector('#calGrid').innerHTML = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(d => `<div class="cal-dow">${d}</div>`).join('') + cells.join('');
         host.querySelector('#calTitle').textContent = cursor.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
         host.querySelectorAll('.cal-ev').forEach(b => b.onclick = () => app.openRecordDetail('catering_events', b.dataset.id, events));
+        /* V57 : sur téléphone, toucher la case du jour suffit (les repères d'événements y sont très fins) */
+        host.querySelectorAll('.cal-cell[data-day]').forEach(c => c.onclick = e => {
+          if (e.target.closest('.cal-ev')) return; const evs = byDay[c.dataset.day] || []; if (!evs.length) return;
+          if (evs.length === 1) return app.openRecordDetail('catering_events', evs[0].id, events);
+          const m = X.modal(new Date(y, mth, Number(c.dataset.day)).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }),
+            `<div class="cal-daylist">${evs.map(ev => `<button type="button" class="cal-ev s-${esc(ev.status)}" data-id="${esc(ev.id)}">${esc(ev.title)}</button>`).join('')}</div>`, '<button type="button" class="btn light" data-close>Fermer</button>');
+          m.el.querySelectorAll('.cal-ev').forEach(b => b.onclick = () => { m.close(); app.openRecordDetail('catering_events', b.dataset.id, events); });
+        });
       };
       host.innerHTML = X.head('Événements traiteur', 'Devis, acomptes et calendrier des prestations.', `<button class="btn primary" type="button" id="evAdd"><i class="fa-solid fa-plus"></i> Nouvel événement</button>`)
         + X.kpis([['fa-calendar-check', 'À venir', String(upcoming.length), upcoming[0] ? `Prochain : ${fdate(upcoming[0].event_date)}` : 'Aucun événement prévu', 'k-green'], ['fa-file-signature', 'Devis en attente', String(live.filter(e => e.status === 'quote').length), 'à faire confirmer', 'k-blue'], ['fa-hand-holding-dollar', 'Acomptes à recevoir', money(depositDue), 'sur les événements à venir', 'k-amber'], ['fa-sack-dollar', 'Chiffre prévu', money(upcoming.reduce((n, e) => n + Number(e.total_amount), 0)), 'événements à venir', 'k-pink']])

@@ -8,7 +8,7 @@ body{background:#fff}
 .tr-hero{text-align:center;padding:26px 10px 6px}
 .tr-hero .ill{width:96px;height:96px;margin:0 auto 16px;border-radius:50%;background:#d9f0e0;display:grid;place-items:center;font-size:38px;color:var(--green)}
 .tr-hero.bad .ill{background:#fbeceb;color:var(--bad)}
-.tr-hero h2{font-size:28px}
+.tr-hero h2,.tr-hero h1{font-size:28px}
 .tr-hero p{color:var(--muted);font-size:16.5px;margin:6px 0 0}
 .tl{list-style:none;margin:22px 0 22px;padding:0;display:grid;grid-template-columns:repeat(6,1fr);position:relative}
 .tl::before{content:"";position:absolute;left:8%;right:8%;top:19px;height:3px;background:var(--line);border-radius:3px}

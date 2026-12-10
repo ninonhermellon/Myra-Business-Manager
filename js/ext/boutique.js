@@ -113,9 +113,24 @@
         const { error } = await app.sb.from('shop_settings').update({ recipe_images: next, updated_at: new Date().toISOString() }).eq('id', true);
         if (error) return app.toast(X.explain(error), true); app.toast(msg); EXT.pages.shop.render(host, app);
       };
+      /* V57 : une grande photo (accueil, recette) est réduite à 1600 px en WebP avant l'envoi, pour des pages publiques
+         rapides sur téléphone. Si le navigateur ne sait pas produire du WebP, ou si ce n'est pas plus léger, le fichier
+         choisi est envoyé tel quel (comportement d'avant). */
+      const lighten = f => new Promise(res => {
+        if (f.size < 400 * 1024) return res(f);
+        const u = URL.createObjectURL(f), img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+          cv.toBlob(b => res(b && b.type === 'image/webp' && b.size < f.size ? new File([b], 'photo.webp', { type: 'image/webp' }) : f), 'image/webp', 0.85);
+        };
+        img.onerror = () => { URL.revokeObjectURL(u); res(f); };
+        img.src = u;
+      });
       host.querySelectorAll('[data-rcp]').forEach(inp => inp.onchange = async e => {
-        const file = e.target.files?.[0], k = inp.dataset.rcp; if (!file) return;
-        if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return app.toast('Choisissez une image PNG, JPG ou WEBP de 5 Mo maximum.', true);
+        const picked = e.target.files?.[0], k = inp.dataset.rcp; if (!picked) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(picked.type) || picked.size > 5 * 1024 * 1024) return app.toast('Choisissez une image PNG, JPG ou WEBP de 5 Mo maximum.', true);
+        const file = await lighten(picked);
         const path = `${app.state.user.id}/recette-${k}-${Date.now()}.${file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'}`;
         const { error } = await app.sb.storage.from('myra-products').upload(path, file, { upsert: true, contentType: file.type, cacheControl: '86400' });
         if (error) return app.toast('Envoi impossible : ' + X.explain(error), true);
@@ -124,8 +139,9 @@
       host.querySelectorAll('[data-rcp-del]').forEach(b => b.onclick = () => { const next = { ...(s.recipe_images || {}) }; delete next[b.dataset.rcpDel]; saveRecipes(next, 'Photo retirée.'); });
       host.querySelector('#heroDel')?.addEventListener('click', () => { host.querySelector('[name=hero_image_url]').value = ''; host.querySelector('#shopForm').requestSubmit(); });
       host.querySelector('#heroFile')?.addEventListener('change', async e => {
-        const file = e.target.files?.[0]; if (!file) return;
-        if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return app.toast('Choisissez une image PNG, JPG ou WEBP de 5 Mo maximum.', true);
+        const picked = e.target.files?.[0]; if (!picked) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(picked.type) || picked.size > 5 * 1024 * 1024) return app.toast('Choisissez une image PNG, JPG ou WEBP de 5 Mo maximum.', true);
+        const file = await lighten(picked);
         const path = `${app.state.user.id}/boutique-accueil-${Date.now()}.${file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'}`;
         const { error } = await app.sb.storage.from('myra-products').upload(path, file, { upsert: true, contentType: file.type, cacheControl: '86400' });
         if (error) return app.toast('Envoi impossible : ' + X.explain(error), true);

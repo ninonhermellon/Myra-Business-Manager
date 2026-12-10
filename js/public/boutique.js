@@ -5,6 +5,8 @@
   // Un élément retiré de la page ne doit jamais bloquer la boutique : on renvoie alors un élément vide hors page.
   const $ = s => document.querySelector(s) || document.createElement('div');
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* V57 : lien d'appel au format international (+242), comme les liens WhatsApp ; le numéro affiché ne change pas */
+  const telIntl = p => { const d = String(p || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d : d.startsWith('00') ? '+' + d.slice(2) : d.startsWith('242') ? '+' + d : '+242' + d; };
   let CUR = 'FCFA';
   const money = n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number(n || 0)) + ' ' + CUR;
   const waNum = phone => { let d = String(phone || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); else if (!d.startsWith('242') && (d.startsWith('0') || d.length <= 9)) d = '242' + d; return d; };
@@ -621,7 +623,7 @@
     const pr = S.promos.filter(x => x.ends_at && new Date(x.ends_at) - Date.now() < 100 * 864e5).sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
     $('#compte').hidden = !pr; if (!pr) return;
     const img = (S.products.find(p => p.image) || {}).image;
-    $('#countdown').innerHTML = `<div class="cd-card"><span class="promo-chip">${esc(promoLabel(pr))} · offre limitée</span><h2>${esc(pr.name)}</h2><p>${esc(pr.description || 'Profitez-en avant la fin de l’offre !')}</p><div class="cd" id="cd" role="timer" aria-live="off"></div><p class="muted">Code <span class="promo-code">${esc(pr.code)}</span></p><button type="button" class="btn btn-green" data-code="${esc(pr.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div><div class="cd-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : '<img src="assets/logo-les-saveurs-de-myra.png" alt="" style="width:50%;border-radius:50%">'}</div>`;
+    $('#countdown').innerHTML = `<div class="cd-card"><span class="promo-chip">${esc(promoLabel(pr))} · offre limitée</span><h2>${esc(pr.name)}</h2><p>${esc(pr.description || 'Profitez-en avant la fin de l’offre !')}</p><div class="cd" id="cd" role="timer" aria-live="off"></div><p class="muted">Code <span class="promo-code">${esc(pr.code)}</span></p><button type="button" class="btn btn-green" data-code="${esc(pr.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div><div class="cd-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : '<img src="assets/logo-les-saveurs-de-myra-256.webp" alt="" style="width:50%;border-radius:50%">'}</div>`;
     $('#countdown [data-code]').onclick = () => usePromo(pr.code);
     const tick = () => { let t = Math.max(0, Math.floor((new Date(pr.ends_at) - Date.now()) / 1000)); const d = Math.floor(t / 86400); t %= 86400; const h = Math.floor(t / 3600); t %= 3600; const m = Math.floor(t / 60), sec = t % 60; const f = n => String(n).padStart(2, '0');
       $('#cd').innerHTML = [[f(d), 'Jours'], [f(h), 'Heures'], [f(m), 'Minutes'], [f(sec), 'Secondes']].map(([v, l], i) => `${i ? '<span>:</span>' : ''}<div><b>${v}</b><small>${l}</small></div>`).join(''); if (!t) clearInterval(cdTimer); };
@@ -634,10 +636,14 @@
   }
 
   function fill(data) {
-    S.shop = data.shop || {}; S.company = data.company || {}; CUR = S.company.currency || 'FCFA';
-    S.categories = (data.categories || []).map(c => ({ ...c, name: String(c.name || '').trim() })); S.popular = data.popular || []; S.promos = data.promos || []; S.zones = data.zones || [];
+    /* V57 : photos affichées en copie légère quand elle existe (js/public/photos.js) ; l'original reste la référence */
+    const L = window.MyraPhoto ? window.MyraPhoto.lite : (u => u);
+    S.shop = { ...(data.shop || {}) }; if (S.shop.hero_image) S.shop.hero_image = L(S.shop.hero_image);
+    S.company = data.company || {}; CUR = S.company.currency || 'FCFA';
+    S.categories = (data.categories || []).map(c => ({ ...c, name: String(c.name || '').trim(), image: c.image ? L(c.image) : c.image })); S.popular = data.popular || []; S.promos = data.promos || []; S.zones = data.zones || [];
     const cats = new Map(S.categories.map(c => [c.id, c.name]));
-    S.products = (data.products || []).map(p => ({ ...p, price: Number(p.price || 0), category: cats.get(p.category_id) || '' }));
+    S.products = (data.products || []).map(p => ({ ...p, price: Number(p.price || 0), category: cats.get(p.category_id) || '',
+      image: p.image ? L(p.image) : p.image, images: Array.isArray(p.images) ? p.images.map(L) : p.images }));
     const name = S.company.name || 'Les saveurs de Myra';
     $('#shopName').textContent = name; $('#footName').textContent = name;
     if (S.shop.headline) { const words = S.shop.headline.trim().split(/\s+/); const last = words.pop(); $('#heroTitle').innerHTML = `${esc(words.join(' '))} <span class="hl">${esc(last)}<svg viewBox="0 0 200 14" aria-hidden="true" preserveAspectRatio="none"><path d="M3 10 C 50 2, 120 2, 197 8" /></svg></span>`; }
@@ -647,8 +653,8 @@
     if (S.shop.delivery) $('#deliveryInfo').textContent = S.shop.delivery + (Number(S.shop.min_order) > 0 ? ` Minimum de commande : ${money(S.shop.min_order)}.` : '');
     S.wa = waNum(S.shop.whatsapp || S.company.phone);
     if (S.wa) { const l = waLink('Bonjour, je souhaite passer une commande.'); ['#heroWa', '#waFloat', '#waTop', '#footWa'].forEach(s => { $(s).href = l; $(s).hidden = false; }); }
-    if (S.company.phone) { const a = $('#anPhone'); a.href = 'tel:' + S.company.phone.replace(/\s/g, ''); const sp = a.querySelector('span'); if (sp) sp.textContent = S.company.phone; a.hidden = false; }
-    $('#footContact').innerHTML = [S.company.phone && `<li><a href="tel:${esc(S.company.phone.replace(/\s/g, ''))}"><i class="fa-solid fa-phone" aria-hidden="true"></i>${esc(S.company.phone)}</a></li>`,
+    if (S.company.phone) { const a = $('#anPhone'); a.href = 'tel:' + telIntl(S.company.phone); const sp = a.querySelector('span'); if (sp) sp.textContent = S.company.phone; a.hidden = false; }
+    $('#footContact').innerHTML = [S.company.phone && `<li><a href="tel:${esc(telIntl(S.company.phone))}"><i class="fa-solid fa-phone" aria-hidden="true"></i>${esc(S.company.phone)}</a></li>`,
       S.wa && `<li><a href="${esc(waLink('Bonjour'))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>WhatsApp</a></li>`,
       S.company.email && `<li><a href="mailto:${esc(S.company.email)}"><i class="fa-regular fa-envelope" aria-hidden="true"></i>${esc(S.company.email)}</a></li>`,
       S.company.address && !/@/.test(S.company.address) && `<li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>${esc(S.company.address)}</li>`,
@@ -666,10 +672,11 @@
   /* Tout vient du catalogue en direct (prix, disponibilité, photos, avis réels) : rien n'est écrit en dur */
   function productsJsonLd() {
     const brand = S.company.name || 'Les Saveurs de Myra', url = p => location.origin + '/boutique?p=' + encodeURIComponent(p.id);
+    const O = u => window.MyraPhoto ? window.MyraPhoto.orig(u) : u; // Google reçoit les photos d'origine (pleine taille)
     const data = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marinades ' + brand,
       itemListElement: S.products.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: {
         '@type': 'Product', '@id': url(p), name: p.name, description: p.description || undefined, category: p.category || undefined,
-        image: Array.isArray(p.images) && p.images.length ? p.images : p.image ? [p.image] : undefined,
+        image: (Array.isArray(p.images) && p.images.length ? p.images : p.image ? [p.image] : undefined)?.map(O),
         brand: { '@type': 'Brand', name: brand }, url: url(p),
         weight: gramsOf(p) ? { '@type': 'QuantitativeValue', value: gramsOf(p), unitCode: 'GRM' } : undefined,
         aggregateRating: p.reviews ? { '@type': 'AggregateRating', ratingValue: Number(p.rating).toFixed(1), reviewCount: p.reviews } : undefined,
@@ -708,7 +715,7 @@
   if (useTiles.length) sb.rpc('get_public_recipe_images').then(({ data }) => {
     if (!data || typeof data !== 'object') return;
     useTiles.forEach(t => { const u = data[t.dataset.use]; if (typeof u !== 'string' || !/^(https:\/\/|\/(?!\/))[^\s"<>]+$/.test(u)) return;
-      t.querySelector('.tile-img').innerHTML = `<img src="${esc(u)}" alt="" loading="lazy">`; });
+      t.querySelector('.tile-img').innerHTML = `<img src="${esc(window.MyraPhoto ? window.MyraPhoto.lite(u) : u)}" alt="" loading="lazy">`; });
   }, () => {});
   $('#moreBtn').addEventListener('click', () => { S.limit += 12; paintGrid(); });
   const navLinks = [...document.querySelectorAll('.nav a[href^="#"]')];

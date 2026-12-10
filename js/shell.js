@@ -191,12 +191,32 @@
   window.addEventListener('myra:navigate', e => {
     const page = e.detail.page;
     const r = recents().filter(x => x !== page); if (page !== 'dashboard') r.unshift(page); store.set('myra_recent_pages', r.slice(0, 6));
+    syncBottomNav();
     $$('#bottomNav [data-bn]').forEach(b => b.classList.toggle('active', b.dataset.bn === page));
-    $('#bnMenu')?.classList.toggle('active', !['dashboard', 'sales', 'customers'].includes(page));
+    $('#bnMenu')?.classList.toggle('active', !$$('#bottomNav [data-bn]').some(b => !b.hidden && b.dataset.bn === page));
     setTimeout(renderBell, 1800);
     popovers.forEach(p => p.close());
     const content = $('#pageContent'); if (content) content.setAttribute('aria-busy', 'true');
   });
+
+  /* ---------- V57 : barre du bas adaptée au rôle ----------
+     Seuls les écrans que le rôle peut ouvrir y figurent (ex. livreur : Livraisons + Menu, sans message « page non ouverte »).
+     « Accueil » mène à l'écran de départ du rôle quand le tableau de bord lui est fermé ; « + » disparaît s'il n'y a rien à ajouter. */
+  function syncBottomNav() {
+    const A = App(), nav = $('#bottomNav'); if (!A?.state?.user || !nav || typeof A.canSee !== 'function') return;
+    const items = (A.groups || []).flatMap(g => g.items || []);
+    const home = A.canSee('dashboard') ? 'dashboard' : ((items.find(i => A.canSee(i[0])) || ['profile'])[0]);
+    const hb = nav.querySelector('[data-bn-home]') || nav.querySelector('[data-bn="dashboard"]');
+    if (hb) {
+      hb.dataset.bnHome = '1'; hb.dataset.bn = home;
+      const it = items.find(i => i[0] === home), label = home === 'dashboard' ? 'Accueil' : (it?.[1] || A.pageTitle?.(home) || 'Accueil');
+      hb.querySelector('span').textContent = label; hb.querySelector('i').className = 'fa-solid ' + (home === 'dashboard' ? 'fa-house' : (it?.[2] || 'fa-house'));
+    }
+    $$('[data-bn]', nav).forEach(b => { if (b !== hb) b.hidden = !A.canSee(b.dataset.bn) || b.dataset.bn === home; });
+    const plus = $('#bnPlus'); if (plus) { let n = 1; try { n = window.MyraQuick ? window.MyraQuick.items().length : 1; } catch (_) {} plus.hidden = !n; }
+    nav.style.gridTemplateColumns = `repeat(${$$('button', nav).filter(b => !b.hidden).length},1fr)`;
+  }
+  document.addEventListener('myra:perm', syncBottomNav);
 
   /* ---------- Navigation mobile ---------- */
   const sidebar = $('#sidebar');

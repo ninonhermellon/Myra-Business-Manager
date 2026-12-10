@@ -211,3 +211,40 @@
   .topbar .welcome{font-size:20px!important}
   body[data-page="profile"] .page-head{display:none!important}
 }
+
+/* V57 — tablette (761 à 1100 px : menu latéral affiché, contenu plus étroit).
+   La recherche se réduit au lieu de pousser « Nouvelle vente » hors de l'écran, et les montants restent lisibles en entier. */
+@media (min-width:761px) and (max-width:1100px){
+  .dash-actions{flex-basis:100%;min-width:0}
+  .dash-actions .search-pill{min-width:0;max-width:none}
+  .dash-actions .search-pill kbd{display:none}
+  .dash-actions .btn{flex:none;white-space:nowrap}
+  .kpi b{white-space:normal;overflow:visible;text-overflow:clip;font-size:clamp(16px,2vw,21px)}
+}
+@media (min-width:761px) and (max-width:900px){
+  .kpi{flex-direction:column;align-items:flex-start;gap:10px}
+}
+.bottom-nav button[hidden]{display:none!important}
+
+/* V57 — téléphone : en-tête qui ne pousse plus l'avatar hors de l'écran, cibles tactiles d'au moins 40 px */
+.sh-hint{display:none}
+.cal-cell[data-day]{cursor:pointer}
+.cal-daylist{display:flex;flex-direction:column;gap:8px}
+.cal-daylist .cal-ev{height:auto!important;min-height:44px;font-size:14px!important;padding:10px 12px!important;white-space:normal}
+@media (max-width:760px){
+  .topbar>.mobile-menu,.topbar-right,.topbar-right>*{flex:none!important}
+  .topbar>div:not(.topbar-right):not(.period-tabs){flex:1 1 auto!important;min-width:0!important}
+  .topbar .welcome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sh-hint{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--m-mute,#6b776f);font-size:12.5px;font-weight:600}
+  .sh-grid th:first-child,.sh-grid td:first-child{position:sticky;left:0;z-index:1;background:#fff;max-width:118px;box-shadow:6px 0 10px -8px rgba(16,36,26,.35)}
+  .sh-add{min-height:40px}
+  .sh-shift{min-height:40px}
+  .card .text-link{display:inline-flex;align-items:center;min-height:40px}
+  .leaflet-control-zoom a{width:40px!important;height:40px!important;line-height:40px!important;font-size:20px!important}
+  .cal-ev{height:8px}
+}
+/* V57 — écran de connexion : petits textes plus contrastés (lisibles en plein soleil) */
+.auth-card .eyebrow{color:#2c7406!important}
+.auth-card .muted{color:#5d6a60!important}
+.auth-card>small{color:#667069!important}
+.auth-card #authMessage{color:#5d6a60} /* les messages d’erreur gardent leur rouge (couleur posée par l’application) */
