@@ -23,10 +23,10 @@ Aucune photo d'origine remplacée ni supprimée dans Supabase. Adresse du site i
 ## V57.1 — affichage plus rapide en 3G (après la mesure sur le vrai site)
 Mesure V57 en ligne (Android, 3G lente) : accueil 2,1 Mo → 1,2 Mo et page complète 28 s → 16 s, mais le premier grand
 affichage (photo du pot) restait à 7,8 s. Cause : la photo partage la 3G avec les polices d'icônes complètes
-(Font Awesome, 297 Ko pour 82 icônes utilisées) et le logo de 46 Ko affiché en 46 px.
+(Font Awesome, 293 Ko pour 82 icônes utilisées) et le logo de 46 Ko affiché en 46 px.
 | Correction | Détail |
 |---|---|
-| Police d'icônes réduite pour le site public | `vendor/fontawesome-6.5.2/css/public.min.css` + `webfonts/*-public.woff2` (297 Ko → 12 Ko), générés par `tools/fa-public.py` à partir des icônes écrites dans les 11 pages publiques et leurs scripts. L'application de gestion (`index.html`) garde la police complète. |
+| Police d'icônes réduite pour le site public | `vendor/fontawesome-6.5.2/css/public.min.css` + `webfonts/*-public.woff2` (293 Ko → 12 Ko), générés par `tools/fa-public.py` à partir des icônes écrites dans les 11 pages publiques et leurs scripts. L'application de gestion (`index.html`) garde la police complète. |
 | Logo léger | `assets/icons/public-112.webp` (46 Ko → 4,5 Ko) dans l'en-tête et le pied de page publics. L'icône d'onglet reste en PNG. |
 | Cache | `/vendor/` est servi « immutable » pendant un an : la feuille et les polices sont appelées avec leur empreinte (`public.min.css?v=…`, `*-public.woff2?v=…`), mise à jour par le script dans les 11 pages. Une version régénérée est donc rechargée par les visiteurs déjà venus. |
 | Garde-fou | `v57.test.js` lit la table des caractères des polices réduites et vérifie chaque icône visible (11 pages, fiche produit, panier, commande) ainsi que les empreintes. **Après l'ajout d'une icône sur une page publique : `python3 tools/fa-public.py`** (sinon le test échoue et l'icône serait vide). |
