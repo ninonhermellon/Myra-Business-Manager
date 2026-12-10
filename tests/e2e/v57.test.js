@@ -3,6 +3,7 @@
 // - Photos allégées (copies WebP publiées avec le site, repli sur l'original) ; logos légers.
 // - Accessibilité (contraste WhatsApp, lien « Boutique » nommé, titres du pied de page, repères, H1 du paiement, connexion).
 // - Liens d'appel au format +242 ; application : tablette, téléphone (planning, cibles tactiles), barre du livreur, Paramètres de l'entreprise.
+// - V57.1 : site public sur une police d'icônes réduite (tools/fa-public.py) et un logo léger ; chaque icône visible est contrôlée.
 // Les en-têtes de vercel.json (CSP) sont appliqués par le serveur de test ; aucune donnée réelle n'est lue ni modifiée.
 const fs = require('fs'); const path = require('path'); const { chromium, devices } = require('playwright');
 const ROOT = path.resolve(__dirname, '../..');
@@ -215,6 +216,71 @@ srv.listen(0, async () => {
     check('Gestion : grande image d’accueil réduite et envoyée en WebP (page publique plus rapide)', !!hero && up.length === 1 && /\.webp$/.test(up[0]), (up[0] || 'aucun envoi') + ` (${Math.round(Buffer.from(big, 'base64').length / 1024)} Ko choisis)`);
     check('Gestion : aucune erreur JavaScript', !R.e.length, R.e.join(' | '));
     await R.c.close();
+
+    // ================= 12. V57.1 — Site public : police d'icônes réduite (12 Ko au lieu de 300 Ko) et logo léger
+    // Fichiers : chaque icône écrite dans le code public existe dans la feuille réduite (sinon relancer tools/fa-public.py)
+    const ALL = read('vendor/fontawesome-6.5.2/css/all.min.css'), PUBCSS = read('vendor/fontawesome-6.5.2/css/public.min.css');
+    const iconNames = css => new Set([...css.matchAll(/\.(fa-[a-z0-9-]+):before/g)].map(m => m[1]));
+    const allIcons = iconNames(ALL), pubIcons = iconNames(PUBCSS);
+    const PUBF = ['marinade.html', 'boutique.html', 'commande.html', 'avis.html', 'client.html', 'pay.html', 'paiement.html', 'recu.html', 'confidentialite.html', '404.html', 'document.html'];
+    const pubCode = PUBF.concat('js/map-kit.js', 'js/doc-kit.js', ...fs.readdirSync(path.join(ROOT, 'js/public')).filter(f => f.endsWith('.js')).map(f => 'js/public/' + f)).map(read).join('\n');
+    const usedIcons = [...new Set([...pubCode.matchAll(/\bfa-[a-z0-9]+(?:-[a-z0-9]+)*/g)].map(m => m[0]))].concat('fa-bell', 'fa-motorcycle').filter(n => allIcons.has(n));
+    const lost57 = usedIcons.filter(n => !pubIcons.has(n));
+    check('Icônes du site public : toutes présentes dans la police réduite (sinon : python3 tools/fa-public.py)', usedIcons.length > 40 && !lost57.length, lost57.join(' ') || usedIcons.length + ' icônes');
+    const fontKo = ['fa-solid-900', 'fa-regular-400', 'fa-brands-400'].map(f => fs.statSync(path.join(ROOT, 'vendor/fontawesome-6.5.2/webfonts', f + '-public.woff2')).size);
+    check('Polices d’icônes du site public : moins de 30 Ko au total (au lieu d’environ 300 Ko)', fontKo.reduce((a, c) => a + c, 0) < 30 * 1024, fontKo.map(s => Math.round(s / 1024) + ' Ko').join(' + '));
+    check('Pages publiques sur la feuille réduite ; l’application de gestion garde la police complète', PUBF.every(f => /fontawesome-6\.5\.2\/css\/public\.min\.css/.test(read(f)) && !/all\.min\.css/.test(read(f))) && /fontawesome-6\.5\.2\/css\/all\.min\.css/.test(read('index.html')));
+    check('Logo du site public léger (WebP de 112 px, moins de 10 Ko) dans l’en-tête et le pied de page', fs.statSync(path.join(ROOT, 'assets/icons/public-112.webp')).size < 10 * 1024
+      && ['marinade.html', 'boutique.html', '404.html', 'js/public/site.js'].every(f => /<img src="\/?assets\/icons\/public-112\.webp"/.test(read(f)) && !/<img src="\/?assets\/icons\/public-192\.png"/.test(read(f))));
+    // Table des caractères (cmap) d'une police WOFF2, lue sans dépendance : en-tête, répertoire des tables, flux Brotli
+    const woff2Cmap = file => {
+      const buf = fs.readFileSync(file); const n = buf.readUInt16BE(12); let o = 48; const tabs = [];
+      const b128 = () => { let v = 0; for (let i = 0; i < 5; i++) { const x = buf[o++]; v = v * 128 + (x & 127); if (!(x & 128)) return v; } throw new Error('UIntBase128'); };
+      for (let i = 0; i < n; i++) { const fl = buf[o++]; const tag = (fl & 63) === 63 ? (o += 4, buf.toString('latin1', o - 4, o)) : (fl & 63); const ver = fl >> 6; const len = b128();
+        const tr = (tag === 10 || tag === 11) ? ver !== 3 : ver !== 0; tabs.push({ tag, len: tr ? b128() : len }); }
+      const data = require('zlib').brotliDecompressSync(buf.subarray(o, o + buf.readUInt32BE(20))); let p0 = 0, cmap = null;
+      for (const t of tabs) { if (t.tag === 0 || t.tag === 'cmap') cmap = data.subarray(p0, p0 + t.len); p0 += t.len; }
+      const cps = new Set(), nt = cmap.readUInt16BE(2);
+      for (let i = 0; i < nt; i++) { const st = cmap.subarray(cmap.readUInt32BE(4 + i * 8 + 4)); const fmt = st.readUInt16BE(0);
+        if (fmt === 4) { const seg = st.readUInt16BE(6) / 2; for (let s = 0; s < seg; s++) { const end = st.readUInt16BE(14 + s * 2), start = st.readUInt16BE(16 + seg * 2 + s * 2); for (let c = start; c <= end && c !== 0xffff; c++) cps.add(c); } }
+        if (fmt === 12) { const g = st.readUInt32BE(12); for (let s = 0; s < g; s++) for (let c = st.readUInt32BE(16 + s * 12); c <= st.readUInt32BE(20 + s * 12); c++) cps.add(c); } }
+      return cps;
+    };
+    const WF = f => path.join(ROOT, 'vendor/fontawesome-6.5.2/webfonts', f + '-public.woff2');
+    const CMAP = { solid: woff2Cmap(WF('fa-solid-900')), regular: woff2Cmap(WF('fa-regular-400')), brands: woff2Cmap(WF('fa-brands-400')) };
+    const pubCps = [...PUBCSS.matchAll(/:before\{content:"\\([0-9a-f]+)"\}/g)].map(m => parseInt(m[1], 16));
+    check('Police réduite : chaque icône de la feuille publique a son dessin dans au moins une des 3 polices', pubCps.length > 40 && pubCps.every(c => CMAP.solid.has(c) || CMAP.regular.has(c) || CMAP.brands.has(c)) && !CMAP.solid.has(0xe50c), pubCps.length + ' icônes, ' + CMAP.solid.size + ' dessins pleins');
+    // Navigateur : chaque icône visible a sa règle ; son caractère doit exister dans la police réduite qu'elle utilise
+    const iconAudit = pg => pg.evaluate(async () => {
+      await document.fonts.ready;
+      const MOD = /^fa-(solid|regular|brands|classic|spin|spin-pulse|fw|lg|xs|sm|xl|2xs|2xl|[1-9]0?x|beat|beat-fade|bounce|fade|flip|shake|rotate-\d+|rotate-by|flip-horizontal|flip-vertical|flip-both|stack|stack-1x|stack-2x|inverse|border|pull-left|pull-right|li|ul|width-auto)$/;
+      const out = [];
+      for (const el of document.querySelectorAll('[class*="fa-"]')) {
+        const names = [...el.classList].filter(k => /^fa-/.test(k) && !MOD.test(k)); if (!names.length || !el.getClientRects().length) continue;
+        const cs = getComputedStyle(el, '::before'); const ch = (cs.content || '').replace(/^["']|["']$/g, '');
+        out.push({ names: names.join(' '), cp: ch && cs.content !== 'none' && cs.content !== 'normal' ? ch.codePointAt(0) : 0, fam: cs.fontFamily, w: cs.fontWeight });
+      }
+      const fonts = performance.getEntriesByType('resource').map(r => r.name).filter(u => /webfonts\//.test(u)).map(u => u.split('/').pop());
+      return { list: out, fonts };
+    }).then(({ list, fonts }) => {
+      const bad = list.filter(x => { if (!x.cp) return true; const set = /Brands/.test(x.fam) ? CMAP.brands : /Free/.test(x.fam) ? (Number(x.w) >= 600 ? CMAP.solid : CMAP.regular) : null; return !set || !set.has(x.cp); })
+        .map(x => x.names + (x.cp ? ' : dessin absent de la police' : ' : règle absente'));
+      return { n: list.length, bad: [...new Set(bad)], fonts };
+    });
+    ctx = await b.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' }); await visitor(ctx); p = await ctx.newPage();
+    const ierr = []; p.on('pageerror', e => ierr.push(e.message)); const audits = []; let seenFonts = [];
+    const audit = async label => { const a = await iconAudit(p); audits.push([label, a]); seenFonts = seenFonts.concat(a.fonts); };
+    for (const pg of ['marinade.html', 'commande.html', 'avis.html', 'client.html', 'pay.html', 'paiement.html', 'recu.html', 'confidentialite.html', '404.html', 'document.html']) { await p.goto(base + pg); await p.waitForTimeout(1500); await audit(pg); }
+    await p.goto(base + 'boutique.html'); await p.waitForSelector('.card-hit', { timeout: 15000 }); await p.waitForTimeout(800); await audit('boutique');
+    await p.click('.card-hit >> nth=0'); await p.waitForSelector('#pdAdd', { state: 'visible', timeout: 8000 }); await audit('boutique · fiche produit');
+    await p.click('#pdAdd'); await p.waitForTimeout(500); await p.click('#cartBar'); await p.waitForTimeout(700); await audit('boutique · panier');
+    await p.click('#toCheckout'); await p.waitForSelector('#orderForm', { state: 'visible', timeout: 8000 }); await p.waitForTimeout(500); await audit('boutique · commande');
+    const nIcons = audits.reduce((s, [, a]) => s + a.n, 0), badI = audits.filter(([, a]) => a.bad.length).map(([l, a]) => l + ' → ' + a.bad.join(', '));
+    check('Site public : chaque icône visible est bien dessinée (11 pages, fiche produit, panier, commande)', nIcons > 60 && !badI.length, badI.join(' | ') || nIcons + ' icônes vérifiées');
+    seenFonts = [...new Set(seenFonts)];
+    check('Site public : seules les polices réduites sont téléchargées (pas les 300 Ko d’origine)', seenFonts.length >= 1 && seenFonts.every(f => /-public\.woff2$/.test(f)), seenFonts.join(' '));
+    check('Site public (police réduite) : aucune erreur JavaScript', !ierr.length, ierr.join(' | '));
+    await ctx.close();
   } catch (e) { check('Exécution sans exception', false, e.stack.split('\n').slice(0, 3).join(' ')); }
   finally {
     await b.close(); srv.close();

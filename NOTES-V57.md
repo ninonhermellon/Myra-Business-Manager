@@ -20,6 +20,16 @@ Aucune photo d'origine remplacée ni supprimée dans Supabase. Adresse du site i
 | F5 | Téléphone : avatar coupé, planning sans indication, petits boutons | L'en-tête raccourcit le titre au lieu de pousser l'avatar. Planning : « Faites glisser… », colonne des noms fixe, boutons « + » de 40 px. Zoom de la carte en 40 px. Liens « Voir… » en 40 px. Traiteur : toucher la case du jour ouvre l'événement. |
 | F6 | Lien d'appel sans +242 | Tous les liens d'appel au format international (`tel:+242…`). Le numéro affiché ne change pas. |
 
+## V57.1 — affichage plus rapide en 3G (après la mesure sur le vrai site)
+Mesure V57 en ligne (Android, 3G lente) : accueil 2,1 Mo → 1,2 Mo et page complète 28 s → 16 s, mais le premier grand
+affichage (photo du pot) restait à 7,8 s. Cause : la photo partage la 3G avec les polices d'icônes complètes
+(Font Awesome, 297 Ko pour 82 icônes utilisées) et le logo de 46 Ko affiché en 46 px.
+| Correction | Détail |
+|---|---|
+| Police d'icônes réduite pour le site public | `vendor/fontawesome-6.5.2/css/public.min.css` + `webfonts/*-public.woff2` (297 Ko → 12 Ko), générés par `tools/fa-public.py` à partir des icônes écrites dans les 11 pages publiques et leurs scripts. L'application de gestion (`index.html`) garde la police complète. |
+| Logo léger | `assets/icons/public-112.webp` (46 Ko → 4,5 Ko) dans l'en-tête et le pied de page publics. L'icône d'onglet reste en PNG. |
+| Garde-fou | `v57.test.js` lit la table des caractères des polices réduites et vérifie chaque icône visible (11 pages, fiche produit, panier, commande). **Après l'ajout d'une icône sur une page publique : `python3 tools/fa-public.py`** (sinon le test échoue et l'icône serait vide). |
+
 ## À savoir
 - **Nouvelle photo produit** : elle s'affiche en original (environ 250 Ko) jusqu'à ce qu'une copie légère soit ajoutée dans
   `assets/photos/` et dans la liste de `js/public/photos.js`. Rien ne casse en attendant.
@@ -29,3 +39,12 @@ Aucune photo d'origine remplacée ni supprimée dans Supabase. Adresse du site i
 - `node tests/e2e/v57.test.js` : 55/55. Couvre fichiers exclus, en-têtes, 404, photos et repli, accessibilité, +242,
   tablette, téléphone, livreur, droits des rôles, envoi d'image réduite.
 - Les 23 suites existantes réussissent toutes, dont audit 79/79 après ajout des balises de la page 404.
+
+## Mise en ligne (10 décembre 2026)
+- Aperçu Vercel `dpl_7GHkhHQpedjKUTGUBkd2USQHVHE8` vérifié, puis production `dpl_A3gFZ46KY7fgETXUBDTNK85KSZWp`
+  (commit `dc58f0b`), servie sur https://lessaveursdemyra.vercel.app.
+- Contrôles sur le vrai site : les fichiers internes (notes, archive .zip, scripts SQL, fonctions serveur, tests, outils,
+  LICENSE, README) renvoient la page 404 française ; `supabase/myra_v29_extensions.sql` reste servi (200) ;
+  `/payer` et `/pay.html` : `script-src 'self'`, `X-Frame-Options: DENY`, `noindex, nofollow` ; copies WebP servies ;
+  service worker en v46.
+⟦MESURES⟧
