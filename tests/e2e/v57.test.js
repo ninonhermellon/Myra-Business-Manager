@@ -230,6 +230,10 @@ srv.listen(0, async () => {
     const fontKo = ['fa-solid-900', 'fa-regular-400', 'fa-brands-400'].map(f => fs.statSync(path.join(ROOT, 'vendor/fontawesome-6.5.2/webfonts', f + '-public.woff2')).size);
     check('Polices d’icônes du site public : moins de 30 Ko au total (au lieu d’environ 300 Ko)', fontKo.reduce((a, c) => a + c, 0) < 30 * 1024, fontKo.map(s => Math.round(s / 1024) + ' Ko').join(' + '));
     check('Pages publiques sur la feuille réduite ; l’application de gestion garde la police complète', PUBF.every(f => /fontawesome-6\.5\.2\/css\/public\.min\.css/.test(read(f)) && !/all\.min\.css/.test(read(f))) && /fontawesome-6\.5\.2\/css\/all\.min\.css/.test(read('index.html')));
+    const h10 = buf => require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 10);
+    const cssV = h10(fs.readFileSync(path.join(ROOT, 'vendor/fontawesome-6.5.2/css/public.min.css')));
+    const fontV = ['fa-solid-900', 'fa-regular-400', 'fa-brands-400'].every(f => PUBCSS.includes(`${f}-public.woff2?v=${h10(fs.readFileSync(path.join(ROOT, 'vendor/fontawesome-6.5.2/webfonts', f + '-public.woff2')))}`));
+    check('Feuille et polices réduites appelées avec leur empreinte (?v=…) : rechargées après une régénération malgré le cache d’un an', fontV && PUBF.every(f => read(f).includes('public.min.css?v=' + cssV)), 'v=' + cssV);
     check('Logo du site public léger (WebP de 112 px, moins de 10 Ko) dans l’en-tête et le pied de page', fs.statSync(path.join(ROOT, 'assets/icons/public-112.webp')).size < 10 * 1024
       && ['marinade.html', 'boutique.html', '404.html', 'js/public/site.js'].every(f => /<img src="\/?assets\/icons\/public-112\.webp"/.test(read(f)) && !/<img src="\/?assets\/icons\/public-192\.png"/.test(read(f))));
     // Table des caractères (cmap) d'une police WOFF2, lue sans dépendance : en-tête, répertoire des tables, flux Brotli
@@ -278,7 +282,7 @@ srv.listen(0, async () => {
     const nIcons = audits.reduce((s, [, a]) => s + a.n, 0), badI = audits.filter(([, a]) => a.bad.length).map(([l, a]) => l + ' → ' + a.bad.join(', '));
     check('Site public : chaque icône visible est bien dessinée (11 pages, fiche produit, panier, commande)', nIcons > 60 && !badI.length, badI.join(' | ') || nIcons + ' icônes vérifiées');
     seenFonts = [...new Set(seenFonts)];
-    check('Site public : seules les polices réduites sont téléchargées (pas les 300 Ko d’origine)', seenFonts.length >= 1 && seenFonts.every(f => /-public\.woff2$/.test(f)), seenFonts.join(' '));
+    check('Site public : seules les polices réduites sont téléchargées (pas les 300 Ko d’origine)', seenFonts.length >= 1 && seenFonts.every(f => /-public\.woff2(\?v=[0-9a-f]+)?$/.test(f)), seenFonts.join(' '));
     check('Site public (police réduite) : aucune erreur JavaScript', !ierr.length, ierr.join(' | '));
     await ctx.close();
   } catch (e) { check('Exécution sans exception', false, e.stack.split('\n').slice(0, 3).join(' ')); }

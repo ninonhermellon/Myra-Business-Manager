@@ -10,7 +10,7 @@ Ce script :
 (nécessite : pip install fonttools brotli). Le contrôle « icônes du site public » de tests/e2e/v57.test.js vérifie
 qu'aucune icône affichée ne manque.
 """
-import os, re, sys
+import hashlib, os, re, sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
@@ -63,19 +63,29 @@ def main():
             kept.append(','.join('.' + n + ':before' for n in hit) + '{content:"\\' + m.group(2) + '"}')
             codepoints.add(int(m.group(2), 16)); icons |= set(hit)
     faces = []
+    # /vendor/ est servi avec « Cache-Control: immutable » (1 an) : chaque adresse porte une empreinte du contenu
+    # (?v=…), pour qu'une police ou une feuille régénérée soit bien rechargée par les visiteurs déjà venus.
+    ver = lambda data: hashlib.sha256(data).hexdigest()[:10]
     for base, family, weight in FONTS:
         src = os.path.join(FA, 'webfonts', base + '.woff2')
         dst = os.path.join(FA, 'webfonts', base + '-public.woff2')
-        font = TTFont(src)
+        font = TTFont(src, recalcTimestamp=False)  # octets identiques d’une génération à l’autre (empreinte stable)
         have = set(font.getBestCmap() or {})
         cps = sorted(codepoints & have)
         opts = subset.Options(); opts.flavor = 'woff2'; opts.layout_features = []; opts.notdef_outline = True; opts.name_IDs = ['*']
         sub = subset.Subsetter(opts); sub.populate(unicodes=cps); sub.subset(font)
         font.flavor = 'woff2'; font.save(dst)
-        faces.append('@font-face{font-family:"%s";font-style:normal;font-weight:%d;font-display:block;src:url(../webfonts/%s-public.woff2) format("woff2")}' % (family, weight, base))
+        faces.append('@font-face{font-family:"%s";font-style:normal;font-weight:%d;font-display:block;src:url(../webfonts/%s-public.woff2?v=%s) format("woff2")}' % (family, weight, base, ver(open(dst, 'rb').read())))
         print('%-16s %3d icônes  %6d → %5d octets' % (base, len(cps), os.path.getsize(src), os.path.getsize(dst)))
     out = head + '\n/* V57.1 : version réduite aux icônes du site public, générée par tools/fa-public.py — ne pas modifier à la main */\n' + ''.join(kept) + ''.join(faces)
     open(os.path.join(FA, 'css', 'public.min.css'), 'w', encoding='utf-8').write(out)
+    link = 'vendor/fontawesome-6.5.2/css/public.min.css?v=' + ver(out.encode('utf-8'))
+    for f in PAGES:  # lien des pages publiques vers la feuille réduite, avec son empreinte
+        p = os.path.join(ROOT, f); html = open(p, encoding='utf-8').read()
+        new = re.sub(r'vendor/fontawesome-6\.5\.2/css/(?:all|public)\.min\.css(?:\?v=[0-9a-f]+)?', link, html)
+        if new != html:
+            open(p, 'w', encoding='utf-8').write(new)
+    print('Lien des pages publiques :', link)
     missing = sorted(t for t in used if t not in icons and re.match(r'^fa-[a-z]', t))
     print('public.min.css', len(out), 'octets ·', len(icons), 'noms d’icônes gardés')
     print('Mots « fa-… » sans icône (classes de style ou d’animation, normal) :', ' '.join(missing))
