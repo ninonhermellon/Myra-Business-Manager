@@ -417,6 +417,9 @@ async function setup(ctx, loggedIn = true) {
     localStorage.setItem('sb-fvpvfmlmszcoyhjlgago-auth-token', JSON.stringify(s));
     localStorage.setItem('myra_bm_last_authenticated_user_v1', JSON.stringify({ id: u.id, email: u.email }));
     localStorage.setItem('myra_bm_offline_cache_v1', JSON.stringify({ ['profile:' + u.id]: p }));
+    // V60 à V62 : rappel « validation en deux étapes » du propriétaire à l'ouverture. Dans les tests, la propriétaire
+    // choisit toujours « Plus tard » (compteur remis à zéro pour qu'il ne devienne jamais obligatoire pendant un test).
+    new MutationObserver(() => { const b = document.getElementById('mfaLater'); if (b && !b.dataset.auto) { b.dataset.auto = '1'; b.click(); try { localStorage.removeItem('myra_mfa_defer'); } catch (_) {} } }).observe(document, { childList: true, subtree: true });
   }, [SESSION, USER, PROFILE, loggedIn]);
   await ctx.route(/supabase\.co/, route => {
     const req = route.request(), u = new URL(req.url());

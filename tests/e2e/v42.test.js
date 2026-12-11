@@ -125,7 +125,7 @@ srv.listen(0, async () => {
   const before = new Set(DB.customer_orders.map(o => o.id));
   await p.click('#orderForm [type=submit]'); await p.waitForTimeout(1200);
   const d1 = DB.customer_orders.find(o => !before.has(o.id));
-  check('Commande enregistrée : quartier, zone et frais', d1 && d1.fulfillment === 'delivery' && d1.delivery_zone === 'Djiri · Zone C' && Number(d1.delivery_fee) === 2500 && Number(d1.total) === prod.sale_price, JSON.stringify(d1 && { z: d1.delivery_zone, f: d1.delivery_fee }));
+  check('Commande enregistrée : quartier, zone et frais', d1 && d1.fulfillment === 'delivery' && d1.delivery_zone === 'Djiri, Zone C' && Number(d1.delivery_fee) === 2500 && Number(d1.total) === prod.sale_price, JSON.stringify(d1 && { z: d1.delivery_zone, f: d1.delivery_fee }));
 
   await p.click('#newOrder'); await p.waitForTimeout(1200);
   await p.selectOption('#orderLines .oprod', prod.id); await p.selectOption('#orderForm [name=delivery_zone]', 'Mpila'); await p.waitForTimeout(150);
@@ -150,7 +150,7 @@ srv.listen(0, async () => {
   const nSales = DB.sales.length;
   await p.click('#saleWorkflowForm [type=submit]'); await p.waitForTimeout(1500);
   const sv = DB.sales.find(x => !x._seen && x.shipping_fee !== undefined && Number(x.shipping_fee) === 1500);
-  check('Vente enregistrée : total = produits, frais notés à part', DB.sales.length === nSales + 1 && sv && Number(sv.total) === prod.sale_price && /Talangaï · Zone B/.test(sv.notes || '') && /payés directement au livreur/.test(sv.notes || ''), JSON.stringify(sv && { t: sv.total, f: sv.shipping_fee }));
+  check('Vente enregistrée : total = produits, frais notés à part', DB.sales.length === nSales + 1 && sv && Number(sv.total) === prod.sale_price && /Talangaï, Zone B/.test(sv.notes || '') && /payés directement au livreur/.test(sv.notes || ''), JSON.stringify(sv && { t: sv.total, f: sv.shipping_fee }));
   const pv = sv && (DB._salePays || []).find(x => x.sale_id === sv.id);
   check('Encaissement en caisse : prix des produits seulement', pv && Number(pv.amount) === prod.sale_price, JSON.stringify(pv && pv.amount));
   await p.click('#addBtn'); await p.waitForTimeout(1200);

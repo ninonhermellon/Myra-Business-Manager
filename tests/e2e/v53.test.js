@@ -67,7 +67,7 @@ srv.listen(0, async () => {
   // ---------- 1. Nouvelle commande : le champ Client accepte un nom tapé ----------
   await openOrder(p);
   let f = await field(p, '#orderForm');
-  check('Commande : champ « Client » à saisir, avec la liste des clients en suggestion (nom · téléphone)', f.options.length === customers.length && f.options.includes(customers[0].full_name + ' · ' + customers[0].phone) && /tapez le nom/.test(await p.getAttribute('#orderForm .cp-name', 'placeholder')) && f.id === '', `${f.options.length} suggestions`);
+  check('Commande : champ « Client » à saisir, avec la liste des clients en suggestion (nom, téléphone)', f.options.length === customers.length && f.options.includes(customers[0].full_name + ', ' + customers[0].phone) && /tapez le nom/.test(await p.getAttribute('#orderForm .cp-name', 'placeholder')) && f.id === '', `${f.options.length} suggestions`);
   check('Commande : vide = « Client comptant » (comme avant)', f.id === '' && f.hint === '' && !f.phone);
   const c4 = customers[4];
   await p.fill('#orderForm .cp-name', c4.full_name); await p.waitForTimeout(250);
@@ -91,7 +91,7 @@ srv.listen(0, async () => {
   // ---------- 2. Pas de doublon : même nom (casse, espaces), ou même téléphone ----------
   await openOrder(p);
   f = await field(p, '#orderForm');
-  check('Le nouveau client apparaît tout de suite dans les suggestions', f.options.includes('Maman Clarisse · 06 777 88 99'));
+  check('Le nouveau client apparaît tout de suite dans les suggestions', f.options.includes('Maman Clarisse, 06 777 88 99'));
   await p.fill('#orderForm .cp-name', '  maman   CLARISSE '); await p.waitForTimeout(250);
   f = await field(p, '#orderForm');
   check('Même nom tapé autrement (majuscules, espaces) : fiche existante reprise', f.id === mc?.id && /Client enregistré/.test(f.hint), f.hint);
@@ -116,9 +116,9 @@ srv.listen(0, async () => {
   check('Deux clients du même nom : avertissement, choisir dans la liste', f.id === '' && /2 clients portent ce nom/.test(f.hint) && /warn/.test(f.cls), f.hint);
   await submit(p, '#orderForm'); await p.waitForTimeout(900);
   check('Homonymes : rien n’est enregistré tant que le bon client n’est pas choisi', DB.customer_orders.length === nOrd2 && DB.customers.length === nCust2 && (await toasts(p)).some(t => /Plusieurs clients s’appellent « Paul Mba »/.test(t)));
-  await p.fill('#orderForm .cp-name', 'Paul Mba · 05 222 22 22'); await p.waitForTimeout(250);
+  await p.fill('#orderForm .cp-name', 'Paul Mba, 05 222 22 22'); await p.waitForTimeout(250);
   f = await field(p, '#orderForm');
-  check('Homonymes : la suggestion « nom · téléphone » désigne le bon client', f.id === '00000000-0000-4000-8000-000000005302');
+  check('Homonymes : la suggestion « nom, téléphone » désigne le bon client', f.id === '00000000-0000-4000-8000-000000005302');
   await submit(p, '#orderForm'); await p.waitForTimeout(1200);
   check('Commande enregistrée pour le bon Paul Mba', DB.customer_orders[DB.customer_orders.length - 1].customer_id === '00000000-0000-4000-8000-000000005302');
 

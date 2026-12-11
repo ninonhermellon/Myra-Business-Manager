@@ -64,6 +64,8 @@ srv.listen(0, async () => {
     if (await p.$('#mfaLater')) { await p.click('#mfaLater'); await p.waitForTimeout(200); }   // rappel « validation en deux étapes » du propriétaire : « Plus tard »
     return { c, p, e }; };
   const toastTxt = p => p.evaluate(() => document.getElementById('toastRoot')?.innerText || '');
+  // « Enregistrer » : le message précédent reste affiché tant que la souris le survole et couvre le bas de la fenêtre ; on le ferme d'abord
+  const saveQ = async p => { await p.evaluate(() => document.querySelectorAll('#toastRoot .toast-close').forEach(b => b.click())); await p.waitForTimeout(250); await p.click('#qSave'); };
   const totals = p => p.evaluate(() => ({ sub: document.getElementById('qSub')?.textContent, disc: document.getElementById('qDisc')?.textContent, total: document.getElementById('qTotal')?.textContent }));
   const frameDoc = async p => { await p.waitForTimeout(1300); return p.frames().find(fr => fr !== p.mainFrame() && fr.url() === 'about:blank' && fr.parentFrame()); };
   const confirmDlg = async p => { await p.waitForSelector('[data-dlg]', { timeout: 5000 }); await p.click('[data-dlg]:not([data-dlg="cancel"])'); };
@@ -84,14 +86,14 @@ srv.listen(0, async () => {
     const sub = 3 * P1.sale_price + 2 * P2.sale_price - 100;
     // Remise globale supérieure au sous-total : refusée avant tout envoi
     await p.fill('input[name="discount"]', String(sub + 1)); const before = DB.quotes.length;
-    await p.click('#qSave'); await p.waitForTimeout(700);
+    await saveQ(p); await p.waitForTimeout(700);
     check('Remise globale plus grande que le sous-total : refusée avant envoi', DB.quotes.length === before && /remise globale/i.test(await toastTxt(p)));
     await p.fill('input[name="discount"]', '500');
     let t = await totals(p);
     check('Totaux en direct : sous-total, remise, total', digits(t.sub).includes(String(sub)) && digits(t.disc).includes('500') && digits(t.total).includes(String(sub - 500)), JSON.stringify(t));
     await p.selectOption('select[name="customer_id"]', customers[0].id);
     await p.screenshot({ path: OUT + '/editeur-ordinateur.png' });
-    await p.click('#qSave'); await p.waitForTimeout(1500);
+    await saveQ(p); await p.waitForTimeout(1500);
     const q = DB.quotes[DB.quotes.length - 1]; const qi = q ? DB.quote_items.filter(i => i.quote_id === q.id) : [];
     check('Devis enregistré : en-tête et 2 lignes', !!q && qi.length === 2, JSON.stringify(q));
     check('Numéro automatique DEV-AAAAMMJJ-XXXX, statut brouillon, client', q && /^DEV-\d{8}-[0-9A-F]{4}$/.test(q.quote_number) && q.status === 'draft' && q.customer_id === customers[0].id, q?.quote_number);
@@ -102,7 +104,7 @@ srv.listen(0, async () => {
     await p.evaluate(qq => window.MyraApp.openForm('quotes', qq), { ...q }); await p.waitForSelector('#qLines .quote-line', { timeout: 8000 });
     const loaded = await p.$$eval('.quote-line', ls => ls.map(l => ({ prod: l.querySelector('.q-product').value, qty: l.querySelector('.q-qty').value, disc: l.querySelector('.q-disc').value })));
     check('Modifier : les 2 lignes du devis sont rechargées', loaded.length === 2 && loaded[0].qty === '3' && loaded[1].disc === '100', JSON.stringify(loaded));
-    await p.fill('.quote-line:nth-child(1) .q-qty', '5'); await p.click('#qSave'); await p.waitForTimeout(1500);
+    await p.fill('.quote-line:nth-child(1) .q-qty', '5'); await saveQ(p); await p.waitForTimeout(1500);
     const qi2 = DB.quote_items.filter(i => i.quote_id === q.id);
     check('Modifier : lignes remplacées (toujours 2), nouvelle quantité, totaux recalculés', qi2.length === 2 && qi2.some(i => i.quantity === 5) && q.total === 5 * P1.sale_price + 2 * P2.sale_price - 100 - 500, `${qi2.length} lignes, total ${q.total}`);
 
