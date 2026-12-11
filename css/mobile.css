@@ -248,3 +248,16 @@
 .auth-card .muted{color:#5d6a60!important}
 .auth-card>small{color:#667069!important}
 .auth-card #authMessage{color:#5d6a60} /* les messages d’erreur gardent leur rouge (couleur posée par l’application) */
+
+/* V61 — bouton central « + » de la barre du bas : l'icône est centrée dans le cercle.
+   Avant, le bouton gardait la mise en colonne des autres onglets (icône calée en haut, marge intérieure,
+   espace réservé au libellé) : le « + » apparaissait décalé vers le haut. */
+.bottom-nav .bn-plus:not([hidden]){display:grid!important;place-items:center!important;padding:0!important;gap:0!important;line-height:1!important;font-size:0!important;box-sizing:border-box!important;flex:none!important}
+.bottom-nav .bn-plus i{display:block!important;width:1em!important;height:1em!important;line-height:1!important;margin:0!important;text-align:center!important;transform-origin:50% 50%}
+.bottom-nav .bn-plus i::before{display:block;line-height:1}
+
+/* V61 — tableau de bord : les alertes du haut arrivent toutes ensemble, dans une place déjà réservée */
+.ext-dash.is-pending{display:grid}
+.ext-dash:not(:empty){animation:dashFade .18s ease-out}
+@keyframes dashFade{from{opacity:.4}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ext-dash:not(:empty){animation:none}}

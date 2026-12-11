@@ -42,9 +42,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Myra Manager">
   <script>/* Affichage choisi sur cet appareil (thème, taille du texte), appliqué avant le premier affichage */try{var d=JSON.parse(localStorage.getItem('myra_display')||'{}'),r=document.documentElement;if(d.theme==='dark'||(d.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))r.classList.add('theme-dark');if(d.size==='lg'||d.size==='xl')r.classList.add('text-'+d.size)}catch(e){}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fontawesome-6.5.2/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/all.min.css">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/ux.css">
@@ -61,7 +62,7 @@
   </div>
   <div id="authView" class="auth-shell hidden" role="main">
     <div class="auth-card">
-      <img class="auth-logo" src="assets/logo-admin.webp" alt="Les saveurs de Myra">
+      <img class="auth-logo" src="assets/logo-admin.webp" alt="Les saveurs de Myra" width="96" height="96">
       <p class="eyebrow">LES SAVEURS DE MYRA</p>
       <h1>Myra Business<br>Manager</h1>
       <p class="muted">Gérez simplement vos ventes, vos clients et vos stocks.</p>
@@ -90,7 +91,7 @@
     <div class="scrim" id="scrim" aria-hidden="true"></div>
     <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
       <div class="brand">
-        <img class="sidebar-logo" src="assets/logo-admin.webp" alt="Logo Les saveurs de Myra">
+        <img class="sidebar-logo" src="assets/logo-admin.webp" alt="Logo Les saveurs de Myra" width="48" height="48">
         <div>
           <b>LSM</b>
           <small>BUSINESS MANAGER</small>
