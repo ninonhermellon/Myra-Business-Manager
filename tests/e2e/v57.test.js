@@ -55,7 +55,7 @@ const sizes = ORIG.map(f => { const w = path.join(ROOT, 'assets/photos', f.repla
 check('Copie WebP présente et légère pour chaque photo publiée (moins de 150 Ko)', ORIG.length >= 7 && sizes.every(s => s > 0 && s < 150 * 1024), ORIG.length + ' photos, ' + Math.round(sizes.reduce((a, b) => a + b, 0) / 1024) + ' Ko au total');
 check('Logos : application et pages client en WebP léger (moins de 40 Ko)', fs.statSync(path.join(ROOT, 'assets/logo-admin.webp')).size < 40 * 1024 && fs.statSync(path.join(ROOT, 'assets/logo-les-saveurs-de-myra-256.webp')).size < 40 * 1024
   && (read('index.html').match(/assets\/logo-admin\.webp/g) || []).length === 3 && !/logo-admin\.png/.test(read('index.html')));
-check('Mise à jour de l’application : cache du service worker v46 avec le nouveau logo', /myra-manager-shell-v46/.test(read('sw.js')) && /logo-admin\.webp/.test(read('sw.js')));
+check('Mise à jour de l’application : cache du service worker v46 ou plus récent avec le nouveau logo', /myra-manager-shell-v(4[6-9]|[5-9][0-9])/.test(read('sw.js')) && /logo-admin\.webp/.test(read('sw.js')));
 check('Photos d’origine jamais remplacées : aucune écriture vers le stockage dans le code des pages publiques', !/storage\.from\(|\.upload\(/.test(PH + read('js/public/boutique.js') + read('js/public/marque.js')));
 
 // Données du catalogue : une vraie adresse de photo (copie disponible) et une adresse sans copie
