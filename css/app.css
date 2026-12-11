@@ -3853,3 +3853,39 @@ html.is-offline #connectionDot{background:#d97706!important}
 .mp-row .icon-action.on{color:#b7860b;border-color:#f1dc9d;background:#fff8e3}
 .mp-row .icon-action[disabled],.mp-pins .icon-action[disabled]{opacity:.4;cursor:not-allowed}
 .mp-fold{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
+
+/* V63 : précommandes par fournée */
+.po-batch{margin-bottom:16px}
+.po-batch.is-due{border-color:#cfe4bb}
+.po-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.po-head h3{margin:0 0 4px;font-size:16px;color:#24372a}
+.po-head p{margin:0}
+.po-notes{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#f8faf8;color:#4a5a4e;font-size:13px;white-space:pre-wrap}
+.po-due,.po-warn{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:10px 12px;border-radius:12px;font-size:13px}
+.po-due{background:var(--x-info-bg,#e8f1fb);color:var(--x-info,#1d4f86)}
+.po-warn{background:var(--x-warn-bg,#fff6dc);color:var(--x-warn,#7a5200)}
+.po-sub{margin:16px 0 8px;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:#5d6a60}
+.po-orders{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.po-order{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:1px solid var(--line-2,#e3ebe5);border-radius:12px;background:#fff;text-align:left;font:inherit;cursor:pointer}
+.po-order:hover{border-color:#c9d8cb;background:#fbfdfb}
+.po-order small{color:#6a796f;font-size:12px}
+.po-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.po-actions .btn.primary{margin-left:auto}
+.po-pick{display:grid;gap:6px;max-height:46vh;overflow:auto;padding-right:2px}
+.po-pick-row{display:grid;grid-template-columns:1fr 120px;gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line-2,#e3ebe5);border-radius:11px}
+.po-pick-row label{display:flex;gap:8px;align-items:center;min-width:0}
+.po-pick-row>small{grid-column:1/-1}
+.po-lines{margin:12px 0;padding-left:18px}
+.po-od{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#f4f9f1;color:#24372a}
+.po-od .field{flex:1;min-width:200px;margin:0}
+.po-empty p{margin:4px 0}
+@media (max-width:760px){.po-actions .btn.primary{margin-left:0}.po-pick-row{grid-template-columns:1fr 96px}}
+
+/* V63 : fiches boutique à compléter */
+.pp-list{display:grid;gap:8px}
+.pp-row{display:grid;grid-template-columns:minmax(180px,1.2fr) 2fr auto;gap:8px 14px;align-items:center;padding:10px 12px;border:1px solid var(--line-2,#e3ebe5);border-radius:12px;background:#fff}
+.pp-name{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pp-name .ext-bar{display:block;width:100%;max-width:160px;margin-top:3px}
+.pp-miss{display:flex;flex-wrap:wrap;gap:5px}
+.pp-act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+@media (max-width:760px){.pp-row{grid-template-columns:1fr}.pp-act{justify-content:flex-start}}

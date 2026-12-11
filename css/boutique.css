@@ -504,3 +504,11 @@ body.has-cartbar .wa-float{bottom:92px}
 .promo-fld input:focus{border-color:var(--leaf);box-shadow:0 0 0 4px var(--ring)}
 .promo-fld .btn{border-radius:999px}
 @media (max-width:460px){.card .add{white-space:nowrap;font-size:12.5px;gap:6px;padding:0 6px}.card .add i{display:none}}
+
+/* V63 : précommandes par fournée */
+.pre-banner{display:flex;align-items:flex-start;gap:12px;margin:0 0 18px;padding:14px 16px;border:1px solid #d9eac6;border-radius:16px;background:#f3f9ec;color:#24372a}
+.pre-banner>i{font-size:20px;color:#348907;margin-top:2px}
+.pre-banner b{display:block;color:#033B02}
+.pre-banner span{display:block;font-size:13.5px;line-height:1.5;color:#4a5a4e}
+.pre-fld select{width:100%}
+.pre-fld .pre-hint{display:block;margin-top:4px;font-size:12px;color:#5d6a60}

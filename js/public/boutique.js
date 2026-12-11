@@ -15,7 +15,7 @@
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const layer = $('#layer');
 
-  const S = { products: [], categories: [], shop: {}, company: {}, popular: [], promos: [], cat: '', q: '', limit: 12, cart: store.get('myra_shop_cart', []), wa: '', promo: null, promoCode: '', zones: [], pay: 'cash_on_delivery' };
+  const S = { products: [], categories: [], shop: {}, company: {}, popular: [], promos: [], cat: '', q: '', limit: 12, cart: store.get('myra_shop_cart', []), wa: '', promo: null, promoCode: '', zones: [], pay: 'cash_on_delivery', preorders: [] };
   /* Panier enregistré (relance des paniers abandonnés) : identifiant aléatoire propre à cet appareil */
   const cartToken = () => { let t = store.get('myra_cart_token', ''); if (!/^[0-9a-f-]{36}$/.test(t)) { t = crypto.randomUUID(); store.set('myra_cart_token', t); } return t; };
   let cartTimer = 0;
@@ -203,12 +203,34 @@
   /* V55 : la commande se fait en étapes, chacune dans la même fenêtre modale :
      1. Réception (livraison ou retrait), 2. Quartier, 3. Coordonnées, 4. Paiement, 5. Récapitulatif et envoi.
      Tous les champs restent dans un seul formulaire (#orderForm) : l'envoi au serveur est inchangé (place_public_order). */
+  /* V63 : précommandes par fournée. La boutique lit les fournées ouvertes (places restantes) ;
+     la commande est rattachée après son enregistrement, et la base revérifie les places. */
+  const frDate = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
+  function preFits(lines) {
+    return (S.preorders || []).filter(b => lines.length && lines.every(l => {
+      const it = (b.items || []).find(i => i.product_id === l.id);
+      return it && (it.remaining == null || Number(it.remaining) >= Number(l.qty));
+    }));
+  }
+  function paintPreBanner() {
+    const old = document.getElementById('preBanner'); if (old) old.remove();
+    const b = (S.preorders || [])[0], grid = document.getElementById('grid'); if (!b || !grid) return;
+    const names = (b.items || []).map(i => i.name + (i.remaining === 0 ? ' (complet)' : i.remaining != null && i.remaining <= 10 ? ` (plus que ${i.remaining})` : '')).join(', ');
+    const box = document.createElement('div'); box.id = 'preBanner'; box.className = 'pre-banner';
+    box.innerHTML = `<i class="fa-solid fa-calendar-check" aria-hidden="true"></i><div><b>Prochaine fournée : ${esc(b.title)}, prête le ${esc(frDate(b.ready_date))}</b><span>Réservez dès maintenant : ${esc(names)}.${b.closes_at ? ' Réservations jusqu’au ' + esc(new Date(b.closes_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '.' : ''} Choisissez la fournée au moment de commander.</span></div>`;
+    grid.parentElement.insertBefore(box, grid);
+  }
+  function loadPreorders() {
+    sb.rpc('get_public_preorders').then(({ data, error }) => { if (error) return; S.preorders = Array.isArray(data) ? data : []; paintPreBanner(); }, () => {});
+  }
+
   function openCheckout() {
     const lines = cartLines(); if (!lines.length) return openCart();
     const me = store.get('myra_shop_me', {});
     const minDate = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     const pays = PAYS(), pay0 = pays.some(x => x[0] === S.pay) ? S.pay : pays[0]?.[0];
     const meOther = String(me.zone || '').startsWith('Autre');
+    const pre = preFits(lines);   // V63 : fournées qui contiennent tout le panier, avec assez de places
     const subs = [['', 'Une seule fois'], ['weekly', 'Chaque semaine'], ['biweekly', 'Toutes les 2 semaines'], ['monthly', 'Chaque mois']];
     const zoneStep = S.zones.length ? `<section class="ck-step" data-step="zone" hidden>
           <h3 class="ck-h">Dans quel quartier livrer ? <button type="button" class="linkish" id="seeTariffs2">Tarifs</button></h3>
@@ -241,6 +263,7 @@
             <label class="fld"><span>Adresse de livraison *</span><input name="address" autocomplete="street-address" required maxlength="300" value="${esc(me.address || '')}" placeholder="N°, rue, repère (ex. : près de l’église…)"></label>
           </div>
           <div class="pickup-box" id="pickupBox" hidden><i class="fa-solid fa-store" aria-hidden="true"></i><div><b>Retrait sur place, gratuit</b><span>${S.shop.pickup_address ? esc(S.shop.pickup_address) : 'Nous vous indiquons l’adresse et l’heure par téléphone.'}</span></div></div>
+          ${pre.length ? `<label class="fld pre-fld"><span>Réserver sur une fournée</span><select name="batch"><option value="">Non, dès que possible</option>${pre.map(b => `<option value="${esc(b.id)}" data-date="${esc(b.ready_date)}">${esc(b.title)}, prête le ${esc(frDate(b.ready_date))}</option>`).join('')}</select><small class="pre-hint">Votre commande est préparée avec cette fournée : la date est celle de la fournée.</small></label>` : ''}
           <div class="two"><label class="fld"><span id="dateLbl">Livraison souhaitée le</span><input name="date" type="date" min="${minDate}"></label>
           <label class="fld"><span>Remarque</span><textarea name="notes" rows="1" maxlength="500" placeholder="Heure préférée, précisions…"></textarea></label></div>
         </section>
@@ -353,6 +376,7 @@
       const row = (step, icon, label, val) => `<div class="ck-row"><span class="opt-ico"><i class="fa-solid ${icon}" aria-hidden="true"></i></span><span class="opt-txt"><small>${label}</small><b>${val}</b></span>${steps().some(x => x.id === step) ? `<button type="button" class="linkish" data-goto="${step}">Modifier</button>` : '<span></span>'}</div>`;
       el.querySelector('#ckSum').innerHTML = [
         row(canPickup() ? 'mode' : 'info', pickup ? 'fa-store' : 'fa-motorcycle', pickup ? 'Retrait sur place' : 'Livraison', pickup ? esc(S.shop.pickup_address || 'Adresse confirmée par téléphone') : esc([zoneVal(), (v.address || '').trim()].filter(Boolean).join(', ') || 'À compléter')),
+        ...(v.batch ? [row('info', 'fa-calendar-check', 'Précommande', esc((pre.find(b => b.id === v.batch) || {}).title || 'Fournée') + ', prête le ' + esc(frDate((pre.find(b => b.id === v.batch) || {}).ready_date)))] : []),
         row('info', 'fa-user', 'Vos coordonnées', esc([(v.name || '').trim(), (v.phone || '').trim()].filter(Boolean).join(', ') || 'À compléter')),
         row('pay', 'fa-wallet', 'Paiement', esc(payName()))].join('');
     }
@@ -422,6 +446,8 @@
     f.addEventListener('change', e => { if (e.target.name === 'zone' && cur === 'zone') setTimeout(() => (el.querySelector('#otherFld:not([hidden])') || el.querySelector('#zoneFee:not([hidden])'))?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); });
     const syncWa = () => { wa.closest('.fld').classList.toggle('dim', same.checked); wa.disabled = same.checked; if (same.checked) wa.value = ''; };
     same.onchange = syncWa; syncWa();
+    const bsel = f.elements.batch;   // V63 : la date suit la fournée choisie
+    if (bsel) bsel.addEventListener('change', () => { const d = f.elements.date; if (!d) return; if (bsel.value) { d.value = bsel.selectedOptions[0].dataset.date || ''; d.readOnly = true; } else { d.readOnly = false; } });
     f.addEventListener('input', e => { e.target.closest('.fld')?.classList.remove('bad'); err.hidden = true; });
     f.addEventListener('change', () => { err.hidden = true; });
     f.onsubmit = async e => {
@@ -462,6 +488,13 @@
       const summary = cartLines().map(l => `• ${l.qty} × ${l.p.name}`).join('\n');
       try { const r = store.get('myra_shop_orders', []).filter(x => x !== data.order_number); r.unshift(data.order_number); localStorage.setItem('myra_shop_orders', JSON.stringify(r.slice(0, 6))); } catch (_) {}
       S.cart = []; S.promo = null; S.promoCode = ''; saveCart(); store.set('myra_cart_token', '');
+      if (v.batch) {   // V63 : rattacher la commande à la fournée choisie (places vérifiées par la base)
+        const b = pre.find(x => x.id === v.batch);
+        try { const { data: pa, error: pe } = await sb.rpc('attach_public_preorder', { p_number: data.order_number, p_phone: v.phone, p_batch: v.batch });
+          data.preorder = pe ? { attached: false, message: 'Nous vous confirmons la date de la fournée par téléphone.' } : { ...pa, title: b?.title, ready_date: b?.ready_date }; }
+        catch (_) { data.preorder = { attached: false, message: 'Nous vous confirmons la date de la fournée par téléphone.' }; }
+        loadPreorders();
+      }
       if (online) { btn.innerHTML = '<i class="fa-solid fa-lock" aria-hidden="true"></i> Ouverture du paiement sécurisé…'; return goOnline(data, v, summary, pay); }
       if (momoApi) return momoWait(data, v, summary, pay);
       if (pay === 'card') { const { data: c, error: ce } = await sb.functions.invoke('myra-card', { body: { action: 'init', order_number: data.order_number, phone: v.phone } }); if (!ce && c?.url) { location.href = c.url; return; }
@@ -518,6 +551,7 @@
       ${r.momo_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.momo_error)} Vous pouvez payer au code marchand <b>${esc(S.shop.momo_code || '')}</b> puis nous envoyer la référence sur WhatsApp.</p>` : ''}
       ${r.online_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.online_error)} Votre commande est bien enregistrée : vous pouvez payer à la livraison, ou réessayer le paiement en ligne depuis « Suivre ma commande ».</p>` : ''}
       ${r.payment_status === 'to_verify' && !r.momo_error ?'<p class="ok-pay"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Paiement Mobile Money reçu : nous le vérifions et vous confirmons la livraison.</p>' : ''}
+      ${r.preorder ? (r.preorder.attached ? `<p class="ok-pay"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Précommande réservée sur <b>${esc(r.preorder.title || 'la fournée')}</b>, prête le <b>${esc(frDate(r.preorder.ready_date))}</b>. Nous vous prévenons dès qu’elle est prête.</p>` : `<p class="ok-pay warn"><i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i> ${esc(r.preorder.message || 'Nous vous confirmons la date par téléphone.')}</p>`) : ''}
       ${r.subscription ? '<p class="ok-pay"><i class="fa-solid fa-repeat" aria-hidden="true"></i> Votre demande d’abonnement est enregistrée : nous vous appelons pour la confirmer.</p>' : ''}
       ${r.fulfillment === 'pickup' ? `<p class="ok-pay"><i class="fa-solid fa-store" aria-hidden="true"></i> Retrait sur place${S.shop.pickup_address ? ' : ' + esc(S.shop.pickup_address) : ''}. Nous vous prévenons dès que votre commande est prête.</p>` : ''}
       ${r.fee_to_confirm ? '<p class="ok-pay warn"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Votre quartier n’est pas dans nos zones : nous vous confirmons les frais de livraison par téléphone.</p>' : ''}
@@ -697,6 +731,7 @@
       $('#retry')?.addEventListener('click', load); return;
     }
     store.set('myra_shop_catalog', data); fill(data);
+    loadPreorders();
     sb.rpc('get_public_momo_api').then(r => { S.momoApi = !!r.data; }, () => {});
   }
 
