@@ -1,8 +1,8 @@
-/* Myra V29 — 12. Assistant · 13. Prévisions · 14. Scan & inventaire · 15. Dépenses récurrentes & budget · 16. Messages groupés */
+/* Myra V29, 12. Assistant, 13. Prévisions, 14. Scan et inventaire, 15. Dépenses récurrentes et budget, 16. Messages groupés */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, num, fdate, today, monthStart, iso, addDays, daysBetween } = X;
 
-  X.menu('PILOTAGE', [['assistant', 'Assistant', 'fa-wand-magic-sparkles'], ['forecast', 'Prévisions', 'fa-chart-line'], ['budget', 'Budget & charges fixes', 'fa-scale-balanced'], ['messages', 'Messages clients', 'fa-comments']], 5);
+  X.menu('PILOTAGE', [['assistant', 'Assistant', 'fa-wand-magic-sparkles'], ['forecast', 'Prévisions', 'fa-chart-line'], ['budget', 'Budget et charges fixes', 'fa-scale-balanced'], ['messages', 'Messages clients', 'fa-comments']], 5);
   Object.assign(EXT.statusLabels, { applied: 'Appliqué' });
 
   /* ---------- Données de ventes communes (180 jours) ---------- */
@@ -33,16 +33,16 @@
     if (kind === 'top') {
       const agg = {}; d.items.filter(i => i.sales.sale_date >= ms).forEach(i => { const a = agg[i.product_id] = agg[i.product_id] || { q: 0, ca: 0 }; a.q += Number(i.quantity); a.ca += Number(i.line_total); });
       const top = Object.entries(agg).sort((a, b) => b[1].ca - a[1].ca).slice(0, 5);
-      return top.length ? `<p>Ce mois-ci, vos produits qui rapportent le plus :</p><ol>${top.map(([id, a]) => `<li><b>${esc(pmap.get(id)?.name || 'Produit')}</b> — ${money(a.ca)} (${num(a.q)} vendus)</li>`).join('')}</ol>` : '<p>Aucune vente confirmée ce mois-ci pour le moment.</p>';
+      return top.length ? `<p>Ce mois-ci, vos produits qui rapportent le plus :</p><ol>${top.map(([id, a]) => `<li><b>${esc(pmap.get(id)?.name || 'Produit')}</b> : ${money(a.ca)} (${num(a.q)} vendus)</li>`).join('')}</ol>` : '<p>Aucune vente confirmée ce mois-ci pour le moment.</p>';
     }
     if (kind === 'inactive') {
       const last = {}; d.sales.forEach(s => { if (s.customer_id && (!last[s.customer_id] || s.sale_date > last[s.customer_id])) last[s.customer_id] = s.sale_date; });
       const list = Object.entries(last).filter(([, dt]) => daysBetween(dt, today()) > 60).sort((a, b) => a[1].localeCompare(b[1])).slice(0, 15);
-      return list.length ? `<p>${list.length} client(s) n’ont rien acheté depuis plus de 60 jours :</p><ul>${list.map(([id, dt]) => `<li><b>${esc(cmap.get(id)?.full_name || 'Client')}</b> — dernier achat le ${fdate(dt)} (${daysBetween(dt, today())} j)</li>`).join('')}</ul><p>Conseil : envoyez-leur un message personnalisé depuis <a href="#/messages">Messages clients</a>.</p>` : '<p>Tous vos clients ont acheté au cours des 60 derniers jours. 👏</p>';
+      return list.length ? `<p>${list.length} client(s) n’ont rien acheté depuis plus de 60 jours :</p><ul>${list.map(([id, dt]) => `<li><b>${esc(cmap.get(id)?.full_name || 'Client')}</b> : dernier achat le ${fdate(dt)} (${daysBetween(dt, today())} j)</li>`).join('')}</ul><p>Conseil : envoyez-leur un message personnalisé depuis <a href="#/messages">Messages clients</a>.</p>` : '<p>Tous vos clients ont acheté au cours des 60 derniers jours.</p>';
     }
     if (kind === 'restock') {
       const list = d.products.filter(p => p.is_active !== false && Number(p.stock_quantity) <= Number(p.min_stock || 0)).sort((a, b) => a.stock_quantity - b.stock_quantity);
-      return list.length ? `<p>À produire ou racheter en priorité :</p><ul>${list.map(p => `<li><b>${esc(p.name)}</b> — ${num(p.stock_quantity)} en stock (alerte à ${num(p.min_stock)})</li>`).join('')}</ul>` : '<p>Aucun produit sous son seuil d’alerte.</p>';
+      return list.length ? `<p>À produire ou racheter en priorité :</p><ul>${list.map(p => `<li><b>${esc(p.name)}</b> : ${num(p.stock_quantity)} en stock (alerte à ${num(p.min_stock)})</li>`).join('')}</ul>` : '<p>Aucun produit sous son seuil d’alerte.</p>';
     }
     if (kind === 'trend') {
       const sum = (a, b) => d.sales.filter(s => s.sale_date >= a && s.sale_date < b).reduce((n, s) => n + Number(s.total), 0);
@@ -53,7 +53,7 @@
     if (kind === 'debts') {
       const agg = {}; d.sales.forEach(s => { const due = Number(s.total) - Number(s.amount_paid); if (s.customer_id && due > 0) agg[s.customer_id] = (agg[s.customer_id] || 0) + due; });
       const list = Object.entries(agg).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      return list.length ? `<ol>${list.map(([id, v]) => `<li><b>${esc(cmap.get(id)?.full_name || 'Client')}</b> — ${money(v)}</li>`).join('')}</ol><p>Relancez-les depuis <a href="#/credit">Crédit clients</a>.</p>` : '<p>Personne ne vous doit d’argent. 👍</p>';
+      return list.length ? `<ol>${list.map(([id, v]) => `<li><b>${esc(cmap.get(id)?.full_name || 'Client')}</b> : ${money(v)}</li>`).join('')}</ol><p>Relancez-les depuis <a href="#/credit">Crédit clients</a>.</p>` : '<p>Personne ne vous doit d’argent.</p>';
     }
     return '';
   }
@@ -106,7 +106,7 @@
       const spark = h => { const r = [...h].reverse(), mx = Math.max(1, ...r); return `<span class="spark">${r.map(v => `<i style="height:${Math.max(6, Math.round(v / mx * 100))}%" title="${num(v)}"></i>`).join('')}</span>`; };
       host.innerHTML = X.head('Prévisions', 'Estimation des ventes de la semaine prochaine (12 dernières semaines, les plus récentes comptent davantage) et quantités à produire, marge de sécurité de 15 % incluse.', `<button class="btn light" type="button" id="fcPrint"><i class="fa-solid fa-print"></i> Plan de production</button>`)
         + X.kpis([['fa-industry', 'Produits à fabriquer', String(rows.filter(r => r.toMake > 0).length), 'pour couvrir la semaine prochaine', 'k-amber'], ['fa-chart-line', 'Ventes prévues', num(Math.round(rows.reduce((n, r) => n + r.forecast, 0))) + ' unités', 'semaine prochaine', 'k-green']])
-        + X.table(['Produit', '12 semaines', 'Prévu / semaine', 'Tendance', 'Stock', 'Couverture', 'À produire'], rows.map(r => `<tr><td data-role="title">${esc(r.p.name)}</td><td data-role="meta">${spark(r.h)}</td><td data-role="meta">${num(Math.round(r.forecast * 10) / 10)}</td><td data-role="meta">${r.trend > 0.05 ? '<span class="tone ok">↗ hausse</span>' : r.trend < -0.05 ? '<span class="tone warn">↘ baisse</span>' : '<span class="tone neutral">stable</span>'}</td><td data-role="meta">${num(r.p.stock_quantity)}</td><td data-role="meta">${r.cover === Infinity ? '—' : r.cover < 1 ? `<span class="tone bad">${Math.round(r.cover * 7)} j</span>` : `${Math.round(r.cover * 7)} j`}</td><td data-role="amount">${r.toMake ? `<b>${num(r.toMake)}</b>` : '—'}</td></tr>`), 'Pas encore assez de ventes pour prévoir.')
+        + X.table(['Produit', '12 semaines', 'Prévu / semaine', 'Tendance', 'Stock', 'Couverture', 'À produire'], rows.map(r => `<tr><td data-role="title">${esc(r.p.name)}</td><td data-role="meta">${spark(r.h)}</td><td data-role="meta">${num(Math.round(r.forecast * 10) / 10)}</td><td data-role="meta">${r.trend > 0.05 ? '<span class="tone ok">↗ hausse</span>' : r.trend < -0.05 ? '<span class="tone warn">↘ baisse</span>' : '<span class="tone neutral">stable</span>'}</td><td data-role="meta">${num(r.p.stock_quantity)}</td><td data-role="meta">${r.cover === Infinity ? 'Non renseigné' : r.cover < 1 ? `<span class="tone bad">${Math.round(r.cover * 7)} j</span>` : `${Math.round(r.cover * 7)} j`}</td><td data-role="amount">${r.toMake ? `<b>${num(r.toMake)}</b>` : 'Non renseigné'}</td></tr>`), 'Pas encore assez de ventes pour prévoir.')
         + '<p class="muted">Estimation indicative : ajustez selon les commandes déjà reçues, les fêtes et les événements traiteur.</p>';
       host.querySelector('#fcPrint').onclick = () => { const todo = rows.filter(r => r.toMake > 0); X.printDoc({ title: 'Plan de production', kicker: 'Plan de production', subtitle: 'Semaine du ' + fdate(new Date()),
         sections: [{ title: todo.length + ' produit(s) à fabriquer', table: { head: ['Produit', 'Prévu', 'Stock', 'À produire', 'Fait'], align: ['', 'r', 'r', 'r', 'c'], rows: todo.map(r => [r.p.name, num(Math.round(r.forecast)), num(r.p.stock_quantity), num(r.toMake), '☐']), empty: 'Rien à produire cette semaine.' } }],
@@ -165,14 +165,14 @@
     }
   };
 
-  /* ---------- 15. Dépenses récurrentes & budget ---------- */
+  /* ---------- 15. Dépenses récurrentes et budget ---------- */
   EXT.config.recurring_expenses = {
     title: 'Charges fixes', desc: 'Loyer, électricité, gaz, salaires… créées automatiquement chaque mois.', table: 'recurring_expenses', search: ['label', 'payee'],
     fields: [['label', 'Libellé', 'text', true], ['amount', 'Montant (FCFA)', 'number', true], ['day_of_month', 'Jour du mois (1 à 28)', 'number', true], ['payment_method', 'Mode de paiement', 'select', ['cash', 'mtn_momo', 'airtel_money', 'bank_transfer', 'card', 'other']], ['payee', 'Bénéficiaire', 'text'], ['is_active', 'Active', 'checkbox'], ['notes', 'Notes', 'textarea']]
   };
   EXT.listViews.recurring_expenses = { cols: ['label', 'day_of_month', 'payee', 'is_active', 'amount'], title: 'label', amount: 'amount' };
   EXT.pages.budget = {
-    title: 'Budget & charges fixes',
+    title: 'Budget et charges fixes',
     async render(host, app) {
       X.loading(host);
       const ms = monthStart(), next = iso(new Date(new Date(ms).getFullYear(), new Date(ms).getMonth() + 1, 1)), day = new Date().getDate();
@@ -185,8 +185,8 @@
       const spent = exp.reduce((n, x) => n + Number(x.amount), 0), fixed = rec.filter(r => r.is_active).reduce((n, r) => n + Number(r.amount), 0);
       const due = rec.filter(r => r.is_active && (!r.last_generated_month || r.last_generated_month < ms) && r.day_of_month <= day);
       const target = budget ? Number(budget.amount) : 0, pct = target ? Math.round(spent / target * 100) : null;
-      host.innerHTML = X.head('Budget & charges fixes', 'Fixez un budget mensuel et laissez l’application créer les dépenses qui reviennent chaque mois.', `<button class="btn light" type="button" id="bdSet"><i class="fa-solid fa-bullseye"></i> Budget du mois</button><button class="btn light" type="button" id="bdGen" ${due.length ? '' : 'disabled'}><i class="fa-solid fa-bolt"></i> Créer les dépenses dues (${due.length})</button><button class="btn primary" type="button" id="bdAdd"><i class="fa-solid fa-plus"></i> Charge fixe</button>`)
-        + X.kpis([['fa-wallet', 'Dépensé ce mois', money(spent), `${exp.length} dépense(s)`, 'k-amber'], ['fa-bullseye', 'Budget du mois', target ? money(target) : 'Non défini', pct != null ? `${pct} % utilisé` : 'Cliquez sur « Budget du mois »', pct != null && pct > 100 ? 'k-pink' : 'k-green'], ['fa-repeat', 'Charges fixes / mois', money(fixed), `${rec.filter(r => r.is_active).length} active(s)`, 'k-blue'], ['fa-piggy-bank', 'Reste disponible', target ? money(target - spent) : '—', 'budget moins dépenses', 'k-green']])
+      host.innerHTML = X.head('Budget et charges fixes', 'Fixez un budget mensuel et laissez l’application créer les dépenses qui reviennent chaque mois.', `<button class="btn light" type="button" id="bdSet"><i class="fa-solid fa-bullseye"></i> Budget du mois</button><button class="btn light" type="button" id="bdGen" ${due.length ? '' : 'disabled'}><i class="fa-solid fa-bolt"></i> Créer les dépenses dues (${due.length})</button><button class="btn primary" type="button" id="bdAdd"><i class="fa-solid fa-plus"></i> Charge fixe</button>`)
+        + X.kpis([['fa-wallet', 'Dépensé ce mois', money(spent), `${exp.length} dépense(s)`, 'k-amber'], ['fa-bullseye', 'Budget du mois', target ? money(target) : 'Non défini', pct != null ? `${pct} % utilisé` : 'Cliquez sur « Budget du mois »', pct != null && pct > 100 ? 'k-pink' : 'k-green'], ['fa-repeat', 'Charges fixes / mois', money(fixed), `${rec.filter(r => r.is_active).length} active(s)`, 'k-blue'], ['fa-piggy-bank', 'Reste disponible', target ? money(target - spent) : 'Non renseigné', 'budget moins dépenses', 'k-green']])
         + (pct != null ? `<div class="card ext-budgetbar"><span class="ext-bar big ${pct > 100 ? 'bad' : pct > 85 ? 'warn' : 'ok'}"><i style="width:${Math.min(100, pct)}%"></i></span><small>${pct > 100 ? 'Budget dépassé de ' + money(spent - target) : 'Il reste ' + money(target - spent) + ' pour ce mois'}</small></div>` : '')
         + X.table(['Charge fixe', 'Jour', 'Montant', 'Ce mois-ci'], rec.map(r => `<tr data-id="${esc(r.id)}" class="ext-click"><td data-role="title">${esc(r.label)}${r.is_active ? '' : ' <small class="muted">(arrêtée)</small>'}</td><td data-role="meta">le ${r.day_of_month}</td><td data-role="amount">${money(r.amount)}</td><td data-role="meta">${r.last_generated_month && r.last_generated_month >= ms ? '<span class="tone ok">Créée</span>' : r.day_of_month <= day ? '<span class="tone warn">À créer</span>' : `<span class="tone neutral">le ${r.day_of_month}</span>`}</td></tr>`), 'Ajoutez vos charges fixes : loyer, électricité, gaz…');
       app.state.cache.recurring_expenses = rec;
@@ -224,9 +224,9 @@
         best: ['20 meilleurs clients', [...withPhone].filter(c => paid[c.id]).sort((a, b) => paid[b.id] - paid[a.id]).slice(0, 20)],
         pro: ['Clients professionnels', withPhone.filter(c => xmap.get(c.id)?.price_tier === 'wholesale' || c.company_name)]
       };
-      const TPL = { all: 'Bonjour {prenom} ! Les saveurs de Myra vous présentent leur nouveauté : … Commandez dès maintenant par retour de message. 🍲', birthday: 'Joyeux anniversaire {prenom} ! 🎉 Toute l’équipe des Saveurs de Myra vous offre -10 % sur votre prochaine commande cette semaine.', inactive: 'Bonjour {prenom}, vous nous manquez ! Pour votre retour, profitez de -10 % avec le code BIENVENUE10. Les saveurs de Myra', best: 'Bonjour {prenom}, merci pour votre fidélité ! En avant-première, découvrez … Les saveurs de Myra', pro: 'Bonjour {prenom}, Les saveurs de Myra vous proposent leurs tarifs professionnels pour … N’hésitez pas à nous répondre.' };
+      const TPL = { all: 'Bonjour {prenom} ! Les saveurs de Myra vous présentent leur nouveauté : … Commandez dès maintenant par retour de message.', birthday: 'Joyeux anniversaire {prenom} ! Toute l’équipe des Saveurs de Myra vous offre -10 % sur votre prochaine commande cette semaine.', inactive: 'Bonjour {prenom}, vous nous manquez ! Pour votre retour, profitez de -10 % avec le code BIENVENUE10. Les saveurs de Myra', best: 'Bonjour {prenom}, merci pour votre fidélité ! En avant-première, découvrez … Les saveurs de Myra', pro: 'Bonjour {prenom}, Les saveurs de Myra vous proposent leurs tarifs professionnels pour … N’hésitez pas à nous répondre.' };
       host.innerHTML = X.head('Messages clients', 'Préparez un message personnalisé et envoyez-le un par un sur WhatsApp (WhatsApp n’autorise pas l’envoi automatique en masse sans service payant).')
-        + `<section class="card ext-msg"><div class="form-grid"><label class="field">Destinataires<select id="msgAud">${Object.entries(AUD).map(([k, [l, list]]) => `<option value="${k}">${esc(l)} (${list.length})</option>`).join('')}</select></label><label class="field">Titre de la campagne<input id="msgTitle" value="Message du ${fdate(new Date())}"></label><label class="field full-span">Message <small class="muted">— {prenom} et {nom} sont remplacés automatiquement</small><textarea id="msgTpl" rows="4"></textarea></label></div><div class="actions"><button class="btn primary" type="button" id="msgGo"><i class="fa-brands fa-whatsapp"></i> Préparer l’envoi</button></div></section><div id="msgList"></div>`;
+        + `<section class="card ext-msg"><div class="form-grid"><label class="field">Destinataires<select id="msgAud">${Object.entries(AUD).map(([k, [l, list]]) => `<option value="${k}">${esc(l)} (${list.length})</option>`).join('')}</select></label><label class="field">Titre de la campagne<input id="msgTitle" value="Message du ${fdate(new Date())}"></label><label class="field full-span">Message <small class="muted">{prenom} et {nom} sont remplacés automatiquement</small><textarea id="msgTpl" rows="4"></textarea></label></div><div class="actions"><button class="btn primary" type="button" id="msgGo"><i class="fa-brands fa-whatsapp"></i> Préparer l’envoi</button></div></section><div id="msgList"></div>`;
       const aud = host.querySelector('#msgAud'), tpl = host.querySelector('#msgTpl'); const setTpl = () => { tpl.value = TPL[aud.value]; }; aud.onchange = setTpl; setTpl();
       host.querySelector('#msgGo').onclick = async () => {
         const list = AUD[aud.value][1]; if (!list.length) return app.toast('Aucun destinataire dans ce groupe.', true);

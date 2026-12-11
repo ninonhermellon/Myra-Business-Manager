@@ -33,6 +33,9 @@ node tests/e2e/v53.test.js        # 37 vérifications : nom du client tapé à l
 node tests/e2e/v54.test.js        # 64 vérifications : paiement en ligne SasPay simulé (boutique, carte, suivi, lien de paiement, page de retour, URL trafiquée, échec/expiré/annulé/à vérifier, écran équipe, réglages, état du webhook, CSP, aucun secret)
 node tests/e2e/v57.test.js        # 64 vérifications : fichiers internes non publiés, /payer strict, page 404, photos allégées (repli sur l'original), accessibilité, liens +242, tablette, téléphone, barre du livreur, droits « Paramètres de l'entreprise » ; V57.1 : police d'icônes réduite du site public (chaque icône affichée contrôlée dans la police) et logo léger
 node tests/e2e/v58.test.js        # 36 vérifications : bouton « Encaisser » sur la fiche d'une vente à crédit (vente et reste pré-remplis, paiement partiel puis solde, fiche et liste à jour), droits par rôle, téléphone
+node tests/e2e/v59.test.js        # devis à lignes : éditeur, remises, modification, impression, « Transformer en vente », droits, téléphone (pas encore exécuté)
+node tests/unit/devis.unit.js .     # 26 vérifications (jsdom : npm install --no-save jsdom@24) : éditeur de devis
+node tests/unit/recettes.unit.js .  # 25 vérifications (jsdom) : recettes à ingrédients, coût d'un pot, deux modes
 node tests/e2e/marque.test.js     # 87 vérifications : accueil de la marque /marinade, boutique à une seule marinade, formats 500 g / 1 kg, SEO et données structurées, Search Console, balise Google (CSP), photos des recettes (site + gestion), page Confidentialité et refus de la mesure d'audience, 320 → 1440 px
 node tests/e2e/v36.test.js        # 26 parcours : centre de notifications, menu avatar, profil, paramètres, suivi de commande, pages publiques
 node tests/e2e/documents.test.js     # 28 vérifications : tous les documents imprimables au gabarit unique

@@ -1,4 +1,4 @@
-/* LSM Business Manager V56 — Cartes gratuites (Leaflet + fonds OpenStreetMap).
+/* LSM Business Manager V56, Cartes gratuites (Leaflet + fonds OpenStreetMap).
    Utilisé par l'application (livreur, « Carte en direct ») et par la page publique de suivi (commande.html).
    - Leaflet est hébergé avec l'application (vendor/leaflet-1.9.4, licence BSD-2) et chargé seulement quand une carte s'affiche.
    - Fonds de carte : MYRA_CONFIG.MAP_TILES (OpenStreetMap par défaut, gratuit, attribution obligatoire affichée).
@@ -54,7 +54,7 @@
     const t = tiles();
     const map = L.map(el, { zoomControl: true, attributionControl: true }).setView(opts.center || BRAZZAVILLE, opts.zoom || 13);
     map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    const layer = L.tileLayer(t.url, { maxZoom: t.maxZoom || 19, attribution: `${t.attribution} · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Signaler une erreur de carte</a>` }).addTo(map);
+    const layer = L.tileLayer(t.url, { maxZoom: t.maxZoom || 19, attribution: `${t.attribution}, <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Signaler une erreur de carte</a>` }).addTo(map);
     let tileFails = 0; layer.on('tileerror', () => { if (++tileFails === 4) el.classList.add('mm-offline'); }); layer.on('tileload', () => { if (tileFails) { tileFails = 0; el.classList.remove('mm-offline'); } });
     const marks = new Map(), lines = new Map(); let userMoved = false, fitting = false;
     map.on('movestart zoomstart', () => { if (!fitting) userMoved = true; });

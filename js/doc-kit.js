@@ -1,15 +1,15 @@
-/* Myra — Gabarit unique de tous les documents imprimables (facture, devis, reçu, bons, fiches, listes, rapports…).
+/* Myra, Gabarit unique de tous les documents imprimables (facture, devis, reçu, bons, fiches, listes, rapports…).
    Style minimaliste : illustration centrée, titre, cartes arrondies, lignes libellé / valeur, pilule sombre, état en couleur.
    Les documents ne fournissent que des données ; la mise en page est définie ici et nulle part ailleurs.
 
-   MyraDoc.write(fenêtre, d)  — écrit le document dans une fenêtre / un cadre et branche les boutons (sans script en ligne).
-   MyraDoc.html(d)            — renvoie le HTML complet.
+   MyraDoc.write(fenêtre, d) , écrit le document dans une fenêtre / un cadre et branche les boutons (sans script en ligne).
+   MyraDoc.html(d)           , renvoie le HTML complet.
 
    d = { company:{name,phone,email,address,currency}, title, kicker, subtitle, number, date,
          status:[libellé, ton], statusText, items:[{name,unit,qty,price,total,meta,image}], itemsTitle,
          parties:[{label,main,lines}], blocks:[[libellé,valeur]], infoTitle,
          totals:[[libellé,valeurFormatée]], grand:[libellé,valeurFormatée], rest:[libellé,valeur,ton], amountsTitle,
-         after:[[libellé,valeurFormatée,note]]  — lignes affichées APRÈS le total, hors total (ex. livraison à régler au livreur),
+         after:[[libellé,valeurFormatée,note]] , lignes affichées APRÈS le total, hors total (ex. livraison à régler au livreur),
          sections:[{title, rows:[[libellé,valeur,{raw,strong}]], text, html, table:{head:[], rows:[[]], align:[]}}],
          notice:[titre,texte], words, signatures:[libellés] | signLabel, pill, wide, hero (HTML), extraCss, autoprint }
    ton : ok | warn | due | bad | info */
@@ -93,13 +93,13 @@ th,td{padding:6px 12px;font-size:11.5px}.text,.html{padding:9px 16px}.sign div{m
   function html(d) {
     const c = d.company || {}, cur = c.currency || 'FCFA', name = c.name || 'Les saveurs de Myra';
     const contact = [...new Set([c.address && !/@/.test(c.address) ? c.address : '', c.phone ? 'Tél. ' + c.phone : '', c.email].filter(Boolean))];
-    const subtitle = d.subtitle ?? [d.number ? 'N° ' + d.number : '', d.date ? fdate(d.date) : ''].filter(Boolean).join(' · ');
+    const subtitle = d.subtitle ?? [d.number ? 'N° ' + d.number : '', d.date ? fdate(d.date) : ''].filter(Boolean).join(', ');
     const hero = d.hero ?? `<div class="ill"><img src="${esc(asset('assets/logo-les-saveurs-de-myra.png'))}" alt="${esc(name)}"></div>`;
 
-    const items = d.items ? ((d.items.length ? d.items.map(i => `<div class="item"><div class="thumb">${i.image ? `<img src="${esc(i.image)}" alt="">` : esc(initials(i.name))}</div><div class="it">${i.meta || i.unit ? `<small>${esc(i.meta || i.unit)}</small>` : ''}<b>${esc(i.name)}</b>${i.qty != null ? `<em>${i.meta || i.unit ? `<span class="pm">${esc(i.meta || i.unit)} · </span>` : ''}${qty(i.qty)} × ${fmt(i.price, cur)}</em>` : ''}</div><div class="amt">${i.total != null ? fmt(i.total, cur) : ''}</div></div>`).join('') : '<div class="empty">Aucun article.</div>')) : '';
+    const items = d.items ? ((d.items.length ? d.items.map(i => `<div class="item"><div class="thumb">${i.image ? `<img src="${esc(i.image)}" alt="">` : esc(initials(i.name))}</div><div class="it">${i.meta || i.unit ? `<small>${esc(i.meta || i.unit)}</small>` : ''}<b>${esc(i.name)}</b>${i.qty != null ? `<em>${i.meta || i.unit ? `<span class="pm">${esc(i.meta || i.unit)}, </span>` : ''}${qty(i.qty)} × ${fmt(i.price, cur)}</em>` : ''}</div><div class="amt">${i.total != null ? fmt(i.total, cur) : ''}</div></div>`).join('') : '<div class="empty">Aucun article.</div>')) : '';
 
     const info = [];
-    (d.parties || []).forEach(p => { const lines = (p.lines || []).filter(Boolean); info.push([p.label, p.main || '—', { small: lines.join(' · ') || undefined }]); });
+    (d.parties || []).forEach(p => { const lines = (p.lines || []).filter(Boolean); info.push([p.label, p.main || 'Non renseigné', { small: lines.join(', ') || undefined }]); });
     (d.blocks || []).forEach(b => b && b[1] && info.push([b[0], b[1]]));
 
     const money = [...(d.totals || []).map(t => [t[0], t[1], { raw: true }])];
@@ -117,13 +117,12 @@ th,td{padding:6px 12px;font-size:11.5px}.text,.html{padding:9px 16px}.sign div{m
     }).join('');
 
     const signs = d.signatures || (d.signLabel ? [d.signLabel] : []);
-    const pill = d.pill ?? (d.grand ? `${d.grand[0]} · ${d.grand[1]}` : '');
+    const pill = d.pill ?? (d.grand ? `${d.grand[0]}, ${d.grand[1]}` : '');
     const tone = d.status ? TONES[d.status[1]] || TONES.ok : TONES.ok;
     const stateTxt = d.statusText || (d.status ? d.status[0] : '');
 
     return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title || d.kicker || name)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>${CSS}${d.wide ? '@media print{@page{size:A4 landscape;margin:12mm}}' : ''}${d.extraCss || ''}</style></head>
+<style>@font-face{font-family:Inter;font-style:normal;font-weight:400 700;font-display:swap;src:url(${asset('assets/fonts/inter-latin.woff2')}) format('woff2')}${CSS}${d.wide ? '@media print{@page{size:A4 landscape;margin:12mm}}' : ''}${d.extraCss || ''}</style></head>
 <body class="${d.wide ? 'wide' : ''}"><div class="bar"><button type="button" id="mdClose">Fermer</button><button type="button" id="mdShare">Partager</button><button type="button" class="dark" id="mdPrint">Imprimer / PDF</button></div>
 <main class="paper"><header class="hero">${hero}<h1>${esc(d.kicker || d.title || '')}</h1>${subtitle ? `<p class="sub">${esc(subtitle)}</p>` : ''}<p class="org">${esc(name)}</p></header>
 ${d.items ? card(d.itemsTitle || '', items) : ''}
@@ -134,7 +133,7 @@ ${signs.length ? `<div class="sign">${signs.map(s => `<div>${esc(s)}</div>`).joi
 ${pill ? `<div class="pill">${esc(pill)}</div>` : ''}${stateTxt ? `<p class="state" style="color:${tone}">${esc(stateTxt)}</p>` : ''}
 ${d.words ? `<p class="words">${esc(d.words)}</p>` : ''}
 ${d.notice ? `<p class="notice"><b>${esc(d.notice[0])}</b>${esc(d.notice[1])}</p>` : ''}
-<footer class="foot">${esc(name)}${contact.length ? '<br>' + contact.map(esc).join(' · ') : ''}<br>Merci pour votre confiance.</footer></main></body></html>`;
+<footer class="foot">${esc(name)}${contact.length ? '<br>' + contact.map(esc).join(', ') : ''}<br>Merci pour votre confiance.</footer></main></body></html>`;
   }
 
   function write(win, d) {

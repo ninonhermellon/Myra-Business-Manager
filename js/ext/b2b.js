@@ -1,4 +1,4 @@
-/* Myra V29 — 4. Tarifs par client / quantité · 5. Commandes récurrentes · 6. Crédit client */
+/* Myra V29, 4. Tarifs par client / quantité, 5. Commandes récurrentes, 6. Crédit client */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, num, fdate, today, daysBetween } = X;
 
@@ -12,7 +12,7 @@
     X.addField(app, 'customers', ['payment_terms_days', 'Délai de paiement (jours)', 'number']);
     X.addField(app, 'customers', ['birth_date', 'Date d’anniversaire', 'date'], 'Identité');
     X.addField(app, 'products', ['wholesale_price', 'Prix de gros (FCFA)', 'number'], 'Prix');
-    X.addField(app, 'products', ['barcode', 'Code-barres', 'text'], 'Nom & référence');
+    X.addField(app, 'products', ['barcode', 'Code-barres', 'text'], 'Nom et référence');
   });
 
   /* ---------- 4. Tarifs ---------- */
@@ -69,7 +69,7 @@
       const isCredit = ctx.form.elements.sale_type.value === 'credit';
       if (!isCredit || !credit) { box.innerHTML = ''; return; }
       const lim = credit.credit_limit == null ? null : Number(credit.credit_limit), out = Number(credit.outstanding || 0);
-      box.innerHTML = `<i class="fa-solid fa-credit-card"></i> Encours actuel : <b>${money(out)}</b>${lim != null ? ` · plafond <b>${money(lim)}</b> · disponible <b>${money(Math.max(0, lim - out))}</b>` : ' · aucun plafond défini'}`;
+      box.innerHTML = `<i class="fa-solid fa-credit-card"></i> Encours actuel : <b>${money(out)}</b>${lim != null ? `, plafond <b>${money(lim)}</b>, disponible <b>${money(Math.max(0, lim - out))}</b>` : ', aucun plafond défini'}`;
     };
     ctx.rows.addEventListener('change', e => { if (e.target.classList.contains('item-product')) { e.target.closest('.sale-item-row').dataset.manual = ''; apply(); } });
     ctx.rows.addEventListener('input', e => { if (e.target.classList.contains('item-price') && e.isTrusted) e.target.closest('.sale-item-row').dataset.manual = '1'; if (e.target.classList.contains('item-qty')) apply(); });
@@ -150,7 +150,7 @@
         + X.table(['Client', 'Encours', 'Plafond', 'Utilisation', 'Plus ancienne', 'Relance'], list.map(r => {
           const lim = r.credit_limit == null ? null : Number(r.credit_limit), pct = lim ? Math.min(100, Math.round(r.outstanding / lim * 100)) : null; const age = r.oldest_unpaid_at ? daysBetween(r.oldest_unpaid_at, today()) : null;
           const wa = X.waNumber(r.phone); const msg = `Bonjour ${r.full_name}, sauf erreur de notre part, il reste ${money(r.outstanding)} à régler sur vos achats chez Les saveurs de Myra. Merci de votre confiance !`;
-          return `<tr><td data-role="title">${esc(r.full_name)}</td><td data-role="amount">${money(r.outstanding)}</td><td data-role="meta">${lim == null ? 'Aucun' : money(lim)}</td><td data-role="meta">${pct == null ? '—' : `<span class="ext-bar ${pct >= 100 ? 'bad' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></span> ${pct} %`}</td><td data-role="meta">${age == null ? '—' : `${age} j${r.payment_terms_days != null && age > r.payment_terms_days ? ' <span class="tone bad">en retard</span>' : ''}`}</td><td data-role="meta">${wa && r.outstanding > 0 ? `<a class="btn light sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}"><i class="fa-brands fa-whatsapp"></i> Relancer</a>` : '—'}</td></tr>`;
+          return `<tr><td data-role="title">${esc(r.full_name)}</td><td data-role="amount">${money(r.outstanding)}</td><td data-role="meta">${lim == null ? 'Aucun' : money(lim)}</td><td data-role="meta">${pct == null ? 'Non renseigné' : `<span class="ext-bar ${pct >= 100 ? 'bad' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></span> ${pct} %`}</td><td data-role="meta">${age == null ? 'Non renseigné' : `${age} j${r.payment_terms_days != null && age > r.payment_terms_days ? ' <span class="tone bad">en retard</span>' : ''}`}</td><td data-role="meta">${wa && r.outstanding > 0 ? `<a class="btn light sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}"><i class="fa-brands fa-whatsapp"></i> Relancer</a>` : 'Non renseigné'}</td></tr>`;
         }), 'Aucun encours client. Tout est encaissé.');
       host.querySelector('#crSched').onclick = () => app.navigate('payment_schedules');
     }

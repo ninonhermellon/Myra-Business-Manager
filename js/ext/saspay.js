@@ -1,4 +1,4 @@
-/* LSM Business Manager V54 — Paiements en ligne SasPay (MTN MoMo, Airtel Money, carte) : réglages, disponibilité chez SasPay,
+/* LSM Business Manager V54, Paiements en ligne SasPay (MTN MoMo, Airtel Money, carte) : réglages, disponibilité chez SasPay,
    suivi de chaque paiement (n° de commande, identifiant SasPay, montant, moyen, date, statut, référence de transaction).
    Lecture : direction et comptabilité (règles d'accès de saspay_payments). Aucune écriture directe : un paiement n'est validé que
    par la fonction serveur myra-saspay après vérification auprès de SasPay (bouton « Vérifier » = nouvelle vérification). */
@@ -7,7 +7,7 @@
   X.menu('SUIVI FINANCIER', [['saspay', 'Paiements en ligne', 'fa-credit-card']]);
   const ST = { SUCCESS: ['Reçu', 'ok'], PENDING: ['En attente', 'info'], REVIEW: ['À vérifier', 'warn'], FAILED: ['Échoué', 'bad'], CANCELLED: ['Annulé', 'neutral'], EXPIRED: ['Expiré', 'neutral'] };
   const MT = { mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', card: 'Carte bancaire ou prépayée' };
-  const dt = v => v ? new Date(v).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+  const dt = v => v ? new Date(v).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Non renseigné';
   const fn = async body => { const { data, error } = await A().sb.functions.invoke('myra-saspay', { body }); if (error) { let m = ''; try { m = (await error.context?.json())?.error; } catch (_) {} throw new Error(m || 'Service de paiement injoignable.'); } if (data?.error) throw new Error(data.error); return data; };
 
   EXT.pages.saspay = {
@@ -42,12 +42,12 @@
         + X.table(['Commande', 'Montant', 'Moyen', 'Date', 'Statut', 'Référence de transaction', ''], list.map(r => {
           const st = ST[r.status] || ST.PENDING; const sasId = r.transaction_id || r.session_id || '';
           const foreign = r.paid_currency && r.paid_currency !== 'XAF' && r.requested_amount != null;
-          return `<tr data-id="${esc(r.id)}"><td data-role="title"><b>${esc(r.customer_orders?.order_number || r.payment_links?.label || '—')}</b><br><small class="muted">${esc(r.customer_name || '')}${r.customer_phone ? ' · ' + esc(r.customer_phone) : ''}</small></td>
+          return `<tr data-id="${esc(r.id)}"><td data-role="title"><b>${esc(r.customer_orders?.order_number || r.payment_links?.label || 'Non renseigné')}</b><br><small class="muted">${esc(r.customer_name || '')}${r.customer_phone ? ', ' + esc(r.customer_phone) : ''}</small></td>
             <td data-label="Montant"><b>${money(r.amount)}</b>${foreign ? `<br><small class="muted">débité ${esc(String(r.requested_amount))} ${esc(r.paid_currency)}</small>` : ''}${r.net_amount != null && !foreign ? `<br><small class="muted">net ${money(r.net_amount)}</small>` : ''}</td>
             <td data-label="Moyen">${esc(MT[r.method || r.method_requested] || r.method_requested)}${r.network_name ? `<br><small class="muted">${esc(r.network_name)}</small>` : ''}</td>
             <td data-label="Date">${dt(r.paid_at || r.created_at)}</td>
             <td data-label="Statut"><span class="tone ${st[1]}" title="${esc(r.status_detail || '')}">${st[0]}</span>${r.status_detail && r.status !== 'SUCCESS' ? `<br><small class="muted">${esc(r.status_detail)}</small>` : ''}</td>
-            <td data-label="Référence">${r.transaction_reference ? `<b>${esc(r.transaction_reference)}</b><br>` : ''}<small class="muted" title="${esc(sasId)}">ID SasPay ${esc(sasId.slice(0, 8) || '—')}… · ${esc(r.id)}</small></td>
+            <td data-label="Référence">${r.transaction_reference ? `<b>${esc(r.transaction_reference)}</b><br>` : ''}<small class="muted" title="${esc(sasId)}">ID SasPay ${esc(sasId.slice(0, 8) || 'Non renseigné')}…, ${esc(r.id)}</small></td>
             <td>${['PENDING', 'FAILED'].includes(r.status) ? '<button type="button" class="btn light sm" data-check><i class="fa-solid fa-rotate"></i> Vérifier</button>' : ''}</td></tr>`;
         }), s.saspay_enabled ? 'Aucun paiement en ligne ici pour le moment.' : 'Aucun paiement en ligne : activez-le dans les réglages ci-dessus.');
       const go = f => EXT.pages.saspay.render(host, app, f);
@@ -72,12 +72,12 @@
           const d = await fn({ action: 'diagnose' });
           const nets = (d.congo_networks || []).map(n => `<li><b>${esc(n.network_name || n.network_code)}</b> (${esc(n.currency || '')}) : ${n.payin ? '<span class="tone ok">encaissement ouvert</span>' : '<span class="tone warn">encaissement fermé</span>'}</li>`).join('');
           X.modal('Connexion SasPay', `<ul class="sp-diag">
-              <li>Clé API : <b>${d.key_mode === 'live' ? 'compte réel (live)' : d.key_mode === 'test' ? 'compte de test' : 'inconnue'}</b> · réponse SasPay ${d.rates_status === 200 ? '<span class="tone ok">OK</span>' : `<span class="tone warn">${esc(String(d.rates_status))}</span>`}</li>
-              <li>Congo-Brazzaville : ${d.congo_listed ? 'pays pris en charge' : 'pays non listé'}${d.congo_currency ? ' · devise ' + esc(d.congo_currency) : ''}</li>
+              <li>Clé API : <b>${d.key_mode === 'live' ? 'compte réel (live)' : d.key_mode === 'test' ? 'compte de test' : 'inconnue'}</b>, réponse SasPay ${d.rates_status === 200 ? '<span class="tone ok">OK</span>' : `<span class="tone warn">${esc(String(d.rates_status))}</span>`}</li>
+              <li>Congo-Brazzaville : ${d.congo_listed ? 'pays pris en charge' : 'pays non listé'}${d.congo_currency ? ', devise ' + esc(d.congo_currency) : ''}</li>
               ${nets || '<li>Aucun réseau Mobile Money du Congo sur votre compte.</li>'}
               <li>Carte bancaire ou prépayée : ${d.open?.card ? '<span class="tone ok">annoncée ouverte</span> (débit en dollars, montant vérifié en FCFA)' : '<span class="tone warn">fermée</span>'}</li>
               <li>Webhook chez SasPay : ${(d.webhooks || []).length ? d.webhooks.map(w => `${w.active ? '<span class="tone ok">actif</span>' : '<span class="tone warn">inactif</span>'}${w.environment ? ' (' + esc(w.environment) + ')' : ''}`).join(', ') : d.webhooks_status === 200 ? '<span class="tone warn">aucun vers cette application</span>' : 'état non lisible'}
-                · secret de signature : ${d.webhook_secret ? '<span class="tone ok">configuré</span>' : '<span class="tone warn">non configuré</span> (notifications revérifiées auprès de SasPay, et vérification toutes les 3 minutes)'}</li>
+               , secret de signature : ${d.webhook_secret ? '<span class="tone ok">configuré</span>' : '<span class="tone warn">non configuré</span> (notifications revérifiées auprès de SasPay, et vérification toutes les 3 minutes)'}</li>
               ${(d.webhooks || []).filter(w => Array.isArray(w.events)).map(w => { const need = ['transaction.success', 'transaction.failed', 'transaction.cancelled'].filter(e => !w.events.includes(e));
                 return `<li>Événements reçus : ${w.events.length ? esc(w.events.join(', ')) : 'aucun'}${need.length ? ` <span class="tone warn">à cocher chez SasPay : ${esc(need.join(', '))}</span>` : ' <span class="tone ok">paiements couverts</span>'}</li>`; }).join('')}
               ${(d.deliveries || []).length ?`<li>Dernières notifications : ${d.deliveries.map(l => `${esc(l.event || '?')} → ${l.http_status ? esc(String(l.http_status)) : esc(l.status || '?')}${l.at ? ' (' + dt(l.at) + ')' : ''}`).join(' ; ')}</li>` : ''}</ul>
@@ -94,7 +94,7 @@
     const { data } = await A().sb.from('saspay_payments').select('id,status,status_detail,amount,method,method_requested,transaction_reference,paid_at,created_at').eq('order_id', o.id).order('created_at', { ascending: false }).limit(5);
     if (!data?.length) return;
     const b = document.createElement('div'); b.className = 'customer-history';
-    b.innerHTML = `<h4>Paiements en ligne (SasPay)</h4>${data.map(r => { const st = ST[r.status] || ST.PENDING; return `<div class="kv"><span>${dt(r.paid_at || r.created_at)} · ${esc(MT[r.method || r.method_requested] || '')}${r.transaction_reference ? ' · réf. ' + esc(r.transaction_reference) : ''}</span><b>${money(r.amount)} <span class="tone ${st[1]}" title="${esc(r.status_detail || '')}">${st[0]}</span></b></div>`; }).join('')}`;
+    b.innerHTML = `<h4>Paiements en ligne (SasPay)</h4>${data.map(r => { const st = ST[r.status] || ST.PENDING; return `<div class="kv"><span>${dt(r.paid_at || r.created_at)}, ${esc(MT[r.method || r.method_requested] || '')}${r.transaction_reference ? ', réf. ' + esc(r.transaction_reference) : ''}</span><b>${money(r.amount)} <span class="tone ${st[1]}" title="${esc(r.status_detail || '')}">${st[0]}</span></b></div>`; }).join('')}`;
     body.append(b);
   });
 })();

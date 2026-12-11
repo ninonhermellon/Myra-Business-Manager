@@ -17,15 +17,15 @@
     const waNum = (() => { let d = String(c.phone || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); else if (!d.startsWith('242') && (d.startsWith('0') || d.length <= 9)) d = '242' + d; return d; })();
     const wa = waNum ? 'https://wa.me/' + waNum : '';
     app.innerHTML = `
-      <header class="pub-head">${c.logo ? `<img src="${esc(c.logo)}" alt="" class="pub-logo">` : '<img src="assets/logo-les-saveurs-de-myra-256.webp" alt="" class="pub-logo">'}<div><small>${esc(c.name || 'Les saveurs de Myra')}</small><h1>Bonjour ${esc((data.customer?.name || '').split(' ')[0])} 👋</h1></div></header>
+      <header class="pub-head">${c.logo ? `<img src="${esc(c.logo)}" alt="" class="pub-logo">` : '<img src="assets/logo-les-saveurs-de-myra-256.webp" alt="" class="pub-logo">'}<div><small>${esc(c.name || 'Les saveurs de Myra')}</small><h1>Bonjour ${esc((data.customer?.name || '').split(' ')[0])}</h1></div></header>
       <section class="pub-kpis">
         <div class="pub-kpi ${Number(data.outstanding) > 0 ? 'warn' : 'ok'}"><small>Reste à payer</small><b>${money(data.outstanding, cur)}</b></div>
         <div class="pub-kpi"><small>Points fidélité</small><b>${Number(data.points || 0)}</b></div>
         <div class="pub-kpi"><small>Achats</small><b>${sales.length}</b></div>
       </section>
       <h2 class="pub-h2">Mes factures</h2>
-      ${sales.length ? sales.map((s, i) => { const st = STATUS[s.status] || ['', '']; const due = Number(s.total) - Number(s.paid); return `<article class="pub-card pub-sale"><button type="button" class="pub-sale-head" data-i="${i}" aria-expanded="false"><span><b>${esc(s.number)}</b><small>${fdate(s.date)}</small></span><span class="pub-right"><b>${money(s.total, cur)}</b><span class="pub-tone ${st[1]}">${esc(st[0])}${due > 0 && s.status !== 'paid' ? ' · reste ' + money(due, cur) : ''}</span></span></button><div class="pub-sale-body" hidden><table><thead><tr><th>Article</th><th class="r">Qté</th><th class="r">Montant</th></tr></thead><tbody>${(s.items || []).map(it => `<tr><td>${esc(it.name)}${it.unit ? ` <small>(${esc(it.unit)})</small>` : ''}</td><td class="r">${Number(it.quantity)}</td><td class="r">${money(it.total, cur)}</td></tr>`).join('')}${Number(s.discount) ? `<tr><td colspan="2">Remise</td><td class="r">− ${money(s.discount, cur)}</td></tr>` : ''}<tr class="tot"><td colspan="2">Total</td><td class="r">${money(s.total, cur)}</td></tr><tr><td colspan="2">Déjà payé</td><td class="r">${money(s.paid, cur)}</td></tr>${Number(s.shipping) ? `<tr class="ship"><td colspan="2">Livraison · à régler au livreur (hors total)</td><td class="r">${money(s.shipping, cur)}</td></tr>` : ''}</tbody></table><button type="button" class="pub-btn light" data-print="${i}"><i class="fa-solid fa-file-arrow-down"></i> Télécharger la facture (PDF)</button></div></article>`; }).join('') : '<p class="muted">Aucun achat pour le moment.</p>'}
-      <footer class="pub-foot">${wa ? `<a class="pub-btn" href="${esc(wa)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Nous écrire sur WhatsApp</a>` : ''}<p class="muted">${esc([c.address, c.phone, c.email].filter(Boolean).join(' · '))}</p><p class="muted small">Lien personnel : ne le partagez pas.</p></footer>`;
+      ${sales.length ? sales.map((s, i) => { const st = STATUS[s.status] || ['', '']; const due = Number(s.total) - Number(s.paid); return `<article class="pub-card pub-sale"><button type="button" class="pub-sale-head" data-i="${i}" aria-expanded="false"><span><b>${esc(s.number)}</b><small>${fdate(s.date)}</small></span><span class="pub-right"><b>${money(s.total, cur)}</b><span class="pub-tone ${st[1]}">${esc(st[0])}${due > 0 && s.status !== 'paid' ? ', reste ' + money(due, cur) : ''}</span></span></button><div class="pub-sale-body" hidden><table><thead><tr><th>Article</th><th class="r">Qté</th><th class="r">Montant</th></tr></thead><tbody>${(s.items || []).map(it => `<tr><td>${esc(it.name)}${it.unit ? ` <small>(${esc(it.unit)})</small>` : ''}</td><td class="r">${Number(it.quantity)}</td><td class="r">${money(it.total, cur)}</td></tr>`).join('')}${Number(s.discount) ? `<tr><td colspan="2">Remise</td><td class="r">− ${money(s.discount, cur)}</td></tr>` : ''}<tr class="tot"><td colspan="2">Total</td><td class="r">${money(s.total, cur)}</td></tr><tr><td colspan="2">Déjà payé</td><td class="r">${money(s.paid, cur)}</td></tr>${Number(s.shipping) ? `<tr class="ship"><td colspan="2">Livraison, à régler au livreur (hors total)</td><td class="r">${money(s.shipping, cur)}</td></tr>` : ''}</tbody></table><button type="button" class="pub-btn light" data-print="${i}"><i class="fa-solid fa-file-arrow-down"></i> Télécharger la facture (PDF)</button></div></article>`; }).join('') : '<p class="muted">Aucun achat pour le moment.</p>'}
+      <footer class="pub-foot">${wa ? `<a class="pub-btn" href="${esc(wa)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Nous écrire sur WhatsApp</a>` : ''}<p class="muted">${esc([c.address, c.phone, c.email].filter(Boolean).join(', '))}</p><p class="muted small">Lien personnel : ne le partagez pas.</p></footer>`;
     app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const body = b.nextElementSibling; body.hidden = !body.hidden; b.setAttribute('aria-expanded', String(!body.hidden)); });
     app.querySelectorAll('[data-print]').forEach(b => b.onclick = () => {
       const s = sales[Number(b.dataset.print)];
@@ -33,12 +33,12 @@
       const due = Math.max(0, s.total - s.paid), m = v => money(v, cur);
       window.MyraDoc.write(w, { company: c, title: 'Facture ' + s.number, kicker: 'Facture', subtitle: 'N° ' + s.number,
         itemsTitle: 'Articles', items: (s.items || []).map(it => ({ name: it.name, unit: it.unit, qty: it.quantity, price: it.price, total: it.total })),
-        parties: [{ label: 'Client', main: data.customer?.name || '—' }], blocks: [['Date', fdate(s.date)]],
+        parties: [{ label: 'Client', main: data.customer?.name || 'Non renseigné' }], blocks: [['Date', fdate(s.date)]],
         totals: [...(Number(s.discount) ? [['Remise', '− ' + m(s.discount)]] : []), ['Déjà payé', m(s.paid)]],
         grand: ['Total', m(s.total)], rest: due > 0 ? ['Reste à payer', m(due), 'due'] : ['Facture soldée', '✓', 'ok'],
         after: Number(s.shipping) ? [['Livraison (à régler au livreur)', m(s.shipping), 'Payée directement au livreur, non comprise dans le total']] : [],
-        pill: due > 0 ? 'Reste à payer · ' + m(due) : 'Total · ' + m(s.total),
-        status: due > 0 ? ['Facture · en attente de paiement', 'warn'] : ['Facture · payée — merci !', 'ok'] });
+        pill: due > 0 ? 'Reste à payer, ' + m(due) : 'Total, ' + m(s.total),
+        status: due > 0 ? ['Facture, en attente de paiement', 'warn'] : ['Facture payée, merci !', 'ok'] });
     });
   });
 })();

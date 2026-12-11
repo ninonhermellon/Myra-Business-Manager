@@ -1,7 +1,7 @@
-/* LSM Business Manager V41 — Planning de production : quoi produire, quelles matières acheter, lots et commandes fournisseurs préparés */
+/* LSM Business Manager V41, Planning de production : quoi produire, quelles matières acheter, lots et commandes fournisseurs préparés */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, num } = X;
-  X.menu('CATALOGUE & STOCK', [['production_plan', 'Planning de production', 'fa-calendar-check']]);
+  X.menu('CATALOGUE et STOCK', [['production_plan', 'Planning de production', 'fa-calendar-check']]);
 
   EXT.pages.production_plan = {
     title: 'Planning de production',
@@ -18,7 +18,7 @@
             <div class="table-wrap"><table class="cards-m"><thead><tr><th>Produit</th><th>Stock</th><th>Commandes</th><th>Ventes prévues</th><th>Stock mini</th><th>Déjà lancé</th><th>À produire</th></tr></thead><tbody>${(data.products || []).map(p => `<tr class="${p.to_produce > 0 ? '' : 'pp-ok'}" data-id="${p.id}"><td data-label="Produit"><b>${esc(p.name)}</b>${p.has_recipe ? '' : '<br><small class="muted">sans recette</small>'}</td><td data-label="Stock">${num(p.stock)}</td><td data-label="Commandes">${num(p.orders)}</td><td data-label="Ventes prévues">${num(p.forecast)} <small class="muted">(${num(p.avg_daily)}/j)</small></td><td data-label="Stock mini">${num(p.min_stock)}</td><td data-label="Déjà lancé">${num(p.planned)}</td><td data-label="À produire"><input type="number" min="0" step="1" class="co-in" data-qty value="${Number(p.to_produce)}" aria-label="Quantité à produire ${esc(p.name)}"></td></tr>`).join('')}</tbody></table></div>
             <p class="muted small">À produire = commandes + ventes prévues (moyenne des 30 derniers jours) + stock minimum − stock − lots déjà lancés. Vous pouvez ajuster les quantités avant de créer les lots.</p></section>
           <section class="card"><div class="card-head"><h3><i class="fa-solid fa-cart-flatbed"></i> Matières premières à acheter</h3>${buy.length ? '<button type="button" class="btn primary sm" id="ppPO"><i class="fa-solid fa-file-invoice"></i> Préparer les bons de commande</button>' : ''}</div>
-            ${(data.materials || []).length ? `<div class="table-wrap"><table class="cards-m"><thead><tr><th>Matière</th><th>Besoin</th><th>En stock</th><th>À acheter</th><th>Fournisseur</th><th>Coût estimé</th></tr></thead><tbody>${data.materials.map(m => `<tr data-mid="${m.id}"><td data-label="Matière"><b>${esc(m.name)}</b></td><td data-label="Besoin">${num(m.required)} ${esc(m.unit || '')}</td><td data-label="En stock">${num(m.stock)} ${esc(m.unit || '')}</td><td data-label="À acheter"><input type="number" min="0" step="any" class="co-in" data-buy value="${Number(m.to_buy)}" aria-label="À acheter ${esc(m.name)}"> ${esc(m.unit || '')}</td><td data-label="Fournisseur">${esc(m.supplier || '— à choisir —')}</td><td data-label="Coût estimé">${money(Number(m.to_buy) * Number(m.unit_cost || 0))}</td></tr>`).join('')}</tbody></table></div>`
+            ${(data.materials || []).length ? `<div class="table-wrap"><table class="cards-m"><thead><tr><th>Matière</th><th>Besoin</th><th>En stock</th><th>À acheter</th><th>Fournisseur</th><th>Coût estimé</th></tr></thead><tbody>${data.materials.map(m => `<tr data-mid="${m.id}"><td data-label="Matière"><b>${esc(m.name)}</b></td><td data-label="Besoin">${num(m.required)} ${esc(m.unit || '')}</td><td data-label="En stock">${num(m.stock)} ${esc(m.unit || '')}</td><td data-label="À acheter"><input type="number" min="0" step="any" class="co-in" data-buy value="${Number(m.to_buy)}" aria-label="À acheter ${esc(m.name)}"> ${esc(m.unit || '')}</td><td data-label="Fournisseur">${esc(m.supplier || 'à choisir')}</td><td data-label="Coût estimé">${money(Number(m.to_buy) * Number(m.unit_cost || 0))}</td></tr>`).join('')}</tbody></table></div>`
               : '<p class="muted">Aucune matière nécessaire : ajoutez des recettes à vos produits (menu Production › Recettes) pour calculer les besoins automatiquement.</p>'}</section>`;
         body.querySelector('#ppBatches')?.addEventListener('click', async () => {
           const items = [...body.querySelectorAll('tr[data-id]')].map(tr => ({ product_id: tr.dataset.id, quantity: Number(tr.querySelector('[data-qty]').value || 0) })).filter(i => i.quantity > 0);
@@ -34,9 +34,9 @@
         });
       }
       host.querySelector('#ppDays').onchange = load;
-      host.querySelector('#ppPrint').onclick = () => plan && X.printDoc({ title: 'Planning de production', kicker: 'Planning', subtitle: `Prochains ${plan.days} jours · ${new Date().toLocaleDateString('fr-FR')}`, wide: true,
+      host.querySelector('#ppPrint').onclick = () => plan && X.printDoc({ title: 'Planning de production', kicker: 'Planning', subtitle: `Prochains ${plan.days} jours, ${new Date().toLocaleDateString('fr-FR')}`, wide: true,
         sections: [{ title: 'À produire', table: { head: ['Produit', 'Stock', 'Commandes', 'Prévu', 'À produire'], align: ['', 'r', 'r', 'r', 'r'], rows: (plan.products || []).filter(p => p.to_produce > 0).map(p => [p.name, num(p.stock), num(p.orders), num(p.forecast), num(p.to_produce)]) } },
-          { title: 'Matières à acheter', table: { head: ['Matière', 'Besoin', 'Stock', 'À acheter', 'Fournisseur'], align: ['', 'r', 'r', 'r', ''], rows: (plan.materials || []).filter(m => m.to_buy > 0).map(m => [m.name, num(m.required) + ' ' + (m.unit || ''), num(m.stock), num(m.to_buy) + ' ' + (m.unit || ''), m.supplier || '—']) } }] });
+          { title: 'Matières à acheter', table: { head: ['Matière', 'Besoin', 'Stock', 'À acheter', 'Fournisseur'], align: ['', 'r', 'r', 'r', ''], rows: (plan.materials || []).filter(m => m.to_buy > 0).map(m => [m.name, num(m.required) + ' ' + (m.unit || ''), num(m.stock), num(m.to_buy) + ' ' + (m.unit || ''), m.supplier || 'Non renseigné']) } }] });
       load();
     }
   };

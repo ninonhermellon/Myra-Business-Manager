@@ -1,4 +1,4 @@
-/* LSM Business Manager V45 — Reçu de vente en image JPEG (ex. VTE011226-001.jpeg), envoyé au client par WhatsApp
+/* LSM Business Manager V45, Reçu de vente en image JPEG (ex. VTE011226-001.jpeg), envoyé au client par WhatsApp
    ou toute autre application. L'image est dessinée sur l'appareil (aucun service extérieur) : logo, n° de reçu,
    articles, livraison, total, paiements, reste à payer et un QR code pour vérifier le reçu en ligne. */
 (() => {
@@ -55,14 +55,14 @@
     if (logo) ctx.drawImage(logo, (W - 230) / 2, 44, 230, 230);
     ctx.textAlign = 'center'; ctx.fillStyle = C.green; ctx.font = F(800, 46); ctx.fillText(d.company.name || 'Les saveurs de Myra', W / 2, 322);
     ctx.fillStyle = C.muted; ctx.font = F(500, 26);
-    ctx.fillText([d.company.address, d.company.phone].filter(Boolean).join(' · ') || 'Brazzaville, République du Congo', W / 2, 364);
+    ctx.fillText([d.company.address, d.company.phone].filter(Boolean).join(', ') || 'Brazzaville, République du Congo', W / 2, 364);
     if (d.shop.whatsapp) ctx.fillText('WhatsApp : ' + d.shop.whatsapp, W / 2, 400);
     // Titre et numéro
     let y = 460; ctx.fillStyle = C.cream; roundRect(ctx, P, y, W - 2 * P, 150, 28); ctx.fill();
     ctx.fillStyle = C.gold; ctx.font = F(800, 26); ctx.fillText('REÇU DE VENTE', W / 2, y + 46);
     ctx.fillStyle = C.green; ctx.font = F(800, 52); ctx.fillText(d.no, W / 2, y + 104);
     ctx.fillStyle = C.muted; ctx.font = F(500, 24);
-    ctx.fillText(`${d.when.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })} à ${pad(d.when.getHours())} h ${pad(d.when.getMinutes())} · Vente ${s.sale_number}`, W / 2, y + 138);
+    ctx.fillText(`${d.when.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })} à ${pad(d.when.getHours())} h ${pad(d.when.getMinutes())}, Vente ${s.sale_number}`, W / 2, y + 138);
     // Statut
     y += 210; const st = rest <= 0 && total > 0 ? ['PAYÉ', C.leaf] : paid > 0 ? ['PARTIELLEMENT PAYÉ', C.gold] : ['À PAYER', C.red];
     ctx.font = F(800, 28); const sw = ctx.measureText(st[0]).width + 70; ctx.fillStyle = st[1]; roundRect(ctx, (W - sw) / 2, y - 40, sw, 58, 29); ctx.fill();
@@ -90,17 +90,17 @@
     ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = F(700, 28); ctx.fillText('TOTAL', 550, y + 56);
     ctx.textAlign = 'right'; ctx.font = F(800, 40); ctx.fillStyle = C.yellow; ctx.fillText(fcfa(total), W - P - 26, y + 60);
     // Livraison : payée directement au livreur, hors total
-    if (ship > 0) { y += 90; ctx.textAlign = 'left'; ctx.font = F(500, 26); ctx.fillStyle = C.muted; ctx.fillText('Livraison · à régler au livreur (hors total)', P, y + 40);
+    if (ship > 0) { y += 90; ctx.textAlign = 'left'; ctx.font = F(500, 26); ctx.fillStyle = C.muted; ctx.fillText('Livraison, à régler au livreur (hors total)', P, y + 40);
       ctx.textAlign = 'right'; ctx.font = F(700, 28); ctx.fillStyle = C.ink; ctx.fillText(fcfa(ship), W - P - 24, y + 40); y -= 20; }
     // Paiements
     y += 130; ctx.textAlign = 'left'; ctx.fillStyle = C.muted; ctx.font = F(600, 22); ctx.fillText('PAIEMENTS', P, y);
     y += 14;
     if (!d.payments.length) { y += 46; ctx.fillStyle = C.ink; ctx.font = F(500, 28); ctx.fillText('Aucun paiement enregistré', P, y); y += 24; }
     d.payments.forEach(p => { y += 46; const dt = new Date(p.payment_date);
-      ctx.textAlign = 'left'; ctx.fillStyle = C.ink; ctx.font = F(500, 28); ctx.fillText(`${METHOD[p.payment_method] || p.payment_method || 'Paiement'} · ${dt.toLocaleDateString('fr-FR')}`, P, y);
+      ctx.textAlign = 'left'; ctx.fillStyle = C.ink; ctx.font = F(500, 28); ctx.fillText(`${METHOD[p.payment_method] || p.payment_method || 'Paiement'}, ${dt.toLocaleDateString('fr-FR')}`, P, y);
       ctx.textAlign = 'right'; ctx.font = F(700, 28); ctx.fillStyle = C.leaf; ctx.fillText(fcfa(p.amount), W - P - 24, y); y += 24; });
     y += 40; ctx.textAlign = 'left'; ctx.font = F(700, 30); ctx.fillStyle = C.ink; ctx.fillText('Payé : ' + fcfa(paid), P, y);
-    ctx.textAlign = 'right'; ctx.fillStyle = rest > 0 ? C.red : C.leaf; ctx.fillText(rest > 0 ? 'Reste à payer : ' + fcfa(rest) : 'Soldé ✔', W - P - 24, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = rest > 0 ? C.red : C.leaf; ctx.fillText(rest > 0 ? 'Reste à payer : ' + fcfa(rest) : 'Soldé', W - P - 24, y);
     // QR code de vérification
     y += 60; ctx.strokeStyle = C.line; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke(); ctx.setLineDash([]);
     y += 40;
@@ -116,7 +116,7 @@
     // Pied
     y = H - 150; ctx.fillStyle = C.cream; ctx.fillRect(0, y, W, 150);
     ctx.textAlign = 'center'; ctx.fillStyle = C.green; ctx.font = F(800, 34); ctx.fillText('Merci pour votre confiance !', W / 2, y + 60);
-    ctx.fillStyle = C.muted; ctx.font = F(500, 23); ctx.fillText('Les saveurs de Myra · Le secret de nos marmites · Made in Congo, Brazzaville', W / 2, y + 102);
+    ctx.fillStyle = C.muted; ctx.font = F(500, 23); ctx.fillText('Les saveurs de Myra, Le secret de nos marmites, Made in Congo, Brazzaville', W / 2, y + 102);
     ctx.fillStyle = C.gold; ctx.fillRect(0, H - 10, W, 10);
     return await new Promise(res => cv.toBlob(b => res(b), 'image/jpeg', 0.92));
   }
@@ -140,7 +140,7 @@
       ${phone ? `<button type="button" class="btn ${canFiles ? 'light' : 'primary'} full" id="riWa"><i class="fa-brands fa-whatsapp"></i> WhatsApp de ${esc(d.customer.full_name || 'ce client')}</button>` : ''}
       <button type="button" class="btn light full" id="riDl"><i class="fa-solid fa-download"></i> Télécharger l’image (JPEG)</button>
       ${d.url ? '<button type="button" class="btn light full" id="riLink"><i class="fa-solid fa-link"></i> Envoyer plutôt un lien</button>' : ''}
-      <p class="muted small" id="riHelp">${canFiles ? 'Choisissez WhatsApp puis le client : l’image du reçu part avec un message de remerciement.' : 'Sur ordinateur : l’image est téléchargée, puis WhatsApp s’ouvre sur la discussion du client ; glissez-y l’image (ou cliquez sur 📎).'}</p></div></div>`;
+      <p class="muted small" id="riHelp">${canFiles ? 'Choisissez WhatsApp puis le client : l’image du reçu part avec un message de remerciement.' : 'Sur ordinateur : l’image est téléchargée, puis WhatsApp s’ouvre sur la discussion du client ; glissez-y l’image (ou cliquez sur le trombone).'}</p></div></div>`;
     const download = () => { const a = document.createElement('a'); a.href = url; a.download = d.file; document.body.appendChild(a); a.click(); a.remove(); };
     m.el.querySelector('#riShare')?.addEventListener('click', async () => { try { await navigator.share({ files: [file], title: 'Reçu ' + d.no, text }); } catch (e) { if (e?.name !== 'AbortError') app.toast('Partage impossible : ' + (e.message || e), true); } });
     m.el.querySelector('#riWa')?.addEventListener('click', async () => {

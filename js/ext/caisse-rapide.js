@@ -1,4 +1,4 @@
-/* LSM Business Manager V41 — Caisse rapide au comptoir (grands boutons, scan, encaissement en 2 touches)
+/* LSM Business Manager V41, Caisse rapide au comptoir (grands boutons, scan, encaissement en 2 touches)
    et ticket sur petite imprimante thermique Bluetooth (ESC/POS, 58 ou 80 mm). */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, num } = X;
@@ -112,7 +112,7 @@
         host.querySelectorAll('.pos-p').forEach(b => b.onclick = () => add(b.dataset.id)); };
       const add = id => { const p = prods.find(x => x.id === id); if (!p) return; const l = S.cart.find(x => x.id === id); if (l) l.qty++; else S.cart.push({ id, name: p.name, price: Number(p.sale_price), qty: 1, stock: Number(p.stock_quantity) }); draw(); navigator.vibrate?.(15); };
       const draw = () => {
-        host.querySelector('#posLines').innerHTML = S.cart.length ? S.cart.map(l => `<div class="pos-line" data-id="${l.id}"><span><b>${esc(l.name)}</b><small>${money(l.price)}${l.qty > l.stock ? ' · <span class="txt-bad">stock insuffisant</span>' : ''}</small></span><span class="pos-step"><button type="button" data-d="-1" aria-label="Moins">−</button><b>${l.qty}</b><button type="button" data-d="1" aria-label="Plus">+</button></span><b class="pos-lt">${money(l.price * l.qty)}</b></div>`).join('') : '<p class="muted">Touchez un produit pour l’ajouter.</p>';
+        host.querySelector('#posLines').innerHTML = S.cart.length ? S.cart.map(l => `<div class="pos-line" data-id="${l.id}"><span><b>${esc(l.name)}</b><small>${money(l.price)}${l.qty > l.stock ? ', <span class="txt-bad">stock insuffisant</span>' : ''}</small></span><span class="pos-step"><button type="button" data-d="-1" aria-label="Moins">−</button><b>${l.qty}</b><button type="button" data-d="1" aria-label="Plus">+</button></span><b class="pos-lt">${money(l.price * l.qty)}</b></div>`).join('') : '<p class="muted">Touchez un produit pour l’ajouter.</p>';
         host.querySelectorAll('.pos-line [data-d]').forEach(b => b.onclick = () => { const l = S.cart.find(x => x.id === b.closest('.pos-line').dataset.id); l.qty += Number(b.dataset.d); if (l.qty <= 0) S.cart = S.cart.filter(x => x !== l); draw(); });
         host.querySelector('#posTotal').textContent = money(total());
         const recv = Number(host.querySelector('#posRecv').value || 0); const ch = host.querySelector('#posChange');
@@ -120,7 +120,7 @@
         host.querySelector('#posRecvWrap').hidden = S.pay !== 'cash';
         host.querySelector('#posGo').disabled = !S.cart.length || total() <= 0;
         host.querySelector('#posNet').hidden = navigator.onLine;
-        host.querySelector('#posPrn').innerHTML = P.supported() ? `<i class="fa-brands fa-bluetooth-b"></i> Imprimante : ${P.ch ? esc(P.name) + ' (connectée)' : P.name ? esc(P.name) + ' (sera reconnectée au ticket)' : 'aucune — elle sera demandée au premier ticket'}` : 'Ticket : impression ou partage (Bluetooth non disponible sur ce navigateur).';
+        host.querySelector('#posPrn').innerHTML = P.supported() ? `<i class="fa-brands fa-bluetooth-b"></i> Imprimante : ${P.ch ? esc(P.name) + ' (connectée)' : P.name ? esc(P.name) + ' (sera reconnectée au ticket)' : 'aucune, elle sera demandée au premier ticket'}` : 'Ticket : impression ou partage (Bluetooth non disponible sur ce navigateur).';
       };
       host.querySelector('#posQ').oninput = e => { S.q = e.target.value; grid(); };
       host.querySelector('#posQ').onkeydown = e => { if (e.key === 'Enter') { const code = e.target.value.trim(); const p = prods.find(x => [x.barcode, x.sku].includes(code)) || prods.find(x => x.name.toLowerCase().includes(code.toLowerCase())); if (p) { add(p.id); e.target.value = ''; S.q = ''; grid(); } } };
@@ -172,7 +172,7 @@
       };
       function done(r, lines, cust) {
         const receiptUrl = window.MyraShare?.receiptUrl(r.receipt_token);
-        const m = X.modal(r.offline ? 'Vente gardée sur l’appareil ✔' : 'Vente enregistrée ✔', `<div class="pos-done">${r.offline ? `<p class="offline-hint"><i class="fa-solid fa-wifi" aria-hidden="true"></i> ${r.why ? 'Connexion perdue : ' : 'Hors connexion : '}la vente sera envoyée automatiquement au retour d’Internet.</p>` : ''}<p class="pos-big">${money(r.total)}</p>${Number(r.change) ? `<p class="pos-change-big">Monnaie à rendre : <b>${money(r.change)}</b></p>` : ''}${Number(r.remaining) ? `<p class="txt-warn">Reste à payer : <b>${money(r.remaining)}</b></p>` : ''}<p class="muted">${esc(r.sale_number)}</p></div>`,
+        const m = X.modal(r.offline ? 'Vente gardée sur l’appareil' : 'Vente enregistrée', `<div class="pos-done">${r.offline ? `<p class="offline-hint"><i class="fa-solid fa-wifi" aria-hidden="true"></i> ${r.why ? 'Connexion perdue : ' : 'Hors connexion : '}la vente sera envoyée automatiquement au retour d’Internet.</p>` : ''}<p class="pos-big">${money(r.total)}</p>${Number(r.change) ? `<p class="pos-change-big">Monnaie à rendre : <b>${money(r.change)}</b></p>` : ''}${Number(r.remaining) ? `<p class="txt-warn">Reste à payer : <b>${money(r.remaining)}</b></p>` : ''}<p class="muted">${esc(r.sale_number)}</p></div>`,
           `<button type="button" class="btn light" id="pdBt"><i class="fa-brands fa-bluetooth-b"></i> Ticket</button><button type="button" class="btn light" id="pdPdf"><i class="fa-solid fa-print"></i> PDF</button><button type="button" class="btn light" id="pdWa"><i class="fa-brands fa-whatsapp"></i> Reçu</button><button type="button" class="btn primary" data-close>Nouvelle vente</button>`);
         m.el.querySelector('#pdBt').onclick = async () => { try { await P.print(await ticketParts(r, lines, company || {})); app.toast('Ticket imprimé.'); } catch (err) { if (err?.name !== 'NotFoundError') app.toast(err.message || 'Impression impossible.', true); } draw(); };
         m.el.querySelector('#pdPdf').onclick = () => X.printDoc({ title: 'Ticket ' + r.sale_number, kicker: 'Ticket de caisse', subtitle: new Date().toLocaleString('fr-FR'), sharePhone: cust?.phone || null,

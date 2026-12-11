@@ -9,7 +9,7 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'seo.config.json'), 
 const site = cfg.siteUrl.replace(/\/+$/, '');
 const abs = p => site + (p.startsWith('/') ? p : '/' + p);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const BEGIN = '<!-- SEO:BEGIN — généré par tools/seo-build.js, ne pas modifier à la main -->';
+const BEGIN = '<!-- SEO:BEGIN, généré par tools/seo-build.js, ne pas modifier à la main -->';
 const END = '<!-- SEO:END -->';
 
 // Balises déjà présentes que le bloc remplace (évite les doublons)
@@ -85,7 +85,7 @@ function block(file, p) {
 /* Balise Google (Tag Manager), juste après <head>, uniquement sur les pages publiques sans code secret dans l'adresse
    (accueil de la marque, boutique, suivi de commande). Jamais sur l'espace de gestion ni sur les pages à lien privé
    (espace client, avis, paiement, reçu, document) : leur adresse contient un jeton d'accès qui partirait chez Google. */
-const GT_BEGIN = '<!-- GOOGLE-TAG:BEGIN — généré par tools/seo-build.js -->', GT_END = '<!-- GOOGLE-TAG:END -->';
+const GT_BEGIN = '<!-- GOOGLE-TAG:BEGIN, généré par tools/seo-build.js -->', GT_END = '<!-- GOOGLE-TAG:END -->';
 const gtag = () => `\n  ${GT_BEGIN}\n  <script src="/js/public/gtag.js"></script>\n  <script async src="https://www.googletagmanager.com/gtm.js?id=${esc(cfg.googleTagManager)}"></script>\n  ${GT_END}`;
 
 let changed = 0;

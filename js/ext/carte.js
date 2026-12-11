@@ -1,4 +1,4 @@
-/* LSM Business Manager V56 — « Carte en direct » (direction) : livreurs en temps réel, traces, commandes à livrer.
+/* LSM Business Manager V56, « Carte en direct » (direction) : livreurs en temps réel, traces, commandes à livrer.
    Gratuit : Leaflet + OpenStreetMap pour la carte, Supabase Realtime + get_live_map pour les données.
    Positions reçues en direct (Realtime) ; actualisation complète toutes les 30 s seulement quand l'écran est visible. */
 (() => {
@@ -28,8 +28,8 @@
   function driverState(d) {
     const a = ageS(d);
     if (d.lat == null) return ['', 'Jamais partagé sa position'];
-    if (d.live) return ['live', `En direct · ${speed(d.speed)}${d.en_route ? ` · ${d.en_route} en route` : ''} · ${MM().fmtAge(a)}`];
-    return ['stale', `${d.sharing ? 'Signal perdu' : 'Partage arrêté'} · dernière position ${MM().fmtAge(a)}`];
+    if (d.live) return ['live', `En direct, ${speed(d.speed)}${d.en_route ? `, ${d.en_route} en route` : ''}, ${MM().fmtAge(a)}`];
+    return ['stale', `${d.sharing ? 'Signal perdu' : 'Partage arrêté'}, dernière position ${MM().fmtAge(a)}`];
   }
   function driverPopup(d) {
     const wa = X.waNumber(d.phone);
@@ -38,14 +38,14 @@
   }
   function orderPopup(o, drivers) {
     const drv = drivers.find(d => d.id === o.driver_id);
-    return `<div class="mm-pop"><b>${esc(o.number)}</b><small>${esc(o.customer || 'Client')} · ${esc(ST[o.status] || o.status)}</small><small>${esc([o.address, o.zone].filter(Boolean).join(' · '))}</small><small>Livreur : ${esc(drv ? drv.name : 'non attribuée')}</small>
+    return `<div class="mm-pop"><b>${esc(o.number)}</b><small>${esc(o.customer || 'Client')}, ${esc(ST[o.status] || o.status)}</small><small>${esc([o.address, o.zone].filter(Boolean).join(', '))}</small><small>Livreur : ${esc(drv ? drv.name : 'non attribuée')}</small>
       <div class="mm-act"><a href="${esc(MM().navUrl([+o.lat, +o.lng]))}" target="_blank" rel="noopener"><i class="fa-solid fa-route"></i> Itinéraire</a>${o.phone ? `<a class="light" href="tel:${esc(tel(o.phone))}"><i class="fa-solid fa-phone"></i> Client</a>` : ''}</div></div>`;
   }
   /* Lien WhatsApp pour demander au client de partager sa position (page de suivi publique, gratuite) */
   function askGeo(o) {
     const wa = X.waNumber(o.phone); if (!wa) return '';
     const url = `${location.origin}/commande.html?n=${encodeURIComponent(o.number)}`;
-    const msg = `Bonjour ${first(o.customer)}, c’est Les saveurs de Myra 😊 Pour que le livreur vous trouve facilement, ouvrez ce lien et touchez « Partager ma position » : ${url}`;
+    const msg = `Bonjour ${first(o.customer)}, c’est Les saveurs de Myra. Pour que le livreur vous trouve facilement, ouvrez ce lien et touchez « Partager ma position » : ${url}`;
     return `<a class="btn light sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" title="Demander sa position au client"><i class="fa-brands fa-whatsapp"></i> Position</a>`;
   }
 
@@ -59,7 +59,7 @@
     });
     orders.forEach(o => {
       const p = MM().ll(o); if (!p) return; const id = 'o:' + o.id; ids.push(id);
-      M.mark(id, p, { kind: 'order', icon: o.status === 'out_for_delivery' ? 'fa-house-flag' : 'fa-box', cls: 'st-' + o.status, title: `${o.number} · ${o.customer || 'Client'}`, popup: orderPopup(o, drivers) });
+      M.mark(id, p, { kind: 'order', icon: o.status === 'out_for_delivery' ? 'fa-house-flag' : 'fa-box', cls: 'st-' + o.status, title: `${o.number}, ${o.customer || 'Client'}`, popup: orderPopup(o, drivers) });
     });
     const shop = MM().ll(d.shop); if (shop) { ids.push('shop'); M.mark('shop', shop, { kind: 'shop', label: 'Boutique', title: 'Boutique', popup: `<div class="mm-pop"><b>Boutique</b><small>${esc(d.shop.address || '')}</small></div>` }); }
     M.keep(ids);
@@ -83,7 +83,7 @@
     if (dl) dl.innerHTML = drivers.length ? drivers.map(r => { const [cls, txt] = driverState(r); return `<div class="lm-row" data-d="${esc(r.id)}"><span class="lm-state ${cls}" aria-hidden="true"></span><span class="m-txt"><b>${esc(r.name || 'Livreur')}</b><small>${esc(txt)}</small></span>${r.lat != null ? '<button type="button" class="icon-action" data-center title="Voir sur la carte" aria-label="Voir ' + esc(r.name || 'le livreur') + ' sur la carte"><i class="fa-solid fa-crosshairs"></i></button>' : ''}${r.phone ? `<a class="icon-action" href="tel:${esc(tel(r.phone))}" title="Appeler" aria-label="Appeler ${esc(r.name || 'le livreur')}"><i class="fa-solid fa-phone"></i></a>` : ''}</div>`; }).join('')
       : '<p class="muted">Aucun livreur. Créez un compte « Livreur » dans Utilisateurs : il active le partage depuis l’écran Livraisons.</p>';
     const ol = host.querySelector('#lmOrders');
-    if (ol) ol.innerHTML = orders.length ? orders.map(o => { const drv = drivers.find(x => x.id === o.driver_id); return `<div class="lm-row" data-o="${esc(o.id)}"><span class="lm-state ${o.status === 'out_for_delivery' ? 'stale' : o.lat != null ? 'live' : ''}" aria-hidden="true"></span><span class="m-txt"><b>${esc(o.number)} · ${esc(o.customer || 'Client')}</b><small>${esc(ST[o.status] || o.status)} · ${esc(drv ? first(drv.name) : 'non attribuée')} · ${o.lat != null ? '📍 position exacte' : esc(o.zone || o.address || 'adresse à préciser')}</small></span>${o.lat != null ? `<button type="button" class="icon-action" data-center title="Voir sur la carte" aria-label="Voir ${esc(o.number)} sur la carte"><i class="fa-solid fa-crosshairs"></i></button>` : askGeo(o)}</div>`; }).join('')
+    if (ol) ol.innerHTML = orders.length ? orders.map(o => { const drv = drivers.find(x => x.id === o.driver_id); return `<div class="lm-row" data-o="${esc(o.id)}"><span class="lm-state ${o.status === 'out_for_delivery' ? 'stale' : o.lat != null ? 'live' : ''}" aria-hidden="true"></span><span class="m-txt"><b>${esc(o.number)}, ${esc(o.customer || 'Client')}</b><small>${esc(ST[o.status] || o.status)}, ${esc(drv ? first(drv.name) : 'non attribuée')}, ${o.lat != null ? 'Position exacte' : esc(o.zone || o.address || 'adresse à préciser')}</small></span>${o.lat != null ? `<button type="button" class="icon-action" data-center title="Voir sur la carte" aria-label="Voir ${esc(o.number)} sur la carte"><i class="fa-solid fa-crosshairs"></i></button>` : askGeo(o)}</div>`; }).join('')
       : '<p class="muted">Aucune commande à livrer pour le moment.</p>';
     host.querySelectorAll('[data-center]').forEach(b => b.onclick = () => {
       const row = b.closest('[data-d],[data-o]'); const id = row.dataset.d ? 'd:' + row.dataset.d : 'o:' + row.dataset.o; const m = V.map?.get(id); if (!m) return;

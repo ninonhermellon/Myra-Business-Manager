@@ -36,18 +36,18 @@
         <div class="kv"><span>N° de commande</span><b>${esc(o.number)}</b></div>
         <div class="kv"><span>Passée le</span><b>${esc(fdt(o.created_at || o.order_date))}</b></div>
         ${o.requested_delivery_at ? `<div class="kv"><span>Livraison souhaitée</span><b>${esc(fdate(o.requested_delivery_at))}</b></div>` : ''}
-        ${o.fulfillment === 'pickup' ? `<div class="kv"><span>Retrait sur place</span><b>${esc(o.pickup_address || 'Adresse communiquée par téléphone')}</b></div>` : `<div class="kv"><span>Adresse de livraison</span><b>${esc([o.delivery_address, o.delivery_zone].filter(Boolean).join(' · ') || '—')}</b></div>`}
+        ${o.fulfillment === 'pickup' ? `<div class="kv"><span>Retrait sur place</span><b>${esc(o.pickup_address || 'Adresse communiquée par téléphone')}</b></div>` : `<div class="kv"><span>Adresse de livraison</span><b>${esc([o.delivery_address, o.delivery_zone].filter(Boolean).join(', ') || 'Non renseigné')}</b></div>`}
         <div class="kv"><span>Dernière mise à jour</span><b>${esc(fdt(o.updated_at))}</b></div></section>
       <section class="box"><div class="box-h">Montants</div>
         <div class="kv"><span>Produits</span><b>${money(o.subtotal)}</b></div>
         ${Number(o.discount) ? `<div class="kv ok"><span>Remise</span><b>− ${money(o.discount)}</b></div>` : ''}
         <div class="kv tot"><span>Total à payer à la boutique</span><b>${money(o.total)}</b></div>
-        ${o.fulfillment === 'pickup' ? '' : `<div class="kv ship"><span>Livraison · à régler directement au livreur</span><b>${Number(o.delivery_fee) ? money(o.delivery_fee) : 'confirmée par téléphone'}</b></div>`}
+        ${o.fulfillment === 'pickup' ? '' : `<div class="kv ship"><span>Livraison, à régler directement au livreur</span><b>${Number(o.delivery_fee) ? money(o.delivery_fee) : 'confirmée par téléphone'}</b></div>`}
         ${o.paid != null && Number(o.paid) > 0 ? `<div class="kv ok"><span>Déjà payé</span><b>${money(o.paid)}</b></div>` : ''}
         ${o.pay ? `<div class="kv ${o.pay.status === 'paid' ? 'ok' : ''}"><span>Paiement</span><b>${payText(o.pay)}</b></div>` : ''}</section>
       ${payOnline(o)}
       <div class="tr-actions">${help ? `<a class="btn btn-wa" href="${esc(help)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Une question ? WhatsApp</a>` : ''}<a class="btn btn-ghost" href="boutique.html"><i class="fa-solid fa-store" aria-hidden="true"></i> Retour à la boutique</a></div>
-      <p class="tr-state ${cancelled ? 'bad' : ''}">${cancelled ? 'Commande annulée' : idx >= 0 ? `Étape ${idx + 1} sur ${STEPS.length} · ${esc(STEPS[idx][1])}` : ''}</p>`;
+      <p class="tr-state ${cancelled ? 'bad' : ''}">${cancelled ? 'Commande annulée' : idx >= 0 ? `Étape ${idx + 1} sur ${STEPS.length}, ${esc(STEPS[idx][1])}` : ''}</p>`;
     out.hidden = false; if (!silent) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     out.querySelector('#geoShare')?.addEventListener('click', shareGeo);
     out.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => startOnline(b, o));
@@ -59,10 +59,10 @@
   const ONL = { mtn_momo: ['MTN MoMo', 'fa-mobile-screen'], airtel_money: ['Airtel Money', 'fa-mobile-screen-button'], card: ['carte bancaire', 'fa-credit-card'] };
   function payText(p) {
     const onl = p.online;
-    if (p.status !== 'paid' && onl && onl.status === 'PENDING') return `Paiement en ligne (${PM[onl.method] || 'SasPay'}) · en attente de confirmation`;
-    if (p.status !== 'paid' && onl && onl.status === 'REVIEW') return `Paiement en ligne (${PM[onl.method] || 'SasPay'}) · en vérification par notre équipe`;
-    if (p.status === 'unpaid' && onl && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(onl.status)) return 'Paiement en ligne non abouti · à régler à la livraison ou en ligne';
-    return `${PM[p.method] || 'À la livraison'} · ${{ paid: 'reçu ✔', to_verify: 'en cours de vérification', refused: 'non retrouvé : à régler à la livraison', unpaid: 'à la livraison' }[p.status] || ''}`;
+    if (p.status !== 'paid' && onl && onl.status === 'PENDING') return `Paiement en ligne (${PM[onl.method] || 'SasPay'}), en attente de confirmation`;
+    if (p.status !== 'paid' && onl && onl.status === 'REVIEW') return `Paiement en ligne (${PM[onl.method] || 'SasPay'}), en vérification par notre équipe`;
+    if (p.status === 'unpaid' && onl && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(onl.status)) return 'Paiement en ligne non abouti, à régler à la livraison ou en ligne';
+    return `${PM[p.method] || 'À la livraison'}, ${{ paid: 'reçu', to_verify: 'en cours de vérification', refused: 'non retrouvé : à régler à la livraison', unpaid: 'à la livraison' }[p.status] || ''}`;
   }
   function payOnline(o) {
     const p = o.pay, methods = (p?.saspay || []).filter(m => ONL[m]);
@@ -88,7 +88,7 @@
     btn.innerHTML = label; out.querySelectorAll('[data-pay]').forEach(b => { b.disabled = false; }); e.textContent = m; e.hidden = false;
   }
 
-  /* V48 : position du livreur et du client — V56 : carte en direct (Leaflet + OpenStreetMap, gratuits) */
+  /* V48 : position du livreur et du client, V56 : carte en direct (Leaflet + OpenStreetMap, gratuits) */
   let refreshT = null;
   const MM = () => window.MyraMap;
   const llOf = p => p && p.lat != null && p.lng != null ? [Number(p.lat), Number(p.lng)] : null;
@@ -100,9 +100,9 @@
     const live = o.status === 'out_for_delivery';
     return `<section class="box geo-box trk-box" aria-live="off">${live ? `<div class="trk-eta" id="trkEta">${etaHtml(fallback(o))}</div>
         <div id="trkMap" class="mm-map" role="region" aria-label="Carte du suivi de la livraison" hidden></div>
-        <p class="trk-hint" id="trkHint" hidden>Durée estimée à titre indicatif · position actualisée automatiquement toutes les 10 secondes environ.</p>` : ''}
+        <p class="trk-hint" id="trkHint" hidden>Durée estimée à titre indicatif, position actualisée automatiquement toutes les 10 secondes environ.</p>` : ''}
       ${o.geo ? '<p class="geo-ok"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Votre position est partagée : le livreur vient directement chez vous. <button type="button" class="linkish" id="geoShare">Mettre à jour</button></p>'
-        : '<div class="geo-ask"><p><b>📍 Aidez le livreur à vous trouver</b><br><small>Partagez votre position exacte (une seule fois, seulement pour cette commande).</small></p><button type="button" class="btn btn-green btn-sm" id="geoShare"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Partager ma position</button></div>'}</section>`;
+        : '<div class="geo-ask"><p><b>Aidez le livreur à vous trouver</b><br><small>Partagez votre position exacte (une seule fois, seulement pour cette commande).</small></p><button type="button" class="btn btn-green btn-sm" id="geoShare"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Partager ma position</button></div>'}</section>`;
   }
   /* Données de secours si la fonction de suivi V56 n'est pas encore installée (position fournie par get_public_order) */
   function fallback(o) {
@@ -115,7 +115,7 @@
     if (!d) return '<span class="ill"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><div><b>Votre commande est en route</b><small>La position du livreur s’affichera ici dès qu’il partagera sa localisation.</small></div>';
     const who = d.name || 'Votre livreur', near = d.distance_m != null && d.distance_m < 200;
     const title = near ? `${who} est tout près de chez vous !` : d.eta_min ? `Arrivée estimée dans ≈ ${d.eta_min} min` : `${who} est en route`;
-    const sub = [near || !d.eta_min ? '' : who, d.distance_m != null ? 'à ' + fmtDist(d.distance_m) : '', 'position mise à jour ' + fmtAge(d.age_s)].filter(Boolean).join(' · ');
+    const sub = [near || !d.eta_min ? '' : who, d.distance_m != null ? 'à ' + fmtDist(d.distance_m) : '', 'position mise à jour ' + fmtAge(d.age_s)].filter(Boolean).join(', ');
     return `<span class="ill"><i class="fa-solid fa-${near ? 'bell' : 'motorcycle'}" aria-hidden="true"></i></span><div><b>${esc(title)}</b><small>${esc(sub)}</small></div>`;
   }
   const TRK = { t: null, o: null, phone: '', rpc: true, map: null, making: null, last: null, seq: 0, paused: false };
@@ -133,7 +133,7 @@
     let t = null;
     try {
       const { data, error } = await sb.rpc('get_public_tracking', { p_number: o.number, p_phone: TRK.phone });
-      if (error) { if (/get_public_tracking|schema cache|PGRST202|42883/i.test(`${error.message} ${error.code}`)) TRK.rpc = false; } else t = data;
+      if (error) { if (/get_public_tracking|schema cache|PGRST202|42883/i.test(`${error.message} ${error.code}`)) TRK.rpc = false; } else if (!data?.error) t = data;
     } catch (_) {}
     if (seq !== TRK.seq) return;
     if (!t) {
@@ -174,7 +174,8 @@
     const b = e.currentTarget; if (!navigator.geolocation) { notice('Localisation indisponible', 'La localisation n’est pas disponible sur cet appareil. Vous pouvez indiquer un repère au livreur par téléphone.'); return; }
     b.disabled = true; b.textContent = 'Localisation…';
     navigator.geolocation.getCurrentPosition(async p => {
-      const { error } = await sb.rpc('set_order_location', { p_number: form.number.value.trim().toUpperCase(), p_phone: form.phone.value.trim(), p_lat: p.coords.latitude, p_lng: p.coords.longitude });
+      const { data: saved, error } = await sb.rpc('set_order_location', { p_number: form.number.value.trim().toUpperCase(), p_phone: form.phone.value.trim(), p_lat: p.coords.latitude, p_lng: p.coords.longitude });
+      if (!error && saved === false) { b.disabled = false; b.textContent = 'Réessayer'; notice('Position non envoyée', 'Commande introuvable. Vérifiez le numéro de commande et le téléphone.', 'bad'); return; }
       if (error) { b.disabled = false; b.textContent = 'Réessayer'; notice('Position non envoyée', /^[A-ZÀ-Ü]/.test(error.message) ? error.message : 'Envoi impossible, réessayez dans un instant.', 'bad'); return; }
       lookup(true);
     }, () => { b.disabled = false; b.textContent = 'Partager ma position'; notice('Autorisez la localisation', 'Autorisez la localisation dans votre navigateur (icône à gauche de l’adresse du site) pour partager votre position, puis réessayez.'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
@@ -182,7 +183,7 @@
 
   async function lookup(silent) {
     const { data, error } = await sb.rpc('get_public_order', { p_number: form.number.value.trim().toUpperCase(), p_phone: form.phone.value.trim() });
-    if (error || !data) return; try { const { data: pay } = await sb.rpc('get_public_order_payment', { p_number: data.number, p_phone: form.phone.value.trim() }); if (pay) data.pay = pay; } catch (_) {}
+    if (error || !data || data.error) return; try { const { data: pay } = await sb.rpc('get_public_order_payment', { p_number: data.number, p_phone: form.phone.value.trim() }); if (pay) data.pay = pay; } catch (_) {}
     render(data, silent);
   }
   form.addEventListener('submit', async e => {
@@ -193,7 +194,7 @@
     const btn = form.querySelector('button[type=submit]'); btn.disabled = true; const label = btn.innerHTML; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Recherche…';
     const { data, error } = await sb.rpc('get_public_order', { p_number: num, p_phone: phone });
     btn.disabled = false; btn.innerHTML = label;
-    if (error || !data) { out.hidden = true; const m = error?.message || ''; err.textContent = /^[A-ZÀ-Ü][^]*\.$/.test(m) && !/function|permission|schema/i.test(m) ? m : (navigator.onLine ? 'Recherche impossible pour le moment. Réessayez dans un instant.' : 'Pas de connexion Internet.'); err.hidden = false; return; }
+    if (error || !data || data.error) { out.hidden = true; const m = error?.message || data?.error || ''; err.textContent = /^[A-ZÀ-Ü][^]*\.$/.test(m) && !/function|permission|schema/i.test(m) ? m : (navigator.onLine ? 'Recherche impossible pour le moment. Réessayez dans un instant.' : 'Pas de connexion Internet.'); err.hidden = false; return; }
     try { const r = store.get('myra_shop_orders', []).filter(x => x !== data.number); r.unshift(data.number); localStorage.setItem('myra_shop_orders', JSON.stringify(r.slice(0, 6))); } catch (_) {}
     history.replaceState(null, '', '?n=' + encodeURIComponent(data.number));
     try { const { data: pay } = await sb.rpc('get_public_order_payment', { p_number: num, p_phone: phone }); if (pay) data.pay = pay; } catch (_) {}

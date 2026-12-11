@@ -1,4 +1,4 @@
-/* Myra V36 — Centre de notifications : historique (base de données, temps réel), lu / non lu par personne,
+/* Myra V36, Centre de notifications : historique (base de données, temps réel), lu / non lu par personne,
    onglets, filtre par type, tri, alertes « à traiter ». Une seule source (MyraNotif) pour la cloche et la page. */
 (() => {
   const X = window.MyraX, { A, esc } = X;
@@ -17,7 +17,7 @@
     const d = new Date(iso), s = (Date.now() - d) / 1000;
     if (s < 60) return 'à l’instant'; if (s < 3600) return `il y a ${Math.floor(s / 60)} min`; if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
     if (s < 7 * 86400) return d.toLocaleDateString('fr-FR', { weekday: 'long' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   };
   const dayLabel = iso => {
     const d = new Date(iso), t = new Date(); const k = x => x.toISOString().slice(0, 10);
@@ -101,7 +101,7 @@
     const [label, ico, cls] = kindOf(n.kind);
     return `<div class="nc-item ${n.read ? '' : 'unread'}" data-id="${esc(n.id)}">
       <button type="button" class="nc-main" data-open="${esc(n.id)}"><span class="nc-ico ${cls}"><i class="fa-solid ${ico}" aria-hidden="true"></i></span>
-        <span class="nc-txt"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<em>${esc(label)} · ${esc(rel(n.created_at))}</em></span></button>
+        <span class="nc-txt"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<em>${esc(label)}, ${esc(rel(n.created_at))}</em></span></button>
       <button type="button" class="nc-toggle" data-toggle="${esc(n.id)}" title="${n.read ? 'Marquer comme non lue' : 'Marquer comme lue'}" aria-label="${n.read ? 'Marquer comme non lue' : 'Marquer comme lue'}"><i class="${n.read ? 'fa-regular fa-circle' : 'fa-solid fa-circle'}" aria-hidden="true"></i></button></div>`;
   }
 

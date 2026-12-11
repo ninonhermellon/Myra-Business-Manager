@@ -1,4 +1,4 @@
-/* LSM Business Manager V48 — Messages automatiques aux clients : commande confirmée, prête, en route, livrée (avec lien d'avis),
+/* LSM Business Manager V48, Messages automatiques aux clients : commande confirmée, prête, en route, livrée (avec lien d'avis),
    anniversaire (avec code promo personnel), relance des clients inactifs, reçu, lien de paiement.
    Mode « un toucher » (par défaut) : les messages sont préparés, l'équipe les envoie sur WhatsApp en un geste.
    Mode « automatique » : envoyés seuls par l'API WhatsApp Business ou par SMS (une fois les secrets ajoutés dans Supabase). */
@@ -27,7 +27,7 @@
       const body = host.querySelector('#mqBody');
       if (tab !== 'settings') {
         body.innerHTML = (list || []).length ? (list || []).map(m => `<div class="mq-row" data-id="${m.id}"><span class="mq-ico"><i class="fa-solid ${(KIND[m.kind] || KIND.custom)[1]}"></i></span>
-            <div class="mq-txt"><b>${esc(m.customers?.full_name || m.phone)}</b> <small class="muted">${esc((KIND[m.kind] || KIND.custom)[0])} · ${fdate(m.created_at)}${m.sent_at ? ' · envoyé le ' + fdate(m.sent_at) : ''}${m.error ? ' · ' + esc(m.error) : ''}</small><p>${esc(m.body)}</p></div>
+            <div class="mq-txt"><b>${esc(m.customers?.full_name || m.phone)}</b> <small class="muted">${esc((KIND[m.kind] || KIND.custom)[0])}, ${fdate(m.created_at)}${m.sent_at ? ', envoyé le ' + fdate(m.sent_at) : ''}${m.error ? ', ' + esc(m.error) : ''}</small><p>${esc(m.body)}</p></div>
             ${m.status === 'pending' ? `<div class="mq-act"><a class="btn primary sm" target="_blank" rel="noopener" data-send href="https://wa.me/${X.waNumber(m.phone)}?text=${encodeURIComponent(m.body)}"><i class="fa-brands fa-whatsapp"></i> Envoyer</a><button type="button" class="btn light sm" data-skip>Ignorer</button></div>`
               : m.status !== 'sent' ? '<div class="mq-act"><button type="button" class="btn light sm" data-retry>Remettre à envoyer</button></div>' : ''}</div>`).join('')
           : `<div class="empty"><span class="empty-ico"><i class="fa-solid fa-envelope-open"></i></span><b>${tab === 'pending' ? 'Aucun message en attente' : 'Rien ici'}</b><p>${tab === 'pending' ? 'Les messages apparaissent quand une commande avance, chaque matin pour les anniversaires et les relances.' : ''}</p></div>`;
@@ -38,13 +38,13 @@
         return;
       }
       const T = set.templates || {};
-      const DEF = { order_confirmed: 'Bonjour {prenom} ! Votre commande {commande} ({total}) est confirmée. Suivez-la ici : {lien} — Les saveurs de Myra', order_ready: 'Bonjour {prenom}, votre commande {commande} est prête ! Vous pouvez venir la récupérer{adresse}. À très vite — Les saveurs de Myra',
-        out_for_delivery: 'Bonjour {prenom}, votre commande {commande} est en route 🛵 Suivez votre livreur ici : {lien}', delivered: 'Merci {prenom} pour votre commande {commande} ! Votre avis compte beaucoup pour nous (1 minute) : {avis}',
-        inactive: 'Bonjour {prenom}, cela fait un moment ! 😊 Nos marinades faites maison vous attendent : {boutique} — Les saveurs de Myra', birthday: 'Joyeux anniversaire {prenom} ! 🎉 Les saveurs de Myra vous offrent -{remise} % avec le code {code}, valable {jours} jours : {boutique}',
+      const DEF = { order_confirmed: 'Bonjour {prenom} ! Votre commande {commande} ({total}) est confirmée. Suivez-la ici : {lien}. Les saveurs de Myra', order_ready: 'Bonjour {prenom}, votre commande {commande} est prête ! Vous pouvez venir la récupérer{adresse}. À très vite, Les saveurs de Myra',
+        out_for_delivery: 'Bonjour {prenom}, votre commande {commande} est en route. Suivez votre livreur ici : {lien}', delivered: 'Merci {prenom} pour votre commande {commande} ! Votre avis compte beaucoup pour nous (1 minute) : {avis}',
+        inactive: 'Bonjour {prenom}, cela fait un moment ! Nos marinades faites maison vous attendent : {boutique}. Les saveurs de Myra', birthday: 'Joyeux anniversaire {prenom} ! Les saveurs de Myra vous offrent -{remise} % avec le code {code}, valable {jours} jours : {boutique}',
         receipt: 'Merci {prenom} pour votre achat chez Les saveurs de Myra ! Votre reçu : {lien}', payment_link: 'Bonjour {prenom}, voici le lien pour régler {libelle} ({total}) en toute sécurité : {lien}' };
       body.innerHTML = `<form id="mqSet"><section class="card"><div class="card-head"><h3><i class="fa-solid fa-sliders"></i> Mode d’envoi</h3></div><div class="form-grid">
           <label class="field">Mode<select name="mode"><option value="manual" ${set.mode !== 'auto' ? 'selected' : ''}>En un toucher (WhatsApp de l’équipe)</option><option value="auto" ${set.mode === 'auto' ? 'selected' : ''}>Automatique (API)</option></select></label>
-          <label class="field">Canal automatique<select name="channel"><option value="whatsapp" ${set.channel !== 'sms' ? 'selected' : ''}>WhatsApp Business ${api.whatsapp ? '✔ configuré' : '(non configuré)'}</option><option value="sms" ${set.channel === 'sms' ? 'selected' : ''}>SMS ${api.sms ? '✔ configuré' : '(non configuré)'}</option></select></label>
+          <label class="field">Canal automatique<select name="channel"><option value="whatsapp" ${set.channel !== 'sms' ? 'selected' : ''}>WhatsApp Business ${api.whatsapp ? 'configuré' : '(non configuré)'}</option><option value="sms" ${set.channel === 'sms' ? 'selected' : ''}>SMS ${api.sms ? 'configuré' : '(non configuré)'}</option></select></label>
           <label class="field">Relancer un client sans achat depuis (jours)<input name="inactive_days" type="number" min="15" max="365" value="${set.inactive_days || 45}"></label>
           <label class="field">Remise d’anniversaire (%)<input name="birthday_discount" type="number" min="1" max="50" step="1" value="${Number(set.birthday_discount || 10)}"></label>
           <label class="field">Validité du code d’anniversaire (jours)<input name="birthday_valid_days" type="number" min="1" max="60" value="${set.birthday_valid_days || 14}"></label>

@@ -1,4 +1,4 @@
-/* LSM Business Manager V47 — Bouton « + » : tout ajouter depuis n'importe quel écran
+/* LSM Business Manager V47, Bouton « + » : tout ajouter depuis n'importe quel écran
    (vente, caisse rapide, commande, encaissement, devis, retour, client, produit, stock, production, inventaire,
    matières premières, recette, approvisionnement, fournisseur, dépense, trésorerie, bon cadeau).
    Chaque raccourci n'apparaît que si le rôle de l'utilisateur a accès à l'écran correspondant. */
@@ -20,25 +20,25 @@
   // [groupe, icône, titre, détail, écran, action, couleur, rubrique des droits, rôles qui peuvent créer (vide = tous ceux qui voient la rubrique)]
   const STOCK = ['manager', 'stock_manager'];
   const ITEMS = () => [
-    ['Ventes & clients', 'fa-receipt', 'Vente', 'Facture, livraison, encaissement', 'sales', () => A().openSaleWorkflow(), 'green', 'sales'],
-    ['Ventes & clients', 'fa-cash-register', 'Caisse rapide', 'Vente au comptoir en 1 clic', 'pos', () => A().navigate('pos'), 'green', 'pos'],
-    ['Ventes & clients', 'fa-bag-shopping', 'Commande client', 'À préparer et livrer', 'commandes', () => A().openOrderWorkflow(), 'green', 'commandes'],
-    ['Ventes & clients', 'fa-money-bill-transfer', 'Encaissement', 'Paiement d’une vente', 'payments', () => A().openPaymentWorkflow(), 'green', 'finances', ['manager', 'sales', 'accountant']],
-    ['Ventes & clients', 'fa-user-plus', 'Client', 'Fiche client et fidélité', 'customers', form('customers'), 'green', 'customers'],
-    ['Ventes & clients', 'fa-file-signature', 'Devis', 'Proposition de prix', 'quotes', form('quotes'), 'green', 'sales'],
-    ['Ventes & clients', 'fa-rotate-left', 'Retour client', 'Remboursement ou avoir', 'returns', () => goAndClick('returns', '#rtNew'), 'green', 'returns', ['manager', 'sales']],
-    ['Produits & stock', 'fa-box', 'Produit', 'Photos, prix, description', 'products', form('products'), 'gold', 'products', STOCK],
-    ['Produits & stock', 'fa-right-left', 'Entrée / sortie de stock', 'Ajustement, perte, réception', 'product_movements', form('product_movements'), 'gold', 'products', STOCK],
-    ['Produits & stock', 'fa-industry', 'Lot de production', 'Fabrication du jour', 'production_batches', form('production_batches'), 'gold', 'products', [...STOCK, 'employee']],
-    ['Produits & stock', 'fa-clipboard-check', 'Inventaire', 'Compter le stock réel', 'inventory', () => A().navigate('inventory'), 'gold', 'inventory', STOCK],
-    ['Produits & stock', 'fa-wheat-awn', 'Matière première', 'Ingrédient, emballage', 'raw_materials', form('raw_materials'), 'gold', 'products', STOCK],
-    ['Produits & stock', 'fa-dolly', 'Mouvement de matière', 'Entrée ou sortie d’ingrédient', 'raw_material_movements', form('raw_material_movements'), 'gold', 'products', STOCK],
-    ['Produits & stock', 'fa-book-open', 'Recette', 'Composition d’un produit', 'recipes', form('recipes'), 'gold', 'products', STOCK],
-    ['Achats & argent', 'fa-truck-ramp-box', 'Approvisionnement', 'Commande fournisseur', 'purchase_orders', () => A().openPurchaseWorkflow(), 'blue', 'products', [...STOCK, 'accountant']],
-    ['Achats & argent', 'fa-handshake', 'Fournisseur', 'Nouveau fournisseur', 'suppliers', form('suppliers'), 'blue', 'products', [...STOCK, 'accountant']],
-    ['Achats & argent', 'fa-wallet', 'Dépense', 'Charge ou sortie d’argent', 'expenses', form('expenses'), 'blue', 'finances', ['manager', 'accountant']],
-    ['Achats & argent', 'fa-vault', 'Apport / retrait', 'Mouvement de trésorerie', 'treasury', () => A().navigate('treasury'), 'blue', 'treasury', ['accountant']],
-    ['Achats & argent', 'fa-gift', 'Bon cadeau', 'Carte cadeau client', 'gift_cards', () => goAndClick('gift_cards', '#addBtn'), 'blue', 'gift_cards']
+    ['Ventes et clients', 'fa-receipt', 'Vente', 'Facture, livraison, encaissement', 'sales', () => A().openSaleWorkflow(), 'green', 'sales'],
+    ['Ventes et clients', 'fa-cash-register', 'Caisse rapide', 'Vente au comptoir en 1 clic', 'pos', () => A().navigate('pos'), 'green', 'pos'],
+    ['Ventes et clients', 'fa-bag-shopping', 'Commande client', 'À préparer et livrer', 'commandes', () => A().openOrderWorkflow(), 'green', 'commandes'],
+    ['Ventes et clients', 'fa-money-bill-transfer', 'Encaissement', 'Paiement d’une vente', 'payments', () => A().openPaymentWorkflow(), 'green', 'finances', ['manager', 'sales', 'accountant']],
+    ['Ventes et clients', 'fa-user-plus', 'Client', 'Fiche client et fidélité', 'customers', form('customers'), 'green', 'customers'],
+    ['Ventes et clients', 'fa-file-signature', 'Devis', 'Proposition de prix', 'quotes', form('quotes'), 'green', 'sales'],
+    ['Ventes et clients', 'fa-rotate-left', 'Retour client', 'Remboursement ou avoir', 'returns', () => goAndClick('returns', '#rtNew'), 'green', 'returns', ['manager', 'sales']],
+    ['Produits et stock', 'fa-box', 'Produit', 'Photos, prix, description', 'products', form('products'), 'gold', 'products', STOCK],
+    ['Produits et stock', 'fa-right-left', 'Entrée / sortie de stock', 'Ajustement, perte, réception', 'product_movements', form('product_movements'), 'gold', 'products', STOCK],
+    ['Produits et stock', 'fa-industry', 'Lot de production', 'Fabrication du jour', 'production_batches', form('production_batches'), 'gold', 'products', [...STOCK, 'employee']],
+    ['Produits et stock', 'fa-clipboard-check', 'Inventaire', 'Compter le stock réel', 'inventory', () => A().navigate('inventory'), 'gold', 'inventory', STOCK],
+    ['Produits et stock', 'fa-wheat-awn', 'Matière première', 'Ingrédient, emballage', 'raw_materials', form('raw_materials'), 'gold', 'products', STOCK],
+    ['Produits et stock', 'fa-dolly', 'Mouvement de matière', 'Entrée ou sortie d’ingrédient', 'raw_material_movements', form('raw_material_movements'), 'gold', 'products', STOCK],
+    ['Produits et stock', 'fa-book-open', 'Recette', 'Composition d’un produit', 'recipes', form('recipes'), 'gold', 'products', STOCK],
+    ['Achats et argent', 'fa-truck-ramp-box', 'Approvisionnement', 'Commande fournisseur', 'purchase_orders', () => A().openPurchaseWorkflow(), 'blue', 'products', [...STOCK, 'accountant']],
+    ['Achats et argent', 'fa-handshake', 'Fournisseur', 'Nouveau fournisseur', 'suppliers', form('suppliers'), 'blue', 'products', [...STOCK, 'accountant']],
+    ['Achats et argent', 'fa-wallet', 'Dépense', 'Charge ou sortie d’argent', 'expenses', form('expenses'), 'blue', 'finances', ['manager', 'accountant']],
+    ['Achats et argent', 'fa-vault', 'Apport / retrait', 'Mouvement de trésorerie', 'treasury', () => A().navigate('treasury'), 'blue', 'treasury', ['accountant']],
+    ['Achats et argent', 'fa-gift', 'Bon cadeau', 'Carte cadeau client', 'gift_cards', () => goAndClick('gift_cards', '#addBtn'), 'blue', 'gift_cards']
   ].filter(i => {
     if (A().isPage && !A().isPage(i[4]) && !A().config?.[i[4]]) return false;     // écran absent de cette version
     const P = window.MyraPerm; if (!P || P.all()) return true;                     // propriétaire / administrateur : tout

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <!-- SEO:BEGIN — généré par tools/seo-build.js, ne pas modifier à la main -->
-  <title>LSM Business Manager · Les saveurs de Myra</title>
+  <!-- SEO:BEGIN, généré par tools/seo-build.js, ne pas modifier à la main -->
+  <title>LSM Business Manager, Les saveurs de Myra</title>
   <meta name="description" content="Espace de gestion des Saveurs de Myra : ventes, commandes, clients, fidélité et stocks. Accès réservé à l’équipe.">
   <meta name="robots" content="noindex, follow">
   <meta name="theme-color" content="#033B02">
@@ -20,7 +20,7 @@
   <meta property="og:site_name" content="Les Saveurs de Myra">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:url" content="https://lessaveursdemyra.vercel.app/">
-  <meta property="og:title" content="LSM Business Manager — Les saveurs de Myra">
+  <meta property="og:title" content="LSM Business Manager, Les saveurs de Myra">
   <meta property="og:description" content="Ventes, commandes, clients et stocks des Saveurs de Myra, sur ordinateur et téléphone.">
   <meta property="og:image" content="https://lessaveursdemyra.vercel.app/assets/og/og-app.jpg">
   <meta property="og:image:secure_url" content="https://lessaveursdemyra.vercel.app/assets/og/og-app.jpg">
@@ -32,7 +32,7 @@
   <meta property="og:image:width" content="1080">
   <meta property="og:image:height" content="1080">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="LSM Business Manager — Les saveurs de Myra">
+  <meta name="twitter:title" content="LSM Business Manager, Les saveurs de Myra">
   <meta name="twitter:description" content="Ventes, commandes, clients et stocks des Saveurs de Myra, sur ordinateur et téléphone.">
   <meta name="twitter:image" content="https://lessaveursdemyra.vercel.app/assets/og/og-app.jpg">
   <meta name="twitter:image:alt" content="LSM Business Manager, l’espace de gestion des Saveurs de Myra">
@@ -42,16 +42,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Myra Manager">
   <script>/* Affichage choisi sur cet appareil (thème, taille du texte), appliqué avant le premier affichage */try{var d=JSON.parse(localStorage.getItem('myra_display')||'{}'),r=document.documentElement;if(d.theme==='dark'||(d.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))r.classList.add('theme-dark');if(d.size==='lg'||d.size==='xl')r.classList.add('text-'+d.size)}catch(e){}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fontawesome-6.5.2/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/ux.css">
-  <link rel="stylesheet" href="css/pro.css">
-  <link rel="stylesheet" href="css/v28.css">
-  <link rel="stylesheet" href="css/ext.css">
-  <link rel="stylesheet" href="css/mobile.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <a class="skip-link" href="#pageContent">Aller au contenu</a>
@@ -61,7 +56,7 @@
   </div>
   <div id="authView" class="auth-shell hidden" role="main">
     <div class="auth-card">
-      <img class="auth-logo" src="assets/logo-admin.webp" alt="Les saveurs de Myra">
+      <img class="auth-logo" src="assets/logo-admin.webp" alt="Les saveurs de Myra" width="96" height="96">
       <p class="eyebrow">LES SAVEURS DE MYRA</p>
       <h1>Myra Business<br>Manager</h1>
       <p class="muted">Gérez simplement vos ventes, vos clients et vos stocks.</p>
@@ -90,7 +85,7 @@
     <div class="scrim" id="scrim" aria-hidden="true"></div>
     <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
       <div class="brand">
-        <img class="sidebar-logo" src="assets/logo-admin.webp" alt="Logo Les saveurs de Myra">
+        <img class="sidebar-logo" src="assets/logo-admin.webp" alt="Logo Les saveurs de Myra" width="48" height="48">
         <div>
           <b>LSM</b>
           <small>BUSINESS MANAGER</small>
@@ -199,6 +194,8 @@
   <script src="js/ext/livraisons.js"></script>
   <script src="js/ext/carte.js"></script>
   <script src="js/ext/ventes-plus.js"></script>
+  <script src="js/ext/devis.js"></script>
+  <script src="js/ext/recettes.js"></script>
   <script src="js/ext/securite.js"></script>
   <script src="js/ext/partage.js"></script>
   <script src="js/ext/recu-image.js"></script>
