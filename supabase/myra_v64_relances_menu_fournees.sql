@@ -42,16 +42,17 @@ create unique index customer_messages_once_idx on public.customer_messages (kind
   where related_id is not null and kind <> all (array['birthday','inactive','custom','recall','unpaid']::text[]);
 
 -- Modèles de messages : identiques + 2 nouveaux
+-- Textes par défaut alignés sur ceux affichés dans « Messages automatiques » (règle V62 : ni tiret long ni émoji)
 create or replace function private.myra_msg_template(p_kind text)
  returns text language sql stable set search_path to ''
 as $function$
   select coalesce(nullif(trim((select templates->>p_kind from public.message_settings limit 1)), ''), case p_kind
-    when 'order_confirmed' then 'Bonjour {prenom} ! Votre commande {commande} ({total}) est confirmée. Suivez-la ici : {lien} — Les saveurs de Myra'
-    when 'order_ready' then 'Bonjour {prenom}, votre commande {commande} est prête ! Vous pouvez venir la récupérer{adresse}. À très vite — Les saveurs de Myra'
-    when 'out_for_delivery' then 'Bonjour {prenom}, votre commande {commande} est en route 🛵 Suivez votre livreur ici : {lien}'
+    when 'order_confirmed' then 'Bonjour {prenom} ! Votre commande {commande} ({total}) est confirmée. Suivez-la ici : {lien}. Les saveurs de Myra'
+    when 'order_ready' then 'Bonjour {prenom}, votre commande {commande} est prête ! Vous pouvez venir la récupérer{adresse}. À très vite, Les saveurs de Myra'
+    when 'out_for_delivery' then 'Bonjour {prenom}, votre commande {commande} est en route. Suivez votre livreur ici : {lien}'
     when 'delivered' then 'Merci {prenom} pour votre commande {commande} ! Votre avis compte beaucoup pour nous (1 minute) : {avis}'
-    when 'inactive' then 'Bonjour {prenom}, cela fait un moment ! 😊 Nos marinades faites maison vous attendent : {boutique} — Les saveurs de Myra'
-    when 'birthday' then 'Joyeux anniversaire {prenom} ! 🎉 Les saveurs de Myra vous offrent -{remise} % avec le code {code}, valable {jours} jours : {boutique}'
+    when 'inactive' then 'Bonjour {prenom}, cela fait un moment ! Nos marinades faites maison vous attendent : {boutique}. Les saveurs de Myra'
+    when 'birthday' then 'Joyeux anniversaire {prenom} ! Les saveurs de Myra vous offrent -{remise} % avec le code {code}, valable {jours} jours : {boutique}'
     when 'receipt' then 'Merci {prenom} pour votre achat chez Les saveurs de Myra ! Votre reçu : {lien}'
     when 'payment_link' then 'Bonjour {prenom}, voici le lien pour régler {libelle} ({total}) en toute sécurité : {lien}'
     when 'unpaid' then 'Bonjour {prenom}, petit rappel : il reste {total} à régler pour votre achat {commande} (paiement prévu le {date}). Vous pouvez payer ici en toute sécurité : {lien}. Merci pour votre confiance, Les saveurs de Myra'

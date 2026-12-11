@@ -3823,3 +3823,33 @@ html.is-offline #connectionDot{background:#d97706!important}
 .ext-dash:not(:empty){animation:dashFade .18s ease-out}
 @keyframes dashFade{from{opacity:.4}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ext-dash:not(:empty){animation:none}}
+
+/* V63 : relances des ventes à crédit */
+.rl-preview{white-space:pre-wrap;padding:14px 16px;border:1px solid var(--line-2,#e3ebe5);border-radius:14px;background:#f8faf8;color:#24372a;font-size:13px;line-height:1.55}
+.customer-stats .due-stat{display:flex;flex-direction:column;gap:4px}
+.customer-stats .due-stat .tone{align-self:flex-start}
+.cr-sales{margin:0 0 18px}
+.cr-sales-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;margin-bottom:10px}
+.cr-sales-head h3{margin:0;font-size:15px;color:#24372a}
+.cr-sales-head h3 i{color:var(--leaf)}
+.cr-act{white-space:nowrap;text-align:right}
+.cr-act .btn{margin:2px 0}
+@media (max-width:760px){.cr-act{white-space:normal;text-align:left}}
+
+/* V63 : menu personnalisé */
+.nav-pins{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.nav-pins-head{padding:8px 11px 6px;color:var(--green);font:800 9px/1.2 "DM Sans",sans-serif;text-transform:uppercase;letter-spacing:.6px}
+.nav-custom{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:9px 11px;border:1px dashed var(--line-2,#e3ebe5);border-radius:9px;background:transparent;color:#68776d;font:600 12px/1.3 "DM Sans",sans-serif;text-align:left;cursor:pointer}
+.nav-custom:hover{color:var(--green);border-color:#c9d8cb;background:#f6f9f6}
+.nav-custom small{font-weight:500;opacity:.8}
+.mp-pins ol{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.mp-pins li,.mp-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line-2,#e3ebe5);border-radius:11px;background:#fff}
+.mp-pins li{background:#f4f9f1}
+.mp-pins li>span,.mp-row>span{flex:1;min-width:0;font-size:13px}
+.mp-pins h4,.mp-group h4{margin:14px 0 8px;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#5d6a60}
+.mp-group{display:grid;gap:6px}
+.mp-group h4{margin-bottom:2px}
+.mp-row.is-hidden>span,.mp-row.is-hidden>i:first-child{opacity:.45}
+.mp-row .icon-action.on{color:#b7860b;border-color:#f1dc9d;background:#fff8e3}
+.mp-row .icon-action[disabled],.mp-pins .icon-action[disabled]{opacity:.4;cursor:not-allowed}
+.mp-fold{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
