@@ -24,13 +24,13 @@
     const w = S.weightOf(p); const wa = S.waLink(`Bonjour, je souhaite commander : ${p.name}`);
     box.innerHTML = `
       <div class="mq-p-media">
-        <div class="mq-main">${imgs.length ? `<img id="mqMain" src="${esc(imgs[0])}" alt="${esc(p.name)} — photo 1 sur ${imgs.length}" width="600" height="600">` : '<span class="ph"><i class="fa-solid fa-jar" aria-hidden="true"></i></span>'}</div>
+        <div class="mq-main">${imgs.length ? `<img id="mqMain" src="${esc(imgs[0])}" alt="${esc(p.name)}, photo 1 sur ${imgs.length}" width="600" height="600">` : '<span class="ph"><i class="fa-solid fa-jar" aria-hidden="true"></i></span>'}</div>
         ${imgs.length > 1 ? `<div class="mq-thumbs" role="group" aria-label="Photos du produit">${imgs.map((u, i) => `<button type="button" data-img="${i}" class="${i ? '' : 'on'}" aria-label="Voir la photo ${i + 1}" aria-pressed="${!i}"><img src="${esc(u)}" alt="" loading="lazy" width="64" height="64"></button>`).join('')}</div>` : ''}
       </div>
       <div class="mq-p-body">
         <small class="pd-cat">${esc(p.category || 'Marinade naturelle')}</small>
         <h3>${esc(p.name)}</h3>
-        ${p.reviews ? `<p class="mq-rate">${stars(p.rating)} <span>${Number(p.rating).toFixed(1).replace('.', ',')} / 5 · ${p.reviews} avis clients</span></p>` : ''}
+        ${p.reviews ? `<p class="mq-rate">${stars(p.rating)} <span>${Number(p.rating).toFixed(1).replace('.', ',')} / 5, ${p.reviews} avis clients</span></p>` : ''}
         <p class="mq-meta">${p.available ? '<span class="avail">Disponible</span>' : '<span class="avail wait">Sur commande</span>'}${w ? `<span>Poids net : <b>${esc(w)}</b></span>` : ''}</p>
         ${list.length > 1 ? `<div class="pd-formats" role="group" aria-label="Formats"><span>Formats</span>${list.map(x => `<button type="button" data-fmt="${esc(x.id)}" class="${x.id === p.id ? 'on' : ''}" aria-pressed="${x.id === p.id}">${esc(S.weightOf(x) || x.name)}</button>`).join('')}</div>` : ''}
         <p class="mq-price">${S.money(p.price)}${p.unit ? `<small> / ${esc(p.unit)}</small>` : ''}</p>
@@ -44,7 +44,7 @@
       </div>`;
     box.setAttribute('aria-busy', 'false');
     box.querySelectorAll('[data-img]').forEach(b => b.onclick = () => {
-      const i = Number(b.dataset.img), m = box.querySelector('#mqMain'); m.src = imgs[i]; m.alt = `${p.name} — photo ${i + 1} sur ${imgs.length}`;
+      const i = Number(b.dataset.img), m = box.querySelector('#mqMain'); m.src = imgs[i]; m.alt = `${p.name}, photo ${i + 1} sur ${imgs.length}`;
       box.querySelectorAll('[data-img]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     });
     box.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { cur = b.dataset.fmt; render(); });

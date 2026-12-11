@@ -1,4 +1,4 @@
-/* LSM Business Manager — couche d'expérience (chargée après app.js)
+/* LSM Business Manager, couche d'expérience (chargée après app.js)
    Palette de commandes, création rapide, notifications, navigation mobile,
    routage par URL, états de chargement, accessibilité des modales. */
 (() => {
@@ -119,8 +119,8 @@
     const match = (label, extra = '') => { if (!t.length) return 3; const l = norm(label), all = l + ' ' + norm(extra); if (!t.every(x => all.includes(x))) return -1; return l.startsWith(t[0]) ? 0 : l.includes(t[0]) ? 1 : 2; };
     const out = [];
     const push = (group, arr, limit) => { arr.filter(x => x.score >= 0).sort((a, b) => a.score - b.score).slice(0, limit).forEach(x => out.push({ ...x, group })); };
-    const actions = quickItems().map(([ico, label, sub, run]) => ({ icon: ico, label, sub: 'Action rapide · ' + sub, run, score: match(label, 'creer ajouter nouveau ' + sub) }));
-    actions.push({ icon: 'fa-table-columns', label: store.get('myra_compact', false) ? 'Affichage confortable' : 'Affichage compact', sub: 'Préférence · densité des tableaux', run: () => { store.set('myra_compact', !store.get('myra_compact', false)); applyDensity(); UI.toast?.('Affichage mis à jour.'); }, score: match('affichage compact confortable densite') });
+    const actions = quickItems().map(([ico, label, sub, run]) => ({ icon: ico, label, sub: 'Action rapide, ' + sub, run, score: match(label, 'creer ajouter nouveau ' + sub) }));
+    actions.push({ icon: 'fa-table-columns', label: store.get('myra_compact', false) ? 'Affichage confortable' : 'Affichage compact', sub: 'Préférence, densité des tableaux', run: () => { store.set('myra_compact', !store.get('myra_compact', false)); applyDensity(); UI.toast?.('Affichage mis à jour.'); }, score: match('affichage compact confortable densite') });
     push('Actions', actions, q ? 4 : 5);
     if (!q) {
       const rec = recents().filter(id => A.isPage(id)).slice(0, 4).map(id => ({ icon: 'fa-clock-rotate-left', label: A.pageTitle(id), sub: 'Consulté récemment', run: () => A.navigate(id), score: 0 }));
@@ -129,11 +129,11 @@
     const pages = A.groups.flatMap(g => g.items.map(([id, label, ico]) => ({ icon: ico, label, sub: g.label, run: () => A.navigate(id), score: match(label, g.label + ' ' + id) })));
     push('Pages', pages, q ? 6 : 30);
     if (q) {
-      const customers = get('table:customers', 'dashboard:customers').map(c => ({ icon: 'fa-user', label: c.full_name || 'Client', sub: [c.company_name, c.phone].filter(Boolean).join(' · ') || 'Client', run: () => A.openCustomerDetail(c.id), score: match(c.full_name, [c.company_name, c.phone, c.email].join(' ')) }));
+      const customers = get('table:customers', 'dashboard:customers').map(c => ({ icon: 'fa-user', label: c.full_name || 'Client', sub: [c.company_name, c.phone].filter(Boolean).join(', ') || 'Client', run: () => A.openCustomerDetail(c.id), score: match(c.full_name, [c.company_name, c.phone, c.email].join(' ')) }));
       push('Clients', customers, 5);
       const custMap = new Map(get('table:customers', 'dashboard:customers').map(c => [c.id, c.full_name]));
       const seen = new Set(); const salesRows = [...get('table:sales'), ...get('dashboard:sales')].filter(s => !seen.has(s.id) && seen.add(s.id));
-      push('Ventes', salesRows.map(s => ({ icon: 'fa-receipt', label: s.sale_number || 'Vente', sub: `${custMap.get(s.customer_id) || 'Client comptant'} · ${A.money(s.total)}`, run: () => A.openSaleDetail(s.id), score: match(s.sale_number, (custMap.get(s.customer_id) || '') + ' ' + (s.status || '')) })), 5);
+      push('Ventes', salesRows.map(s => ({ icon: 'fa-receipt', label: s.sale_number || 'Vente', sub: `${custMap.get(s.customer_id) || 'Client comptant'}, ${A.money(s.total)}`, run: () => A.openSaleDetail(s.id), score: match(s.sale_number, (custMap.get(s.customer_id) || '') + ' ' + (s.status || '')) })), 5);
       const prods = get('table:products', 'dashboard:products').map(p => ({ icon: 'fa-box', label: p.name || 'Produit', sub: `Stock : ${Number(p.stock_quantity || 0)}`, run: () => goSearch('products', p.name || ''), score: match(p.name, p.sku || '') }));
       push('Produits', prods, 5);
     }

@@ -1,4 +1,4 @@
-/* Myra V29 — 1. Lots & dates limites · 2. Étiquettes QR · 3. Retours & réclamations */
+/* Myra V29, 1. Lots et dates limites, 2. Étiquettes QR, 3. Retours et réclamations */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, num, fdate, today, daysBetween } = X;
 
@@ -15,19 +15,19 @@
   EXT.moneyKeys.push('resolution_amount');
 
   EXT.config.product_lots = {
-    title: 'Lots & dates limites', desc: 'Numéro de lot, date de fabrication et date limite de chaque production.', table: 'product_lots',
+    title: 'Lots et dates limites', desc: 'Numéro de lot, date de fabrication et date limite de chaque production.', table: 'product_lots',
     search: ['lot_number', 'notes'],
     fields: [['product_id', 'Produit', 'relation-product', true], ['lot_number', 'Numéro de lot', 'text', true], ['production_date', 'Date de fabrication', 'date', true], ['expiry_date', 'Date limite (DLC)', 'date'], ['quantity_initial', 'Quantité produite', 'number'], ['quantity_remaining', 'Quantité restante', 'number'], ['notes', 'Notes', 'textarea']]
   };
   EXT.listViews.product_lots = { cols: ['lot_number', 'product_id', 'production_date', 'expiry_date', 'quantity_remaining'], title: 'product_id' };
 
   EXT.config.complaints = {
-    title: 'Retours & réclamations', desc: 'Produits abîmés, clients mécontents : suivi et solution apportée.', table: 'complaints',
+    title: 'Retours et réclamations', desc: 'Produits abîmés, clients mécontents : suivi et solution apportée.', table: 'complaints',
     search: ['description', 'category', 'status'],
     fields: [['customer_id', 'Client', 'relation-customer'], ['sale_id', 'Vente concernée', 'relation-sale'], ['product_id', 'Produit', 'relation-product'], ['lot_id', 'Lot concerné', 'relation-lot'], ['category', 'Type de problème', 'select', ['damaged', 'quality', 'delivery', 'missing', 'other'], true], ['description', 'Description', 'textarea', true], ['resolution', 'Solution apportée', 'select', ['none', 'refund', 'voucher', 'replacement']], ['resolution_amount', 'Montant remboursé / bon (FCFA)', 'number'], ['status', 'Statut', 'select', ['open', 'resolved', 'rejected']]]
   };
   EXT.listViews.complaints = { cols: ['created_at', 'customer_id', 'category', 'product_id', 'status', 'resolution_amount'], title: 'customer_id', amount: 'resolution_amount' };
-  X.menu('TRAÇABILITÉ', [['lots', 'Lots & dates limites', 'fa-calendar-xmark'], ['labels', 'Étiquettes', 'fa-qrcode'], ['complaints', 'Réclamations', 'fa-triangle-exclamation']], 3);
+  X.menu('TRAÇABILITÉ', [['lots', 'Lots et dates limites', 'fa-calendar-xmark'], ['labels', 'Étiquettes', 'fa-qrcode'], ['complaints', 'Réclamations', 'fa-triangle-exclamation']], 3);
 
   const expiryState = l => {
     if (!l.expiry_date) return ['none', 'Sans date', 'neutral'];
@@ -38,9 +38,9 @@
     return ['ok', `Dans ${d} j`, 'ok'];
   };
 
-  /* ---------- Page « Lots & dates limites » : vendre d'abord les plus anciens ---------- */
+  /* ---------- Page « Lots et dates limites » : vendre d'abord les plus anciens ---------- */
   EXT.pages.lots = {
-    title: 'Lots & dates limites',
+    title: 'Lots et dates limites',
     async render(host, app) {
       X.loading(host, 'Chargement des lots…');
       let lots, products;
@@ -49,10 +49,10 @@
       const active = lots.filter(l => Number(l.quantity_remaining) > 0);
       const expired = active.filter(l => expiryState(l)[0] === 'expired'), soon = active.filter(l => expiryState(l)[0] === 'soon');
       const byProduct = new Map(); active.forEach(l => { if (!byProduct.has(l.product_id)) byProduct.set(l.product_id, l); });
-      host.innerHTML = X.head('Lots & dates limites', 'Les lots sont classés du plus ancien au plus récent : vendez toujours le premier de la liste.', `<button class="btn light" type="button" id="lotLabels"><i class="fa-solid fa-qrcode"></i> Étiquettes</button><button class="btn primary" type="button" id="lotAdd"><i class="fa-solid fa-plus"></i> Nouveau lot</button>`)
+      host.innerHTML = X.head('Lots et dates limites', 'Les lots sont classés du plus ancien au plus récent : vendez toujours le premier de la liste.', `<button class="btn light" type="button" id="lotLabels"><i class="fa-solid fa-qrcode"></i> Étiquettes</button><button class="btn primary" type="button" id="lotAdd"><i class="fa-solid fa-plus"></i> Nouveau lot</button>`)
         + X.kpis([['fa-boxes-stacked', 'Lots en stock', String(active.length), `${num(active.reduce((n, l) => n + Number(l.quantity_remaining), 0))} unités`, 'k-green'], ['fa-hourglass-half', 'À vendre en priorité', String(soon.length), 'Date limite dans 7 jours ou moins', 'k-amber'], ['fa-ban', 'Expirés', String(expired.length), expired.length ? 'À retirer de la vente' : 'Aucun lot expiré', 'k-pink'], ['fa-calendar-check', 'Produits suivis', String(byProduct.size), 'avec au moins un lot', 'k-blue']])
-        + (byProduct.size ? `<section class="card ext-fefo"><div class="card-head"><h3>À vendre en premier</h3><span>un lot par produit</span></div><div class="fefo-list">${[...byProduct.values()].map(l => { const [, label, tone] = expiryState(l); const p = pmap.get(l.product_id); return `<button type="button" class="m-row" data-lot="${esc(l.id)}"><span class="m-ico i-${tone === 'bad' ? 'red' : tone === 'warn' ? 'amber' : 'green'}"><i class="fa-solid fa-jar"></i></span><span class="m-txt"><b>${esc(p?.name || 'Produit')}</b><small>Lot ${esc(l.lot_number)} · ${num(l.quantity_remaining)} restant(s)</small></span><span class="tone ${tone}">${esc(label)}</span></button>`; }).join('')}</div></section>` : '')
-        + X.table(['Lot', 'Produit', 'Fabrication', 'Date limite', 'Restant', 'État'], lots.map(l => { const [, label, tone] = expiryState(l); return `<tr data-id="${esc(l.id)}" class="ext-click"><td data-role="title">${esc(l.lot_number)}</td><td data-role="meta">${esc(pmap.get(l.product_id)?.name || '—')}</td><td data-role="meta">${fdate(l.production_date)}</td><td data-role="meta">${fdate(l.expiry_date)}</td><td data-role="amount">${num(l.quantity_remaining)}</td><td data-role="meta">${Number(l.quantity_remaining) > 0 ? `<span class="tone ${tone}">${esc(label)}</span>` : '<span class="tone neutral">Épuisé</span>'}</td></tr>`; }), 'Aucun lot enregistré. Créez un lot à chaque production.');
+        + (byProduct.size ? `<section class="card ext-fefo"><div class="card-head"><h3>À vendre en premier</h3><span>un lot par produit</span></div><div class="fefo-list">${[...byProduct.values()].map(l => { const [, label, tone] = expiryState(l); const p = pmap.get(l.product_id); return `<button type="button" class="m-row" data-lot="${esc(l.id)}"><span class="m-ico i-${tone === 'bad' ? 'red' : tone === 'warn' ? 'amber' : 'green'}"><i class="fa-solid fa-jar"></i></span><span class="m-txt"><b>${esc(p?.name || 'Produit')}</b><small>Lot ${esc(l.lot_number)}, ${num(l.quantity_remaining)} restant(s)</small></span><span class="tone ${tone}">${esc(label)}</span></button>`; }).join('')}</div></section>` : '')
+        + X.table(['Lot', 'Produit', 'Fabrication', 'Date limite', 'Restant', 'État'], lots.map(l => { const [, label, tone] = expiryState(l); return `<tr data-id="${esc(l.id)}" class="ext-click"><td data-role="title">${esc(l.lot_number)}</td><td data-role="meta">${esc(pmap.get(l.product_id)?.name || 'Non renseigné')}</td><td data-role="meta">${fdate(l.production_date)}</td><td data-role="meta">${fdate(l.expiry_date)}</td><td data-role="amount">${num(l.quantity_remaining)}</td><td data-role="meta">${Number(l.quantity_remaining) > 0 ? `<span class="tone ${tone}">${esc(label)}</span>` : '<span class="tone neutral">Épuisé</span>'}</td></tr>`; }), 'Aucun lot enregistré. Créez un lot à chaque production.');
       app.state.cache.product_lots = lots;
       app.state.names = app.state.names || {}; products.forEach(p => { app.state.names[p.id] = p.name; });
       host.querySelector('#lotAdd').onclick = () => app.openForm('product_lots', { lot_number: nextLotNumber(lots), production_date: today(), quantity_initial: '', quantity_remaining: '' });
@@ -75,9 +75,9 @@
       try { lots = await X.load('product_lots', 'id,lot_number,product_id,expiry_date,production_date', 'production_date', false); } catch (_) { lots = []; }
       try { company = await app.getCompanyDocumentInfo(); } catch (_) {}
       host.innerHTML = X.head('Étiquettes', 'Imprimez des étiquettes avec prix, lot, date limite et QR code (format A4, 3 × 8 par page).')
-        + `<form class="panel ext-form" id="lblForm"><div class="form-grid"><label class="field">Produit<select name="product" required>${products.filter(p => p.is_active !== false).map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${money(p.sale_price)}</option>`).join('')}</select></label><label class="field">Lot<select name="lot"><option value="">Sans lot</option></select></label><label class="field">Nombre d’étiquettes<input name="copies" type="number" min="1" max="240" value="24"></label><label class="field">Contenu du QR code<select name="qr"><option value="lot">Lot (traçabilité)</option><option value="product">Produit (scan en caisse)</option><option value="none">Pas de QR code</option></select></label></div><div class="actions" style="margin-top:14px"><button class="btn primary" type="submit"><i class="fa-solid fa-print"></i> Aperçu et impression</button></div></form><div class="panel"><h3>Aperçu</h3><div id="lblPreview" class="lbl-preview"></div></div>`;
+        + `<form class="panel ext-form" id="lblForm"><div class="form-grid"><label class="field">Produit<select name="product" required>${products.filter(p => p.is_active !== false).map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${money(p.sale_price)})</option>`).join('')}</select></label><label class="field">Lot<select name="lot"><option value="">Sans lot</option></select></label><label class="field">Nombre d’étiquettes<input name="copies" type="number" min="1" max="240" value="24"></label><label class="field">Contenu du QR code<select name="qr"><option value="lot">Lot (traçabilité)</option><option value="product">Produit (scan en caisse)</option><option value="none">Pas de QR code</option></select></label></div><div class="actions" style="margin-top:14px"><button class="btn primary" type="submit"><i class="fa-solid fa-print"></i> Aperçu et impression</button></div></form><div class="panel"><h3>Aperçu</h3><div id="lblPreview" class="lbl-preview"></div></div>`;
       const f = host.querySelector('#lblForm');
-      const fillLots = () => { const pid = f.elements.product.value; f.elements.lot.innerHTML = '<option value="">Sans lot</option>' + lots.filter(l => l.product_id === pid).map(l => `<option value="${esc(l.id)}">${esc(l.lot_number)} · DLC ${fdate(l.expiry_date)}</option>`).join(''); if (f.elements.lot.options.length > 1) f.elements.lot.selectedIndex = 1; preview(); };
+      const fillLots = () => { const pid = f.elements.product.value; f.elements.lot.innerHTML = '<option value="">Sans lot</option>' + lots.filter(l => l.product_id === pid).map(l => `<option value="${esc(l.id)}">${esc(l.lot_number)}, DLC ${fdate(l.expiry_date)}</option>`).join(''); if (f.elements.lot.options.length > 1) f.elements.lot.selectedIndex = 1; preview(); };
       const labelHtml = () => {
         const p = products.find(x => x.id === f.elements.product.value); const l = lots.find(x => x.id === f.elements.lot.value);
         const qrText = f.elements.qr.value === 'lot' && l ? `MYRA:LOT:${l.lot_number}` : f.elements.qr.value === 'none' ? '' : `MYRA:PRODUIT:${p.id}`;

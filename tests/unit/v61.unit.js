@@ -43,11 +43,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // 6. Navigation silencieuse : pas de retour en haut
   check('Mise à jour en direct sans retour en haut', /keep=opts\.silent&&host\?\{y:window\.scrollY/.test(app) && /finally\{host\.style\.minHeight='';window\.scrollTo\(\{top:keep\.y/.test(app));
   // 7. Bouton « + » centré
-  const css = fs.readFileSync(path.join(REPO, 'css/mobile.css'), 'utf8');
+  const css = fs.readFileSync(path.join(REPO, 'css/app.css'), 'utf8');
   check('Bouton « + » : icône centrée dans le cercle', /\.bottom-nav \.bn-plus:not\(\[hidden\]\)\{display:grid!important;place-items:center!important;padding:0!important/.test(css));
   // 8. Polices locales, plus d'appel à Google Fonts sur l'application
   const html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
-  check('Polices servies par l’application', html.includes('css/fonts.css') && !html.includes('fonts.googleapis.com') && fs.existsSync(path.join(REPO, 'assets/fonts/dm-sans-latin.woff2')));
+  check('Polices servies par l’application', html.includes('css/app.css') && fs.readFileSync(path.join(REPO, 'css/app.css'), 'utf8').includes('dm-sans-latin.woff2') && !html.includes('fonts.googleapis.com') && fs.existsSync(path.join(REPO, 'assets/fonts/dm-sans-latin.woff2')));
   check('Images du haut avec taille connue', !/<img (?![^>]*width=)[^>]*logo/.test(html));
   results.forEach(r => console.log(r.join(' · ')));
   const ko = results.filter(r => r[0] !== 'OK ').length; console.log(`${results.length - ko}/${results.length}`); process.exit(ko ? 1 : 0);

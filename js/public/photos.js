@@ -1,4 +1,4 @@
-/* V57 — Photos allégées des pages publiques.
+/* V57, Photos allégées des pages publiques.
    Les photos d'origine restent dans Supabase (rien n'est remplacé ni supprimé). Le site affiche une copie WebP
    légère publiée avec lui (assets/photos/) quand elle existe ; sinon, ou si la copie ne se charge pas, la photo
    d'origine. Les noms de fichiers sont uniques à chaque envoi : une copie ne peut jamais montrer une ancienne photo.

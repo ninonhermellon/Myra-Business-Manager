@@ -1,4 +1,4 @@
-/* LSM Business Manager — V50 : connexion réelle (avec ou sans Internet)
+/* LSM Business Manager, V50 : connexion réelle (avec ou sans Internet)
    Le navigateur se croit « en ligne » dès qu'un Wi-Fi est connecté, même sans Internet (box sans réseau pendant une
    coupure de courant, forfait épuisé…). Ici, « en ligne » veut dire : le serveur répond vraiment.
    - navigator.onLine renvoie l'état réel, pour toute l'application ;

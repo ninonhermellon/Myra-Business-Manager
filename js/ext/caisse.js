@@ -1,4 +1,4 @@
-/* LSM Business Manager V39 — Clôture de caisse du soir et Résumé du jour */
+/* LSM Business Manager V39, Clôture de caisse du soir et Résumé du jour */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, today } = X;
   const METHODS = [['cash', 'Espèces', 'fa-money-bill-wave'], ['mtn_momo', 'MTN MoMo', 'fa-mobile-screen'], ['airtel_money', 'Airtel Money', 'fa-mobile-screen-button'], ['bank_transfer', 'Virement', 'fa-building-columns'], ['card', 'Carte', 'fa-credit-card'], ['other', 'Autre', 'fa-ellipsis']];
@@ -24,14 +24,14 @@
         const keys = [...new Set(['cash', 'mtn_momo', 'airtel_money', ...Object.keys(exp)])];
         const expTotal = Object.values(exp).reduce((n, v) => n + Number(v), 0) + dc;
         const counted = cl?.counted || {};
-        mine.innerHTML = `<section class="card"><div class="card-head"><h3><i class="fa-solid fa-cash-register"></i> Ma caisse · ${esc(dlabel(date))}</h3>${cl ? `<span class="tm-state ${cl.status === 'validated' ? 'on' : 'off'}">${cl.status === 'validated' ? 'Validée par la direction' : 'Envoyée · à valider'}</span>` : ''}</div>
+        mine.innerHTML = `<section class="card"><div class="card-head"><h3><i class="fa-solid fa-cash-register"></i> Ma caisse, ${esc(dlabel(date))}</h3>${cl ? `<span class="tm-state ${cl.status === 'validated' ? 'on' : 'off'}">${cl.status === 'validated' ? 'Validée par la direction' : 'Envoyée, à valider'}</span>` : ''}</div>
           <div class="cc-grid">
             <div class="cc-col"><h4>Ce que l’application attend</h4>${keys.map(k => `<div class="cc-line"><span><i class="fa-solid ${(METHODS.find(m => m[0] === k) || [, , 'fa-circle'])[2]}"></i> ${esc(mLabel(k))}</span><b>${money(exp[k] || 0)}</b></div>`).join('')}
               ${dc ? `<div class="cc-line"><span><i class="fa-solid fa-motorcycle"></i> Encaissé en livraison</span><b>${money(dc)}</b></div>` : ''}
               ${Object.keys(data.expenses || {}).length ? `<div class="cc-line cc-exp"><span><i class="fa-solid fa-receipt"></i> Dont dépenses que vous avez payées</span><b>− ${money(Object.values(data.expenses).reduce((n, v) => n + Number(v), 0))}</b></div>` : ''}
-              <div class="cc-line total"><span>Total attendu</span><b>${money(expTotal)}</b></div><p class="muted small">${data.sales_count} vente(s) confirmée(s) · paiements que vous avez encaissés ce jour-là, moins les dépenses que vous avez payées.</p></div>
+              <div class="cc-line total"><span>Total attendu</span><b>${money(expTotal)}</b></div><p class="muted small">${data.sales_count} vente(s) confirmée(s), paiements que vous avez encaissés ce jour-là, moins les dépenses que vous avez payées.</p></div>
             <form class="cc-col" id="ccForm"><h4>Ce que vous avez compté</h4>${keys.map(k => `<label class="cc-line"><span>${esc(mLabel(k))}</span><input type="number" min="0" step="5" inputmode="numeric" name="${k}" value="${counted[k] ?? ''}" placeholder="0" ${cl?.status === 'validated' ? 'disabled' : ''}></label>`).join('')}
-              <div class="cc-line total"><span>Total compté</span><b id="ccCounted">—</b></div>
+              <div class="cc-line total"><span>Total compté</span><b id="ccCounted">0 FCFA</b></div>
               <div class="cc-diff" id="ccDiff"></div>
               <label class="field">Remarque (facultatif)<input name="notes" maxlength="500" value="${esc(cl?.notes || '')}" placeholder="Ex. : billet abîmé, monnaie rendue en trop…" ${cl?.status === 'validated' ? 'disabled' : ''}></label>
               <div class="actions">${cl ? '<button type="button" class="btn light" id="ccPrint"><i class="fa-solid fa-print"></i> Ticket de clôture</button>' : ''}${cl?.status === 'validated' ? '' : `<button class="btn primary" type="submit"><i class="fa-solid fa-lock"></i> ${cl ? 'Mettre à jour la clôture' : 'Clôturer ma caisse'}</button>`}</div></form>
@@ -52,9 +52,9 @@
       }
       function printTicket(c, name) {
         const keys = [...new Set([...Object.keys(c.expected || {}), ...Object.keys(c.counted || {})])].filter(k => Number(c.expected?.[k] || 0) || Number(c.counted?.[k] || 0));
-        X.printDoc({ title: 'Clôture de caisse', kicker: 'Ticket de clôture', subtitle: dlabel(c.closing_date), blocks: [['Caissier·ère', name || ''], ['Ventes', String(c.sales_count)], ['État', c.status === 'validated' ? 'Validée' : 'À valider'], ['Remarque', c.notes || '']],
+        X.printDoc({ title: 'Clôture de caisse', kicker: 'Ticket de clôture', subtitle: dlabel(c.closing_date), blocks: [['Caisse', name || ''], ['Ventes', String(c.sales_count)], ['État', c.status === 'validated' ? 'Validée' : 'À valider'], ['Remarque', c.notes || '']],
           sections: [{ title: 'Détail par mode de paiement', table: { head: ['Mode', 'Attendu', 'Compté', 'Écart'], align: ['', 'r', 'r', 'r'], rows: keys.map(k => [mLabel(k), money(c.expected?.[k] || 0), money(c.counted?.[k] || 0), sign(Number(c.counted?.[k] || 0) - Number(c.expected?.[k] || 0))]), foot: ['Total', money(c.expected_total), money(c.counted_total), sign(Number(c.difference))] } }],
-          pill: Math.abs(c.difference) < 1 ? 'Caisse juste' : 'Écart ' + sign(Number(c.difference)), signatures: ['Caissier·ère', 'Responsable'] });
+          pill: Math.abs(c.difference) < 1 ? 'Caisse juste' : 'Écart ' + sign(Number(c.difference)), signatures: ['Caisse', 'Responsable'] });
       }
       async function loadTeam() {
         const box = host.querySelector('#ccTeam'); if (!box) return;
@@ -82,9 +82,9 @@
       const body = host.querySelector('#dsBody'); let d = null;
       const text = () => {
         if (!d) return '';
-        const L = [`📊 Résumé du ${dlabel(d.date)} — Les saveurs de Myra`, `Chiffre d’affaires : ${money(d.revenue)} (${d.sales_count} vente(s))`, `Encaissé : ${money(d.cash_in)}` + (Object.keys(d.by_method || {}).length ? ' (' + Object.entries(d.by_method).map(([k, v]) => mLabel(k) + ' ' + money(v)).join(', ') + ')' : '')];
+        const L = [`Résumé du ${dlabel(d.date)}, Les saveurs de Myra`, `Chiffre d’affaires : ${money(d.revenue)} (${d.sales_count} vente(s))`, `Encaissé : ${money(d.cash_in)}` + (Object.keys(d.by_method || {}).length ? ' (' + Object.entries(d.by_method).map(([k, v]) => mLabel(k) + ' ' + money(v)).join(', ') + ')' : '')];
         if ((d.by_seller || []).length) L.push('Par vendeur : ' + d.by_seller.map(s => `${s.name} ${money(s.total)}`).join(', '));
-        L.push(`Commandes reçues : ${d.orders_new} (dont ${d.orders_web} en ligne) · à livrer demain : ${d.to_deliver_tomorrow}` + (d.to_deliver_late ? ` · en retard : ${d.to_deliver_late}` : ''));
+        L.push(`Commandes reçues : ${d.orders_new} (dont ${d.orders_web} en ligne), à livrer demain : ${d.to_deliver_tomorrow}` + (d.to_deliver_late ? `, en retard : ${d.to_deliver_late}` : ''));
         if (d.payments_to_verify) L.push(`Paiements Mobile Money à vérifier : ${d.payments_to_verify}`);
         if ((d.out_of_stock || []).length) L.push('Ruptures : ' + d.out_of_stock.join(', '));
         if ((d.low_stock || []).length) L.push('Stock bas : ' + d.low_stock.join(', '));
@@ -114,7 +114,7 @@
       host.querySelector('#dsDate').onchange = e => { date = e.target.value || today(); load(); };
       host.querySelector('#dsWa').onclick = () => d && window.open('https://wa.me/?text=' + encodeURIComponent(text()), '_blank', 'noopener');
       host.querySelector('#dsPrint').onclick = () => d && X.printDoc({ title: 'Résumé du jour', kicker: 'Rapport quotidien', subtitle: dlabel(d.date), blocks: [['Chiffre d’affaires', money(d.revenue)], ['Ventes', String(d.sales_count)], ['Encaissé', money(d.cash_in)], ['À livrer demain', String(d.to_deliver_tomorrow)], ['Impayés', money(d.unpaid_total)]],
-        sections: [{ title: 'Ventes par vendeur', table: { head: ['Vendeur', 'Ventes', 'Montant'], align: ['', 'r', 'r'], rows: (d.by_seller || []).map(s => [s.name, String(s.count), money(s.total)]) } }, { title: 'Stock', table: { head: ['Ruptures', 'Stock bas'], rows: [[(d.out_of_stock || []).join(', ') || '—', (d.low_stock || []).join(', ') || '—']] } }] });
+        sections: [{ title: 'Ventes par vendeur', table: { head: ['Vendeur', 'Ventes', 'Montant'], align: ['', 'r', 'r'], rows: (d.by_seller || []).map(s => [s.name, String(s.count), money(s.total)]) } }, { title: 'Stock', table: { head: ['Ruptures', 'Stock bas'], rows: [[(d.out_of_stock || []).join(', ') || 'Non renseigné', (d.low_stock || []).join(', ') || 'Non renseigné']] } }] });
       load();
     }
   };

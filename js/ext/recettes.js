@@ -1,4 +1,4 @@
-/* Myra V60 — Recettes à lignes d'ingrédients et production (base V62)
+/* Myra V60, Recettes à lignes d'ingrédients et production (base V62)
    - Éditeur de recette : produit, version, pots obtenus par fournée, ingrédients ligne par ligne (quantité, unité),
      coût estimé de la fournée et d'un pot, marge sur le prix de vente.
    - Deux modes par ingrédient (Matières premières) : suivi du stock (achat enregistré avant de produire) ou
@@ -15,7 +15,7 @@
     if (pb) pb[1] = 'Quantité produite (se renseigne avec « Terminer »)';
     const rc = config.recipes?.fields?.find(f => f[0] === 'yield_quantity'); if (rc) rc[1] = 'Pots obtenus par fournée';
   });
-  X.whenReady(app => X.addField(app, 'raw_materials', ['cost_only', 'Ingrédient frais : compté au coût seulement, sans suivi du stock', 'checkbox'], 'Stock & coût'));
+  X.whenReady(app => X.addField(app, 'raw_materials', ['cost_only', 'Ingrédient frais : compté au coût seulement, sans suivi du stock', 'checkbox'], 'Stock et coût'));
   Object.assign(X.EXT.labels, { cost_only: 'Coût seulement' });
 
   async function loadRefs() {
@@ -43,7 +43,7 @@
     const matById = Object.fromEntries(mats.map(x => [x.id, x])), prodById = Object.fromEntries(refs.products.map(x => [x.id, x]));
     const nextVersion = pid => Math.max(0, ...versions.filter(v => v.product_id === pid && v.id !== row.id).map(v => Number(v.version) || 0)) + 1;
     const pid0 = row.product_id || prods[0]?.id;
-    const matOpts = sel => mats.map(x => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(x.name)} · ${esc(x.unit || '')}${x.cost_only ? ' · coût seulement' : ''}</option>`).join('');
+    const matOpts = sel => mats.map(x => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(x.name)}, ${esc(x.unit || '')}${x.cost_only ? ', coût seulement' : ''}</option>`).join('');
     const m = X.modal(row.id ? 'Modifier la recette' : 'Nouvelle recette', `
       <div class="form-grid">
         <label class="field">Produit<select name="product_id" required>${prods.map(p => `<option value="${esc(p.id)}"${p.id === pid0 ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
@@ -54,7 +54,7 @@
       </div>
       <div class="line-items"><div class="line-items-head"><b>Ingrédients pour une fournée</b><button type="button" class="btn light" id="rAddLine"><i class="fa-solid fa-plus"></i> Ajouter un ingrédient</button></div>
         <div id="rLines"></div>
-        <div class="sale-total r-totals"><span>Coût de la fournée : <strong id="rBatch">0 FCFA</strong></span><span>Coût d’un pot : <strong id="rUnit">—</strong></span><span id="rMarginBox">Marge : <strong id="rMargin">—</strong></span></div>
+        <div class="sale-total r-totals"><span>Coût de la fournée : <strong id="rBatch">0 FCFA</strong></span><span>Coût d’un pot : <strong id="rUnit">0 FCFA</strong></span><span id="rMarginBox">Marge : <strong id="rMargin">0 FCFA</strong></span></div>
       </div>
       <p class="muted">Les coûts viennent du coût moyen de chaque ingrédient (fiche « Matières premières »). Un ingrédient « coût seulement » n’a pas besoin d’achat enregistré pour produire ; les autres doivent être en stock.</p>`,
       `<button type="button" class="btn light" data-close>Annuler</button><button type="submit" class="btn primary" id="rSave"><i class="fa-solid fa-floppy-disk"></i> Enregistrer la recette</button>`, { form: true, wide: true, sub: 'Ingrédients, quantités et coût d’un pot' });
@@ -65,8 +65,8 @@
       host.querySelectorAll('.recipe-line').forEach(x => { const mt = matById[x.querySelector('.r-mat').value]; const c = lineCost(x.querySelector('.r-qty').value, mt); if (!Number(mt?.average_cost)) missing++; x.querySelector('.r-cost').value = c; x.querySelector('.r-mode').textContent = mt?.cost_only ? 'Coût seulement' : 'Stock : ' + num(mt?.stock_quantity) + ' ' + (mt?.unit || ''); batch += c; });
       const y = Number(form.elements.yield_quantity.value) || 0, unit = y > 0 ? round2(batch / y) : null, price = Number(prodById[form.elements.product_id.value]?.sale_price) || 0;
       form.querySelector('#rBatch').textContent = money(batch) + (missing ? ` (${missing} sans coût)` : '');
-      form.querySelector('#rUnit').textContent = unit == null ? '—' : money(unit);
-      form.querySelector('#rMargin').textContent = unit == null || !price ? '—' : money(price - unit) + ' (' + Math.round((price - unit) / price * 100) + ' %)';
+      form.querySelector('#rUnit').textContent = unit == null ? 'Non renseigné' : money(unit);
+      form.querySelector('#rMargin').textContent = unit == null || !price ? 'Non renseigné' : money(price - unit) + ' (' + Math.round((price - unit) / price * 100) + ' %)';
       return { batch, unit };
     }
     function addLine(l = {}) {
@@ -129,7 +129,7 @@
     const { data: rec, error } = await app.sb.from('recipes').select('*,products(name,sale_price),recipe_items(quantity,unit,raw_materials(name,average_cost,cost_only))').eq('id', r.id).single();
     if (error || !rec) return app.toast('Impossible de charger la recette : ' + (error?.message || 'introuvable'), true);
     const items = rec.recipe_items || []; const batch = items.reduce((n, i) => n + lineCost(i.quantity, i.raw_materials), 0); const unit = rec.yield_quantity ? round2(batch / rec.yield_quantity) : 0;
-    X.printDoc({ title: 'Recette ' + (rec.products?.name || ''), kicker: 'FICHE RECETTE', subtitle: (rec.products?.name || '') + ' · version ' + rec.version,
+    X.printDoc({ title: 'Recette ' + (rec.products?.name || ''), kicker: 'FICHE RECETTE', subtitle: (rec.products?.name || '') + ', version ' + rec.version,
       itemsTitle: 'Ingrédients pour une fournée',
       items: items.map(i => ({ name: i.raw_materials?.name || 'Ingrédient', meta: i.raw_materials?.cost_only ? 'Coût seulement' : 'Suivi du stock', qty: i.quantity, unit: i.unit, price: i.raw_materials?.average_cost || 0, total: lineCost(i.quantity, i.raw_materials) })),
       blocks: [['Pots par fournée', num(rec.yield_quantity)], ['Statut', rec.is_active ? 'Active' : 'Inactive']],

@@ -1,10 +1,10 @@
-/* LSM Business Manager V39 — Administration : Utilisateurs (créer, modifier, supprimer), droits par rôle, journal d'activité,
+/* LSM Business Manager V39, Administration : Utilisateurs (créer, modifier, supprimer), droits par rôle, journal d'activité,
    et application des droits dans l'interface (menu filtré, boutons de suppression, coûts). */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money } = X;
-  const ROLES = { owner: 'Propriétaire', admin: 'Administrateur', manager: 'Gérant·e', sales: 'Vente', stock_manager: 'Gestion de stock', accountant: 'Comptabilité', employee: 'Employé·e', driver: 'Livreur·se' };
+  const ROLES = { owner: 'Propriétaire', admin: 'Administrateur', manager: 'Gérance', sales: 'Vente', stock_manager: 'Gestion de stock', accountant: 'Comptabilité', employee: 'Équipe', driver: 'Livraison' };
   const ROLE_HELP = { owner: 'Tous les droits', admin: 'Tout, sauf toucher au propriétaire', manager: 'Gère ventes, stock, clients, équipe au quotidien', sales: 'Ventes, clients, commandes', stock_manager: 'Produits, stock, achats', accountant: 'Paiements, dépenses, rapports', employee: 'Accès de base', driver: 'Ses livraisons uniquement' };
-  const roleLabel = r => ROLES[r] || r || '—';
+  const roleLabel = r => ROLES[r] || r || 'Non renseigné';
   const isBoss = () => ['owner', 'admin'].includes(A()?.state?.profile?.role);
   const fdt = d => d ? new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'jamais';
   const tempPw = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'; const a = new Uint32Array(10); crypto.getRandomValues(a); return Array.from(a, x => c[x % c.length]).join(''); };
@@ -76,7 +76,7 @@
           const s = stateOf(r);
           return `<div class="tm-row ${s === 'wait' ? 'pending' : ''}" data-id="${r.id}">
             <span class="tm-av">${av}</span>
-            <span class="tm-who"><b>${esc(r.full_name || '—')}${me ? ' <em>(vous)</em>' : ''}</b><small>${esc(r.email || '')}${r.phone ? ' · ' + esc(r.phone) : ''}</small><small>Dernière connexion : ${esc(fdt(r.last_sign_in_at))}</small></span>
+            <span class="tm-who"><b>${esc(r.full_name || 'Non renseigné')}${me ? ' <em>(vous)</em>' : ''}</b><small>${esc(r.email || '')}${r.phone ? ', ' + esc(r.phone) : ''}</small><small>Dernière connexion : ${esc(fdt(r.last_sign_in_at))}</small></span>
             <span class="tm-ctl">${locked ? `<span class="tm-role">${esc(roleLabel(r.role))}</span>` : `<select data-role aria-label="Rôle de ${esc(r.full_name || '')}" title="${esc(ROLE_HELP[r.role] || '')}">${roleOpts(r.role)}</select>`}
               <span class="tm-state ${r.is_active ? 'on' : 'off'}">${r.is_active ? 'Actif' : s === 'off' ? 'Désactivé' : 'En attente'}</span>
               ${locked ? '' : `<button type="button" class="btn ${r.is_active ? 'light' : 'primary'} sm" data-active="${r.is_active ? 0 : 1}">${r.is_active ? 'Désactiver' : 'Activer'}</button>
@@ -215,7 +215,7 @@
   const TABLES = { sales: 'Vente', payments: 'Paiement', customer_orders: 'Commande', products: 'Produit', customers: 'Client', expenses: 'Dépense', profiles: 'Utilisateur', promo_campaigns: 'Promotion', role_permissions: 'Droits', cash_accounts: 'Caisse', gift_cards: 'Bon cadeau', purchase_orders: 'Achat', suppliers: 'Fournisseur' };
   const ACTIONS = { insert: ['Création', 'fa-plus', 'ok'], update: ['Modification', 'fa-pen', 'info'], delete: ['Suppression', 'fa-trash', 'bad'] };
   const FIELD = { status: 'Statut', total: 'Total', amount: 'Montant', discount: 'Remise', sale_price: 'Prix de vente', cost_price: 'Prix d’achat', role: 'Rôle', is_active: 'Actif', full_name: 'Nom', phone: 'Téléphone', name: 'Nom', payment_method: 'Mode de paiement', payment_status: 'Paiement', driver_id: 'Livreur', delivery_driver: 'Livreur', min_stock: 'Stock minimum', notes: 'Notes', address: 'Adresse', pages: 'Pages', can_delete: 'Peut supprimer', max_discount_pct: 'Remise max.' };
-  const val = v => v === null || v === undefined ? '—' : typeof v === 'boolean' ? (v ? 'oui' : 'non') : Array.isArray(v) ? v.length + ' élément(s)' : typeof v === 'object' ? '…' : String(v).length > 60 ? String(v).slice(0, 60) + '…' : String(v);
+  const val = v => v === null || v === undefined ? 'Non renseigné' : typeof v === 'boolean' ? (v ? 'oui' : 'non') : Array.isArray(v) ? v.length + ' élément(s)' : typeof v === 'object' ? '…' : String(v).length > 60 ? String(v).slice(0, 60) + '…' : String(v);
   EXT.pages.activity = {
     title: 'Journal d’activité',
     async render(host, app) {
@@ -248,8 +248,8 @@
           const a = ACTIONS[r.action] || [r.action, 'fa-circle', 'info']; const d = new Date(r.created_at); const dl = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
           const head = dl !== day ? `<h4 class="ac-day">${esc(dl)}</h4>` : ''; day = dl;
           const ch = r.action === 'update' && r.details ? Object.entries(r.details).slice(0, 6).map(([k, v]) => `<li><b>${esc(FIELD[k] || k)}</b> : ${esc(val(v?.avant))} → ${esc(val(v?.['après']))}</li>`).join('') : '';
-          const info = r.action === 'insert' && r.details ? Object.entries(r.details).map(([k, v]) => `${esc(FIELD[k] || k)} : ${esc(['total', 'amount', 'discount', 'sale_price'].includes(k) ? money(v) : val(v))}`).join(' · ') : '';
-          return `${head}<div class="ac-row"><span class="ac-ico ${a[2]}"><i class="fa-solid ${a[1]}" aria-hidden="true"></i></span><div class="ac-body"><div><b>${esc(r.user_name || 'Système')}</b> · ${esc(a[0].toLowerCase())} ${esc((TABLES[r.table_name] || r.table_name).toLowerCase())} <b>${esc(r.summary || '')}</b></div>${ch ? `<ul class="ac-ch">${ch}</ul>` : ''}${info ? `<small class="muted">${info}</small>` : ''}</div><time datetime="${esc(r.created_at)}">${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time></div>`;
+          const info = r.action === 'insert' && r.details ? Object.entries(r.details).map(([k, v]) => `${esc(FIELD[k] || k)} : ${esc(['total', 'amount', 'discount', 'sale_price'].includes(k) ? money(v) : val(v))}`).join(', ') : '';
+          return `${head}<div class="ac-row"><span class="ac-ico ${a[2]}"><i class="fa-solid ${a[1]}" aria-hidden="true"></i></span><div class="ac-body"><div><b>${esc(r.user_name || 'Système')}</b>, ${esc(a[0].toLowerCase())} ${esc((TABLES[r.table_name] || r.table_name).toLowerCase())} <b>${esc(r.summary || '')}</b></div>${ch ? `<ul class="ac-ch">${ch}</ul>` : ''}${info ? `<small class="muted">${info}</small>` : ''}</div><time datetime="${esc(r.created_at)}">${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time></div>`;
         }).join('') + (items.length > 500 ? '<p class="muted small">Affichage limité aux 500 plus récentes : affinez avec les filtres.</p>' : '');
       }
       host.querySelector('#acDays').onchange = e => { st.days = +e.target.value; load(); };

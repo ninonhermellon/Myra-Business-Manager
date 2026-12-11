@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LSM Business Manager — socle des modules V29
+   LSM Business Manager, socle des modules V29
    Chargé AVANT js/app.js. Chaque module déclare ses tables (MyraExt.config),
    ses pages (MyraExt.pages), son menu (MyraExt.groups) et ses crochets
    (MyraExt.hooks). L'application les intègre au démarrage.
@@ -13,7 +13,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Number(n || 0)) + ' FCFA';
   const num = n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(Number(n || 0));
-  const fdate = v => v ? new Date(v).toLocaleDateString('fr-FR') : '—';
+  const fdate = v => v ? new Date(v).toLocaleDateString('fr-FR') : 'Non renseigné';
   const iso = d => { const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const today = () => iso(new Date());
   const monthStart = (d = new Date()) => iso(new Date(d.getFullYear(), d.getMonth(), 1));

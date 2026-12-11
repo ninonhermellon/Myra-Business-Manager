@@ -1,7 +1,7 @@
-/* Myra V36 — Mon espace : menu de l'avatar, profil enrichi (activité, sécurité, préférences), page Paramètres */
+/* Myra V36, Mon espace : menu de l'avatar, profil enrichi (activité, sécurité, préférences), page Paramètres */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, fdate } = X;
-  const ROLES = { owner: 'Propriétaire', super_admin: 'Super administrateur', admin: 'Administrateur', manager: 'Gérant·e', sales: 'Vente', accountant: 'Comptabilité', stock_manager: 'Gestion de stock', employee: 'Employé·e', driver: 'Livreur·se' };
+  const ROLES = { owner: 'Propriétaire', super_admin: 'Super administrateur', admin: 'Administrateur', manager: 'Gérance', sales: 'Vente', accountant: 'Comptabilité', stock_manager: 'Gestion de stock', employee: 'Équipe', driver: 'Livraison' };
   const roleLabel = r => ROLES[r] || r || 'Utilisateur';
   const VERSION = 'V38';
   const pref = () => { try { return { theme: 'light', size: 'md', ...JSON.parse(localStorage.getItem('myra_display') || '{}') }; } catch (_) { return { theme: 'light', size: 'md' }; } };
@@ -26,7 +26,7 @@
       <div class="am-group">${item('profile', 'fa-user', 'Mon profil', 'Informations, photo, sécurité')}${item('settings', 'fa-gear', 'Paramètres', 'Entreprise, boutique, données')}${item('notifications', 'fa-bell', 'Notifications', 'Historique et alertes', unread ? `<span class="am-count">${unread > 99 ? '99+' : unread}</span>` : '')}${item('display', 'fa-text-height', 'Affichage', 'Thème et taille du texte')}</div>
       <div class="am-group">${item('shop', 'fa-store', 'Boutique en ligne', 'Lien, QR code, commandes')}${item('__shop', 'fa-arrow-up-right-from-square', 'Voir ma boutique', 'Comme vos clients')}${item('__help', 'fa-keyboard', 'Aide et raccourcis', 'Recherche rapide : Ctrl K')}</div>
       <div class="am-group">${item('__logout', 'fa-arrow-right-from-bracket', 'Déconnexion', 'Fermer la session sur cet appareil')}</div>
-      <div class="am-foot">LSM Business Manager · ${VERSION}</div>`;
+      <div class="am-foot">LSM Business Manager, ${VERSION}</div>`;
     document.body.appendChild(menuEl);
     const r = btn.getBoundingClientRect(); menuEl.style.top = (r.bottom + 10) + 'px'; menuEl.style.right = Math.max(12, innerWidth - r.right) + 'px';
     btn.setAttribute('aria-expanded', 'true');
@@ -59,8 +59,8 @@
     wrap.innerHTML = `<section class="card"><div class="card-head"><h3>Mon activité ce mois-ci</h3><span class="muted">${esc(m0.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))}</span></div><div class="pf-kpis" id="pfKpis"><div class="loading"><i class="fa-solid fa-circle-notch fa-spin"></i></div></div></section>
       <div class="pf-grid">
         <section class="card"><div class="card-head"><h3><i class="fa-solid fa-shield-halved"></i> Sécurité</h3></div>
-          <div class="m-row"><span class="m-txt"><b>Dernière connexion</b><small>${u.last_sign_in_at ? esc(new Date(u.last_sign_in_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })) : '—'}</small></span></div>
-          <div class="m-row"><span class="m-txt"><b>Compte créé le</b><small>${p.created_at || u.created_at ? fdate(p.created_at || u.created_at) : '—'}</small></span></div>
+          <div class="m-row"><span class="m-txt"><b>Dernière connexion</b><small>${u.last_sign_in_at ? esc(new Date(u.last_sign_in_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })) : 'Non renseigné'}</small></span></div>
+          <div class="m-row"><span class="m-txt"><b>Compte créé le</b><small>${p.created_at || u.created_at ? fdate(p.created_at || u.created_at) : 'Non renseigné'}</small></span></div>
           <form id="pfPw" class="pf-pw"><b>Changer mon mot de passe</b><div class="form-grid"><label class="field">Nouveau mot de passe<input name="pw" type="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirmer<input name="pw2" type="password" autocomplete="new-password" minlength="8" required></label></div><p class="muted small">8 caractères minimum, avec des lettres et des chiffres.</p><div class="actions"><button class="btn primary" type="submit"><i class="fa-solid fa-key"></i> Mettre à jour</button></div></form>
           <div class="m-row"><span class="m-txt"><b>Déconnecter tous mes appareils</b><small>Utile en cas de perte d’un téléphone</small></span><button type="button" class="btn light sm" id="pfGlobal"><i class="fa-solid fa-right-from-bracket"></i> Tout déconnecter</button></div>
         </section>
@@ -105,7 +105,7 @@
       X.loading(host);
       let c = null; try { ({ data: c } = await app.sb.from('company_settings').select('*').limit(1).maybeSingle()); } catch (_) {}
       const cs = c || {}; const ref = (() => { try { return new URL(window.MYRA_CONFIG.SUPABASE_URL).hostname.split('.')[0]; } catch (_) { return ''; } })();
-      const swVer = await caches?.keys?.().then(k => (k.find(x => x.startsWith('myra-manager-shell-')) || '').replace('myra-manager-shell-', '')).catch(() => '') || '—';
+      const swVer = await caches?.keys?.().then(k => (k.find(x => x.startsWith('myra-manager-shell-')) || '').replace('myra-manager-shell-', '')).catch(() => '') || 'Non renseigné';
       const tile = (go, ico, cls, t, d) => `<button type="button" class="st-tile" data-go="${go}"><span class="m-ico ${cls}"><i class="fa-solid ${ico}"></i></span><span><b>${t}</b><small>${d}</small></span></button>`;
       const field = (k, l, type = 'text', full = false) => `<label class="field ${full ? 'full-span' : ''}">${l}<input name="${k}" type="${type}" value="${esc(cs[k] ?? '')}" ${canAdmin() ? '' : 'disabled'}></label>`;
       host.innerHTML = X.head('Paramètres', 'Tout ce qui règle l’application : votre entreprise, la boutique, les notifications, les données et la sauvegarde.')
@@ -132,8 +132,8 @@
             <div class="m-row"><span class="m-txt"><b>Catalogue (Excel / CSV)</b><small>Produits, prix, stock</small></span><button type="button" class="btn light sm" data-csv="products"><i class="fa-solid fa-file-csv"></i> CSV</button></div>
           </section>`
         + `<section class="card" id="st-app"><div class="card-head"><h3><i class="fa-solid fa-mobile-screen"></i> Application</h3></div>
-            <div class="m-row"><span class="m-txt"><b>Version</b><small>LSM Business Manager ${VERSION} · cache ${esc(swVer)}</small></span><button type="button" class="btn light sm" id="stUpdate"><i class="fa-solid fa-arrows-rotate"></i> Rechercher une mise à jour</button></div>
-            <div class="m-row"><span class="m-txt"><b>Connexion</b><small>${navigator.onLine ? 'En ligne' : 'Hors connexion'} · base ${esc(ref)}</small></span></div>
+            <div class="m-row"><span class="m-txt"><b>Version</b><small>LSM Business Manager ${VERSION}, cache ${esc(swVer)}</small></span><button type="button" class="btn light sm" id="stUpdate"><i class="fa-solid fa-arrows-rotate"></i> Rechercher une mise à jour</button></div>
+            <div class="m-row"><span class="m-txt"><b>Connexion</b><small>${navigator.onLine ? 'En ligne' : 'Hors connexion'}, base ${esc(ref)}</small></span></div>
             <div class="m-row"><span class="m-txt"><b>Application installée</b><small>${matchMedia('(display-mode: standalone)').matches ? 'Oui, ouverte depuis l’icône' : 'Non : utilisez « Installer » ou « Ajouter à l’écran d’accueil »'}</small></span></div>
             <div class="m-row"><span class="m-txt"><b>Vider les données locales</b><small>Efface le cache de cet appareil (pas vos données en ligne). Reconnexion nécessaire.</small></span><button type="button" class="btn light sm" id="stClear"><i class="fa-solid fa-broom"></i> Vider</button></div>
           </section>`;

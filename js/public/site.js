@@ -1,4 +1,4 @@
-/* Les saveurs de Myra — en-tête et pied de page communs des pages publiques (suivi, avis, espace client).
+/* Les saveurs de Myra, en-tête et pied de page communs des pages publiques (suivi, avis, espace client).
    Les coordonnées viennent du catalogue public (mis en cache par la boutique), sans connexion requise. */
 (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,7 +8,7 @@
   const page = document.body.dataset.page || '';
   const top = document.getElementById('siteTop'), foot = document.getElementById('siteFoot');
   if (top) top.outerHTML = `<header class="top"><div class="wrap top-row">
-      <a class="brand" href="boutique.html" aria-label="Les saveurs de Myra, boutique"><img src="assets/icons/public-112.webp" alt="" width="46" height="46"><span><b class="js-name">Les saveurs de Myra</b><small>MARINADES NATURELLES · MADE IN CONGO</small></span></a>
+      <a class="brand" href="boutique.html" aria-label="Les saveurs de Myra, boutique"><img src="assets/icons/public-112.webp" alt="" width="46" height="46"><span><b class="js-name">Les saveurs de Myra</b><small>MARINADES NATURELLES, MADE IN CONGO</small></span></a>
       <div class="acts" style="margin-left:auto">
         <a class="act ${page === 'suivi' ? 'on' : ''}" href="commande.html" title="Suivre ma commande"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span class="lbl">Suivi</span></a>
         <a class="act js-wa" href="#" target="_blank" rel="noopener" title="WhatsApp" hidden><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
@@ -19,7 +19,7 @@
       <div><h2>Boutique</h2><ul><li><a href="/marinade">La Marinade Universelle</a></li><li><a href="boutique.html">La boutique en ligne</a></li><li><a href="boutique.html#offres">Promotions</a></li><li><a href="commande.html">Suivre ma commande</a></li></ul></div>
       <div><h2>Aide</h2><ul><li><a href="boutique.html#livraison">Comment commander</a></li><li><a href="#" class="js-wa-link" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a></li></ul></div>
       <div><h2>Contact</h2><ul class="js-contact"></ul></div></div>
-      <div class="foot-bottom"><span>© ${new Date().getFullYear()} Les saveurs de Myra · Tous droits réservés · <a href="/confidentialite">Confidentialité</a></span></div></div></footer>`;
+      <div class="foot-bottom"><span>© ${new Date().getFullYear()} Les saveurs de Myra, Tous droits réservés, <a href="/confidentialite">Confidentialité</a></span></div></div></footer>`;
 
   function apply(d) {
     const c = d?.company || {}, s = d?.shop || {}; const name = c.name || 'Les saveurs de Myra'; const wa = waNum(s.whatsapp || c.phone);

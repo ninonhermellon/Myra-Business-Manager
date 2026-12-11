@@ -1,8 +1,8 @@
-/* Myra V29 — Assistant d'activation des nouveaux modules (exécution du script SQL dans Supabase) */
+/* Myra V29, Assistant d'activation des nouveaux modules (exécution du script SQL dans Supabase) */
 (() => {
   const X = window.MyraX, { EXT, A, esc } = X;
   const TABLES = [
-    ['product_lots', 'Lots & dates limites'], ['complaints', 'Réclamations'], ['customer_prices', 'Prix négociés'], ['volume_prices', 'Prix par quantité'],
+    ['product_lots', 'Lots et dates limites'], ['complaints', 'Réclamations'], ['customer_prices', 'Prix négociés'], ['volume_prices', 'Prix par quantité'],
     ['recurring_orders', 'Commandes récurrentes'], ['payment_schedules', 'Échéancier'], ['customer_credit', 'Crédit clients'], ['catering_events', 'Événements traiteur'],
     ['gift_cards', 'Bons cadeaux'], ['gift_card_transactions', 'Historique des bons'], ['sales_targets', 'Objectifs des vendeuses'], ['employees', 'Employés'],
     ['attendance', 'Présences'], ['salary_advances', 'Avances'], ['stock_locations', 'Lieux'], ['location_stock', 'Stock par lieu'], ['stock_transfers', 'Transferts'],
@@ -51,7 +51,7 @@
       host.querySelector('#actCheck').onclick = async () => {
         const box = host.querySelector('#actResult'); X.loading(box, 'Vérification des tables…');
         const res = await check(app); const okAll = res.every(r => r.ok);
-        box.innerHTML = `<section class="card"><div class="card-head"><h3>${okAll ? '✅ Tous les modules sont activés' : `${res.filter(r => !r.ok).length} élément(s) manquant(s)`}</h3><span>${res.filter(r => r.ok).length}/${res.length}</span></div>
+        box.innerHTML = `<section class="card"><div class="card-head"><h3>${okAll ? 'Tous les modules sont activés' : `${res.filter(r => !r.ok).length} élément(s) manquant(s)`}</h3><span>${res.filter(r => r.ok).length}/${res.length}</span></div>
           ${okAll ? '<p>Rechargement de l’application dans un instant…</p>' : `<p class="muted">${res.every(r => !r.ok) ? 'Aucune table n’existe encore : le script n’a pas été exécuté, ou il s’est arrêté sur une erreur (dans ce cas rien n’a été modifié). Refaites les étapes 1 à 3.' : 'Le script semble incomplet : relancez-le en entier (il peut être exécuté plusieurs fois sans danger).'}</p>`}
           <div class="act-grid">${res.map(r => `<span class="tone ${r.ok ? 'ok' : 'bad'}" title="${esc(r.msg)}">${r.ok ? '✓' : '✗'} ${esc(r.label)}</span>`).join('')}</div>
           ${res.some(r => !r.ok && !r.missing) ? `<p class="muted">Détail : ${esc(res.find(r => !r.ok && !r.missing).msg)}</p>` : ''}</section>`;

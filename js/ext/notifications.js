@@ -1,4 +1,4 @@
-/* Myra V33 — Notifications push en temps réel, même application fermée (ordinateur et téléphone) */
+/* Myra V33, Notifications push en temps réel, même application fermée (ordinateur et téléphone) */
 (() => {
   const X = window.MyraX, { EXT, A, esc, fdate } = X;
   X.menu('MON ESPACE', [['notifications', 'Notifications', 'fa-bell']]);
@@ -17,7 +17,7 @@
   const device = () => {
     const os = isIOS ? (/iPad/.test(ua) ? 'iPad' : 'iPhone') : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Appareil';
     const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
-    return `${os}${br ? ' · ' + br : ''}${standalone ? ' · application installée' : ''}`;
+    return `${os}${br ? ', ' + br : ''}${standalone ? ', application installée' : ''}`;
   };
   const b64ToBytes = s => { const p = '='.repeat((4 - s.length % 4) % 4); const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
   const keyB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -36,7 +36,7 @@
   async function enable(app) {
     if (!supported()) throw new Error(isIOS && !standalone ? 'Sur iPhone, ouvrez d’abord l’application depuis son icône sur l’écran d’accueil.' : 'Ce navigateur ne gère pas les notifications.');
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Les notifications sont bloquées pour cette application. Autorisez-les dans les réglages du navigateur (icône 🔒 à gauche de l’adresse) ou du téléphone, puis réessayez.' : 'Autorisation non accordée.');
+    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Les notifications sont bloquées pour cette application. Autorisez-les dans les réglages du navigateur (icône du cadenas à gauche de l’adresse) ou du téléphone, puis réessayez.' : 'Autorisation non accordée.');
     const reg = await registration(); await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) { const { publicKey } = await invoke(app, { action: 'public_key' }); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) }); }
@@ -60,8 +60,8 @@
       if (!supported()) state = isIOS && !standalone
         ? `<div class="notif-state warn"><i class="fa-solid fa-mobile-screen"></i><div><b>Sur iPhone / iPad : installez d’abord l’application</b><p>Dans Safari, touchez <b>Partager</b> <i class="fa-solid fa-arrow-up-from-bracket"></i> puis <b>Sur l’écran d’accueil</b>. Ouvrez ensuite Myra depuis cette icône et revenez ici (iOS 16.4 ou plus récent).</p></div></div>`
         : `<div class="notif-state bad"><i class="fa-solid fa-ban"></i><div><b>Ce navigateur ne gère pas les notifications</b><p>Utilisez Chrome, Edge, Firefox ou Safari récent.</p></div></div>`;
-      else if (perm === 'denied') state = `<div class="notif-state bad"><i class="fa-solid fa-bell-slash"></i><div><b>Notifications bloquées sur cet appareil</b><p>Ordinateur : cliquez sur l’icône 🔒 à gauche de l’adresse › Notifications › Autoriser. Android : appui long sur l’icône Myra › Infos sur l’appli › Notifications. iPhone : Réglages › Notifications › Myra. Puis rechargez la page.</p></div></div>`;
-      else if (on) state = `<div class="notif-state ok"><i class="fa-solid fa-bell"></i><div><b>Activées sur cet appareil</b><p>${esc(row.device || device())}${row.last_success_at ? ' · dernière notification ' + fdate(row.last_success_at) : ''}</p></div><div class="actions"><button type="button" class="btn light" id="ntTest"><i class="fa-solid fa-paper-plane"></i> Tester</button><button type="button" class="btn light" id="ntOff"><i class="fa-solid fa-bell-slash"></i> Désactiver</button></div></div>`;
+      else if (perm === 'denied') state = `<div class="notif-state bad"><i class="fa-solid fa-bell-slash"></i><div><b>Notifications bloquées sur cet appareil</b><p>Ordinateur : cliquez sur l’icône du cadenas à gauche de l’adresse › Notifications › Autoriser. Android : appui long sur l’icône Myra › Infos sur l’appli › Notifications. iPhone : Réglages › Notifications › Myra. Puis rechargez la page.</p></div></div>`;
+      else if (on) state = `<div class="notif-state ok"><i class="fa-solid fa-bell"></i><div><b>Activées sur cet appareil</b><p>${esc(row.device || device())}${row.last_success_at ? ', dernière notification ' + fdate(row.last_success_at) : ''}</p></div><div class="actions"><button type="button" class="btn light" id="ntTest"><i class="fa-solid fa-paper-plane"></i> Tester</button><button type="button" class="btn light" id="ntOff"><i class="fa-solid fa-bell-slash"></i> Désactiver</button></div></div>`;
       else state = `<div class="notif-state"><i class="fa-regular fa-bell"></i><div><b>Pas encore activées sur cet appareil</b><p>Recevez une alerte dès qu’une commande arrive, comme un message, même quand Myra est fermée.</p></div><div class="actions"><button type="button" class="btn primary" id="ntOn"><i class="fa-solid fa-bell"></i> Activer sur cet appareil</button></div></div>`;
 
       host.innerHTML = X.head('Notifications', 'Historique de toutes les notifications, lues et non lues, et réglages des alertes sur chaque appareil.')
@@ -72,7 +72,7 @@
             <div class="m-row"><span class="m-txt"><b>Volume</b></span><input type="range" min="0.1" max="1" step="0.1" id="sndVol" value="${sp.volume}" aria-label="Volume"><button type="button" class="btn light sm" id="sndTest"><i class="fa-solid fa-play"></i> Tester</button></div>
             <p class="muted small">Application fermée : le son est celui de votre téléphone. S’il est muet, appuyez longuement sur une notification et choisissez « Par défaut » (Android), ou activez « Sons » dans Réglages › Notifications (iPhone). Les nouvelles commandes et les paiements à vérifier restent affichés jusqu’à ce que vous les touchiez.</p></section>`; })()
         + (on ? `<section class="card"><div class="card-head"><h3>Me prévenir pour…</h3><span class="muted">sur cet appareil</span></div>${KINDS.map(([k, t, d, i]) => `<label class="notif-pref"><span class="notif-ico"><i class="fa-solid ${i}"></i></span><span><b>${t}</b><small>${d}</small></span><input type="checkbox" class="switch" data-pref="${k}" ${prefs[k] !== false ? 'checked' : ''}></label>`).join('')}<p class="muted" style="margin:10px 0 0">Vous n’êtes jamais notifié(e) de vos propres actions. Certains types dépendent de votre rôle (ex. paiements : direction et comptabilité).</p></section>` : '')
-        + `<section class="card"><div class="card-head"><h3>Mes appareils</h3><span class="muted">${mine.length} appareil(s)</span></div>${mine.length ? mine.map(m => `<div class="m-row"><span class="m-txt"><b>${esc(m.device || 'Appareil')}${sub && m.endpoint === sub.endpoint ? ' <span class="tone ok">cet appareil</span>' : ''}</b><small>Ajouté le ${fdate(m.created_at)}${m.last_success_at ? ' · dernière notification ' + fdate(m.last_success_at) : ''}</small></span><button type="button" class="btn light sm" data-del="${esc(m.id)}" aria-label="Retirer"><i class="fa-solid fa-trash-can"></i></button></div>`).join('') : '<p class="muted">Aucun appareil. Activez les notifications sur votre ordinateur, puis ouvrez Myra sur votre téléphone et faites de même.</p>'}</section>`;
+        + `<section class="card"><div class="card-head"><h3>Mes appareils</h3><span class="muted">${mine.length} appareil(s)</span></div>${mine.length ? mine.map(m => `<div class="m-row"><span class="m-txt"><b>${esc(m.device || 'Appareil')}${sub && m.endpoint === sub.endpoint ? ' <span class="tone ok">cet appareil</span>' : ''}</b><small>Ajouté le ${fdate(m.created_at)}${m.last_success_at ? ', dernière notification ' + fdate(m.last_success_at) : ''}</small></span><button type="button" class="btn light sm" data-del="${esc(m.id)}" aria-label="Retirer"><i class="fa-solid fa-trash-can"></i></button></div>`).join('') : '<p class="muted">Aucun appareil. Activez les notifications sur votre ordinateur, puis ouvrez Myra sur votre téléphone et faites de même.</p>'}</section>`;
 
       if (window.MyraNotif) { window.MyraNotif.panel(host.querySelector('#ncHistory'), null, 'page'); window.MyraNotif.load(); }
       host.querySelector('#sndOn')?.addEventListener('change', e => window.MyraSound?.set({ on: e.target.checked }));

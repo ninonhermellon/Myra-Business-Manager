@@ -11,7 +11,7 @@
   (async () => {
     const { data, error } = await sb.rpc('get_shared_document', { p_token: token });
     if (error || !data) return fail(/expir/i.test(error?.message || '') ? 'Ce lien a expiré (90 jours). Demandez un nouveau lien.' : 'Ce document est introuvable ou a expiré.');
-    document.title = `${data.title} · Les saveurs de Myra`;
+    document.title = `${data.title}, Les saveurs de Myra`;
     $('#docTitle').textContent = data.title; $('#docBar').hidden = false; state.hidden = true;
     frame.hidden = false; frame.srcdoc = data.html;
     const fit = () => { try { frame.style.height = (frame.contentDocument.documentElement.scrollHeight + 8) + 'px'; } catch (_) {} };

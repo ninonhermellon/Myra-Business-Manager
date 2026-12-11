@@ -33,7 +33,7 @@ function from(table) {
   return b;
 }
 const config = { raw_materials: { fields: [['name', 'Désignation', 'text', true], ['average_cost', 'Coût moyen', 'number']] }, production_batches: { fields: [['planned_quantity', 'Quantité prévue', 'number'], ['produced_quantity', 'Quantité produite', 'number']] }, recipes: { fields: [['yield_quantity', 'Rendement de la recette', 'number']] } };
-const formSections = { raw_materials: [['Désignation', 'x', ['name']], ['Stock & coût', 'y', ['average_cost']]] };
+const formSections = { raw_materials: [['Désignation', 'x', ['name']], ['Stock et coût', 'y', ['average_cost']]] };
 w.MyraApp = { sb: { from }, config, formSections, fetchAll: f => f(), toast: (m, bad) => toasts.push([m, !!bad]), state: { page: 'recipes', profile: { role: 'owner' }, user: { id: 'u1' } },
   renderTable: p => rendered.push(p), navigate: async () => {}, openPrintWindow: () => ({}), getCompanyDocumentInfo: async () => ({}), readOffline: () => null, writeOffline: () => {} };
 w.MyraUI = { confirm: async () => true }; w.MyraDoc = { write: (win, d) => { printed = d; } };
@@ -52,7 +52,7 @@ const digits = s => String(s || '').replace(/\s/g, '');
     // 0. Réglages des formulaires
     runHook('config', config);
     w.dispatchEvent(new w.Event('myra:navigate')); await tick(30);
-    check('Matières premières : case « coût seulement » ajoutée dans « Stock & coût »', config.raw_materials.fields.some(f => f[0] === 'cost_only' && f[2] === 'checkbox') && formSections.raw_materials[1][2].includes('cost_only'));
+    check('Matières premières : case « coût seulement » ajoutée dans « Stock et coût »', config.raw_materials.fields.some(f => f[0] === 'cost_only' && f[2] === 'checkbox') && formSections.raw_materials[1][2].includes('cost_only'));
     check('Production : la quantité produite indique qu’elle se renseigne avec « Terminer »', /Terminer/.test(config.production_batches.fields[1][1]));
     check('Recettes : rendement libellé « Pots obtenus par fournée »', config.recipes.fields[0][1] === 'Pots obtenus par fournée');
     check('Le formulaire Recettes passe par l’éditeur à lignes', typeof w.MyraForms.recipes === 'function' && typeof w.MyraForms.quotes === 'function');

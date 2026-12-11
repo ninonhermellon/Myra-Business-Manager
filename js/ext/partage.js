@@ -1,4 +1,4 @@
-/* LSM Business Manager V41 — Partager n'importe quel document (reçu, facture, bon de commande, devis, ticket de caisse, rapport…)
+/* LSM Business Manager V41, Partager n'importe quel document (reçu, facture, bon de commande, devis, ticket de caisse, rapport…)
    par un lien sécurisé (valable 90 jours) : WhatsApp, SMS, e-mail, Telegram, Messenger, ou le menu « Partager » du téléphone. */
 (() => {
   const A = () => window.MyraApp;
@@ -15,7 +15,7 @@
   /* Panneau de partage, affiché DANS la fenêtre du document (au-dessus de tout) */
   function panel(doc, { title, url, phone, text }) {
     doc.getElementById('mdSharePanel')?.remove();
-    const msg = (text ? text + '\n' : '') + `${title} — Les saveurs de Myra\n${url}`;
+    const msg = (text ? text + '\n' : '') + `${title}, Les saveurs de Myra\n${url}`;
     const enc = encodeURIComponent(msg), phoneWa = wa(phone);
     const el = doc.createElement('div'); el.id = 'mdSharePanel';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Partager le document');
@@ -37,7 +37,7 @@
         <a target="_blank" rel="noopener" href="https://wa.me/${phoneWa}?text=${enc}"><span class="ic" style="background:#25D366">W</span>WhatsApp${phoneWa ? ' client' : ''}</a>
         ${phoneWa ? `<a target="_blank" rel="noopener" href="https://wa.me/?text=${enc}"><span class="ic" style="background:#128C7E">W</span>Autre contact</a>` : ''}
         <a href="sms:${phone ? esc(String(phone).replace(/\s/g, '')) : ''}?&body=${enc}"><span class="ic" style="background:#2c6a8f">✉</span>SMS</a>
-        <a href="mailto:?subject=${encodeURIComponent(title + ' — Les saveurs de Myra')}&body=${enc}"><span class="ic" style="background:#DB820A">@</span>E-mail</a>
+        <a href="mailto:?subject=${encodeURIComponent(title + ', Les saveurs de Myra')}&body=${enc}"><span class="ic" style="background:#DB820A">@</span>E-mail</a>
         <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}"><span class="ic" style="background:#229ED9">T</span>Telegram</a>
         <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}"><span class="ic" style="background:#1877F2">f</span>Facebook</a>
       </div>
@@ -46,7 +46,7 @@
     doc.body.appendChild(el);
     el.querySelector('[data-close]').onclick = () => el.remove();
     el.addEventListener('click', e => { if (e.target === el) el.remove(); });
-    el.querySelector('[data-copy]').onclick = async e => { try { await navigator.clipboard.writeText(url); } catch (_) { const i = el.querySelector('input'); i.select(); doc.execCommand?.('copy'); } e.currentTarget.textContent = 'Copié ✔'; };
+    el.querySelector('[data-copy]').onclick = async e => { try { await navigator.clipboard.writeText(url); } catch (_) { const i = el.querySelector('input'); i.select(); doc.execCommand?.('copy'); } e.currentTarget.textContent = 'Copié'; };
     el.querySelector('[data-native]')?.addEventListener('click', async () => { try { await navigator.share({ title, text: (text ? text + '\n' : '') + title, url }); } catch (_) {} });
   }
 

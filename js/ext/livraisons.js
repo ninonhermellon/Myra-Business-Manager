@@ -1,4 +1,4 @@
-/* LSM Business Manager V39/V42 — Suivi des livraisons (écran livreur), zones A/B/C et frais de livraison automatiques,
+/* LSM Business Manager V39/V42, Suivi des livraisons (écran livreur), zones A/B/C et frais de livraison automatiques,
    vérification des paiements Mobile Money et choix du livreur depuis la fiche commande. */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money } = X;
@@ -40,7 +40,7 @@
         const box = host.querySelector('#dvVerify'); if (!['owner', 'admin', 'manager', 'accountant', 'sales'].includes(app.state.profile?.role)) return;
         const { data } = await app.sb.from('customer_orders').select('id,order_number,total,payment_method,payment_reference,payer_phone,created_at,customers(full_name)').eq('payment_status', 'to_verify').order('created_at');
         if (!data?.length) { box.innerHTML = ''; return; }
-        box.innerHTML = `<section class="card dv-verify"><div class="card-head"><h3><i class="fa-solid fa-mobile-screen"></i> Paiements Mobile Money à vérifier (${data.length})</h3><span class="muted">Vérifiez la référence dans vos SMS / votre compte marchand</span></div>${data.map(o => `<div class="m-row" data-id="${o.id}"><span class="m-txt"><b>${esc(o.order_number)} · ${money(o.total)}</b><small>${esc(o.customers?.full_name || '')} · ${esc(PAY[o.payment_method] || '')} · réf. <b>${esc(o.payment_reference || '')}</b>${o.payer_phone ? ' · depuis le ' + esc(o.payer_phone) : ''}</small></span><button type="button" class="btn primary sm" data-ok="1">Reçu</button><button type="button" class="btn light sm" data-ok="0">Introuvable</button></div>`).join('')}</section>`;
+        box.innerHTML = `<section class="card dv-verify"><div class="card-head"><h3><i class="fa-solid fa-mobile-screen"></i> Paiements Mobile Money à vérifier (${data.length})</h3><span class="muted">Vérifiez la référence dans vos SMS / votre compte marchand</span></div>${data.map(o => `<div class="m-row" data-id="${o.id}"><span class="m-txt"><b>${esc(o.order_number)}, ${money(o.total)}</b><small>${esc(o.customers?.full_name || '')}, ${esc(PAY[o.payment_method] || '')}, réf. <b>${esc(o.payment_reference || '')}</b>${o.payer_phone ? ', depuis le ' + esc(o.payer_phone) : ''}</small></span><button type="button" class="btn primary sm" data-ok="1">Reçu</button><button type="button" class="btn light sm" data-ok="0">Introuvable</button></div>`).join('')}</section>`;
         box.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { const id = b.closest('[data-id]').dataset.id; const ok = b.dataset.ok === '1'; if (!ok && !confirm('Paiement introuvable : le client paiera à la livraison. Continuer ?')) return; const { error } = await app.sb.rpc('verify_order_payment', { p_order: id, p_ok: ok }); if (error) return app.toast(X.explain(error), true); app.toast(ok ? 'Paiement confirmé.' : 'Paiement marqué introuvable.'); verifyPanel(); load(); });
       }
       async function load() {
@@ -55,13 +55,13 @@
           const dist = GPS.pos && r.lat != null ? distKm(GPS.pos.lat, GPS.pos.lng, Number(r.lat), Number(r.lng)) : null;
           const wa = X.waNumber(r.whatsapp || r.phone);
           return `<article class="dv-card ${r.status}" data-id="${r.id}"><header><b>${esc(r.order_number)}</b><span class="tag ${s[1]}">${s[0]}</span>${r.requested ? `<small class="muted">pour le ${new Date(r.requested).toLocaleDateString('fr-FR')}</small>` : ''}</header>
-            <div class="dv-who"><i class="fa-solid fa-user"></i> <b>${esc(r.customer || 'Client')}</b>${r.phone ? ` · ${esc(r.phone)}` : ''}</div>
-            <div class="dv-addr"><i class="fa-solid fa-location-dot"></i> ${esc(r.address || 'Adresse à préciser')}${r.zone ? ` · <b>${esc(r.zone)}</b>` : ''}${r.lat != null ? ` · <span class="dv-geo" title="Le client a partagé sa position exacte">📍 position exacte${dist != null ? ' · ≈ ' + dist.toFixed(1).replace('.', ',') + ' km' : ''}</span>` : ''}</div>
+            <div class="dv-who"><i class="fa-solid fa-user"></i> <b>${esc(r.customer || 'Client')}</b>${r.phone ? `, ${esc(r.phone)}` : ''}</div>
+            <div class="dv-addr"><i class="fa-solid fa-location-dot"></i> ${esc(r.address || 'Adresse à préciser')}${r.zone ? `, <b>${esc(r.zone)}</b>` : ''}${r.lat != null ? `, <span class="dv-geo" title="Le client a partagé sa position exacte">Position exacte${dist != null ? ', ≈ ' + dist.toFixed(1).replace('.', ',') + ' km' : ''}</span>` : ''}</div>
             <div class="dv-items"><i class="fa-solid fa-basket-shopping"></i> ${esc(r.items || '')}</div>
-            <div class="dv-money"><span>Produits ${money(r.total)}</span>${Number(r.delivery_fee) ? `<span class="dv-fee" title="Payée par le client directement au livreur, hors caisse"><i class="fa-solid fa-motorcycle"></i> Course ${money(r.delivery_fee)} · pour le livreur</span>` : ''}<span class="tm-state ${p[1]}">${esc(PAY[r.payment_method] || 'À la livraison')} · ${p[0]}</span>${r.status !== 'delivered' ? `<b class="dv-collect">${Number(r.to_collect) ? 'À remettre à la boutique : ' + money(r.to_collect) : 'Rien à encaisser pour la boutique'}</b>` : `<b>Encaissé : ${money(r.cash_collected || 0)}</b>`}</div>
+            <div class="dv-money"><span>Produits ${money(r.total)}</span>${Number(r.delivery_fee) ? `<span class="dv-fee" title="Payée par le client directement au livreur, hors caisse"><i class="fa-solid fa-motorcycle"></i> Course ${money(r.delivery_fee)}, pour le livreur</span>` : ''}<span class="tm-state ${p[1]}">${esc(PAY[r.payment_method] || 'À la livraison')}, ${p[0]}</span>${r.status !== 'delivered' ? `<b class="dv-collect">${Number(r.to_collect) ? 'À remettre à la boutique : ' + money(r.to_collect) : 'Rien à encaisser pour la boutique'}</b>` : `<b>Encaissé : ${money(r.cash_collected || 0)}</b>`}</div>
             ${r.delivery_note ? `<p class="muted small"><i class="fa-solid fa-note-sticky"></i> ${esc(r.delivery_note)}</p>` : ''}
-            ${canAssign() && r.status !== 'delivered' ? `<label class="dv-driver">Livreur <select data-driver><option value="">— Non attribuée —</option>${drivers.map(d => `<option value="${d.id}" ${d.id === r.driver_id ? 'selected' : ''}>${esc(d.full_name)}${d.role === 'driver' ? ' (livreur)' : ''}</option>`).join('')}</select></label>` : (r.driver ? `<small class="muted">Livreur : ${esc(r.driver)}</small>` : '')}
-            <div class="dv-actions">${r.phone ? `<a class="btn light sm" href="tel:${esc(tel(r.phone))}"><i class="fa-solid fa-phone"></i> Appeler</a>` : ''}${wa ? `<a class="btn light sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour ${r.customer || ''}, c’est Les saveurs de Myra : votre commande ${r.order_number} est en route 🛵`)}"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ''}<a class="btn light sm" target="_blank" rel="noopener" href="${maps}"><i class="fa-solid fa-route"></i> Itinéraire</a>
+            ${canAssign() && r.status !== 'delivered' ? `<label class="dv-driver">Livreur <select data-driver><option value="">Non attribuée</option>${drivers.map(d => `<option value="${d.id}" ${d.id === r.driver_id ? 'selected' : ''}>${esc(d.full_name)}${d.role === 'driver' ? ' (livreur)' : ''}</option>`).join('')}</select></label>` : (r.driver ? `<small class="muted">Livreur : ${esc(r.driver)}</small>` : '')}
+            <div class="dv-actions">${r.phone ? `<a class="btn light sm" href="tel:${esc(tel(r.phone))}"><i class="fa-solid fa-phone"></i> Appeler</a>` : ''}${wa ? `<a class="btn light sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour ${r.customer || ''}, c’est Les saveurs de Myra : votre commande ${r.order_number} est en route.`)}"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ''}<a class="btn light sm" target="_blank" rel="noopener" href="${maps}"><i class="fa-solid fa-route"></i> Itinéraire</a>
               ${r.status === 'delivered' ? (r.proof ? '<button type="button" class="btn light sm" data-proof><i class="fa-solid fa-image"></i> Preuve</button>' : '') : `${r.status !== 'out_for_delivery' ? '<button type="button" class="btn light sm" data-start><i class="fa-solid fa-motorcycle"></i> Je pars</button>' : ''}<button type="button" class="btn light sm" data-fail><i class="fa-solid fa-triangle-exclamation"></i> Échec</button><button type="button" class="btn primary sm" data-done><i class="fa-solid fa-check"></i> Livrée</button>`}</div></article>`;
         };
         box.innerHTML = (open.length ? `<div class="dv-grid">${open.map(card).join('')}</div>` : `<div class="empty"><span class="empty-ico"><i class="fa-solid fa-motorcycle"></i></span><b>${scope === 'mine' ? 'Aucune livraison ne vous est attribuée' : 'Aucune livraison en attente'}</b><p>Les commandes confirmées apparaissent ici.</p></div>`)
@@ -72,28 +72,28 @@
           el.querySelector('[data-driver]')?.addEventListener('change', async e => { const { error: er } = await app.sb.rpc('assign_driver', { p_order: r.id, p_driver: e.target.value || null }); if (er) return app.toast(X.explain(er), true); app.toast(e.target.value ? 'Livreur attribué : il est prévenu.' : 'Livraison désattribuée.'); load(); });
           el.querySelector('[data-start]')?.addEventListener('click', async () => { if (!(await act('start'))) return; if (GPS.watch == null && navigator.geolocation) { startGps(app); app.toast('Bonne route ! Votre position est partagée avec le client pendant la livraison.'); } else app.toast('Bonne route ! Le statut est « En route ».'); });
           el.querySelector('[data-fail]')?.addEventListener('click', async () => { const note = prompt('Que s’est-il passé ? (client absent, adresse introuvable…)', 'Client absent'); if (note === null) return; if (await act('failed', { note })) app.toast('Livraison remise « Prête ». La direction est prévenue.'); });
-          el.querySelector('[data-proof]')?.addEventListener('click', async () => { const { data: u, error: e } = await app.sb.storage.from('myra-deliveries').createSignedUrl(r.proof, 300); if (e) return app.toast(X.explain(e), true); X.modal('Preuve de livraison · ' + r.order_number, `<img src="${esc(u.signedUrl)}" alt="Photo de livraison" class="dv-photo">${r.delivery_note ? `<p>${esc(r.delivery_note)}</p>` : ''}`); });
+          el.querySelector('[data-proof]')?.addEventListener('click', async () => { const { data: u, error: e } = await app.sb.storage.from('myra-deliveries').createSignedUrl(r.proof, 300); if (e) return app.toast(X.explain(e), true); X.modal('Preuve de livraison, ' + r.order_number, `<img src="${esc(u.signedUrl)}" alt="Photo de livraison" class="dv-photo">${r.delivery_note ? `<p>${esc(r.delivery_note)}</p>` : ''}`); });
           el.querySelector('[data-done]')?.addEventListener('click', () => {
-            const m = X.modal('Livraison ' + r.order_number, `<label class="field">Montant encaissé pour la boutique (FCFA) — prix des produits seulement<input name="cash" type="number" min="0" max="${Number(r.total) || 0}" step="5" inputmode="numeric" value="${Number(r.to_collect) || 0}"></label>
+            const m = X.modal('Livraison ' + r.order_number, `<label class="field">Montant encaissé pour la boutique (FCFA) : prix des produits seulement<input name="cash" type="number" min="0" max="${Number(r.total) || 0}" step="5" inputmode="numeric" value="${Number(r.to_collect) || 0}"></label>
               ${Number(r.delivery_fee) ? `<p class="hint"><i class="fa-solid fa-motorcycle"></i> Les frais de livraison (${money(r.delivery_fee)}) reviennent au livreur : ne les ajoutez pas ici.</p>` : ''}
-              <label class="field">Photo (colis remis, reçu signé…) — facultatif<input name="photo" type="file" accept="image/*" capture="environment"></label>
+              <label class="field">Photo (colis remis, reçu signé…), facultatif<input name="photo" type="file" accept="image/*" capture="environment"></label>
               <label class="field">Remarque<input name="note" maxlength="300" placeholder="Ex. : remis au gardien"></label>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit"><i class="fa-solid fa-check"></i> Confirmer la livraison</button>', { form: true, sub: Number(r.to_collect) ? 'À encaisser pour la boutique : ' + money(r.to_collect) : 'Commande déjà payée' });
             m.el.onsubmit = async e => {
               e.preventDefault(); const b = m.el.querySelector('[type=submit]'); b.disabled = true; let proof = null;
               const file = m.el.elements.photo.files?.[0];
               if (file) { try { proof = await uploadProof(app, file); } catch (err) { b.disabled = false; return app.toast('Photo non envoyée : ' + X.explain(err), true); } }
-              if (await act('delivered', { cash: Number(m.el.elements.cash.value || 0), proof, note: m.el.elements.note.value })) { m.close(); app.toast('Commande livrée ✔'); offerStop(app); } else b.disabled = false;
+              if (await act('delivered', { cash: Number(m.el.elements.cash.value || 0), proof, note: m.el.elements.note.value })) { m.close(); app.toast('Commande livrée'); offerStop(app); } else b.disabled = false;
             };
           });
         });
       }
-      /* Position du livreur partagée avec le client (page de suivi) + tournée conseillée — V56 : carte de la tournée */
+      /* Position du livreur partagée avec le client (page de suivi) + tournée conseillée, V56 : carte de la tournée */
       const hm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       function gpsPanel() {
         const box = host.querySelector('#dvGps'); if (!box) return;
         const st = GPS.watch == null ? 'Le client suit votre arrivée sur sa page de commande. Rien n’est partagé hors tournée.'
           : !GPS.pos ? 'Recherche du GPS…'
-          : [GPS.sentAt ? 'Envoyée à ' + hm(GPS.sentAt) : 'Position trouvée', GPS.pos.acc ? 'précision ± ' + Math.round(GPS.pos.acc) + ' m' : '', GPS.pending ? 'hors connexion : renvoi automatique' : '', GPS.lock ? 'écran maintenu allumé' : 'gardez l’application ouverte'].filter(Boolean).join(' · ');
+          : [GPS.sentAt ? 'Envoyée à ' + hm(GPS.sentAt) : 'Position trouvée', GPS.pos.acc ? 'précision ± ' + Math.round(GPS.pos.acc) + ' m' : '', GPS.pending ? 'hors connexion : renvoi automatique' : '', GPS.lock ? 'écran maintenu allumé' : 'gardez l’application ouverte'].filter(Boolean).join(', ');
         box.innerHTML = `<section class="card dv-gps"><div class="dv-gps-row"><span class="m-txt"><b><i class="fa-solid fa-location-crosshairs"></i> ${GPS.watch != null ? 'Position partagée avec vos clients' : 'Partager ma position pendant la tournée'}</b><small>${esc(st)}</small></span>
           <button type="button" class="btn ${GPS.watch != null ? 'light' : 'primary'} sm" id="dvGpsBtn">${GPS.watch != null ? 'Arrêter' : 'Activer'}</button><button type="button" class="btn light sm" id="dvMapBtn" aria-pressed="${mapOpen}"><i class="fa-solid fa-map"></i> ${mapOpen ? 'Masquer la carte' : 'Carte'}</button><button type="button" class="btn light sm" id="dvTour"><i class="fa-solid fa-route"></i> Tournée conseillée</button></div></section>`;
         box.querySelector('#dvGpsBtn').onclick = () => { if (GPS.watch != null) { stopGps(app); app.toast('Partage de position arrêté.'); } else startGps(app); gpsPanel(); };
@@ -120,14 +120,14 @@
       }
       function stopPopup(r, me) {
         const nav = window.MyraMap.navUrl([+r.lat, +r.lng], me);
-        return `<div class="mm-pop"><b>${esc(r.customer || 'Client')}</b><small>${esc(r.order_number)} · ${esc((ST[r.status] || [r.status])[0])}</small><small>${esc([r.address, r.zone].filter(Boolean).join(' · '))}</small>${r.driver ? `<small>Livreur : ${esc(r.driver)}</small>` : ''}<div class="mm-act"><a href="${esc(nav)}" target="_blank" rel="noopener"><i class="fa-solid fa-route"></i> Itinéraire</a>${r.phone ? `<a class="light" href="tel:${esc(tel(r.phone))}"><i class="fa-solid fa-phone"></i> Appeler</a>` : ''}</div></div>`;
+        return `<div class="mm-pop"><b>${esc(r.customer || 'Client')}</b><small>${esc(r.order_number)}, ${esc((ST[r.status] || [r.status])[0])}</small><small>${esc([r.address, r.zone].filter(Boolean).join(', '))}</small>${r.driver ? `<small>Livreur : ${esc(r.driver)}</small>` : ''}<div class="mm-act"><a href="${esc(nav)}" target="_blank" rel="noopener"><i class="fa-solid fa-route"></i> Itinéraire</a>${r.phone ? `<a class="light" href="tel:${esc(tel(r.phone))}"><i class="fa-solid fa-phone"></i> Appeler</a>` : ''}</div></div>`;
       }
       function paintStops() {
         if (!dvMap) return;
         const me = GPS.pos && GPS.at && Date.now() - GPS.at < 5 * 60000 ? [GPS.pos.lat, GPS.pos.lng] : null;
         const ordered = orderStops(lastRows.filter(r => r.status !== 'delivered' && r.fulfillment !== 'pickup' && r.lat != null), me);
         const ids = []; const myId = app.state.user?.id;
-        ordered.forEach((r, i) => { const id = 'o:' + r.id; ids.push(id); dvMap.mark(id, [+r.lat, +r.lng], { kind: 'order', text: String(i + 1), cls: 'st-' + r.status + (r.driver_id === myId ? ' mine' : ''), title: (r.customer || 'Client') + ' · ' + r.order_number, popup: stopPopup(r, me) }); });
+        ordered.forEach((r, i) => { const id = 'o:' + r.id; ids.push(id); dvMap.mark(id, [+r.lat, +r.lng], { kind: 'order', text: String(i + 1), cls: 'st-' + r.status + (r.driver_id === myId ? ' mine' : ''), title: (r.customer || 'Client') + ', ' + r.order_number, popup: stopPopup(r, me) }); });
         if (me) { ids.push('me'); dvMap.mark('me', me, { kind: 'me', heading: GPS.pos.heading, title: 'Ma position', label: 'Moi', z: 1000 }); }
         dvMap.keep(ids);
         const key = ordered.map(r => r.id).join(',') + (me ? '+me' : '');
@@ -235,18 +235,18 @@
     const pts = order.filter(r => r.lat != null).slice(0, 9).map(r => `${r.lat},${r.lng}`);
     const url = pts.length ? `https://www.google.com/maps/dir/${GPS.pos ? `${GPS.pos.lat},${GPS.pos.lng}/` : ''}${pts.join('/')}` : null;
     let km = 0; let p0 = GPS.pos; order.filter(r => r.lat != null).forEach(r => { if (p0) km += distKm(p0.lat, p0.lng, +r.lat, +r.lng); p0 = { lat: +r.lat, lng: +r.lng }; });
-    X.modal('Tournée conseillée', `<p class="muted">${order.length} livraison(s)${km ? ` · environ ${km.toFixed(1).replace('.', ',')} km` : ''}. Les clients qui ont partagé leur position sont classés du plus proche au plus loin, les autres par zone (A, puis B, puis C).</p>
-      <ol class="dv-tour">${order.map(r => `<li><b>${esc(r.customer || 'Client')}</b> · ${esc(r.order_number)}<br><small>${esc([r.address, r.zone].filter(Boolean).join(' · '))}${r.lat != null ? ' · 📍' : ''}</small></li>`).join('')}</ol>
+    X.modal('Tournée conseillée', `<p class="muted">${order.length} livraison(s)${km ? `, environ ${km.toFixed(1).replace('.', ',')} km` : ''}. Les clients qui ont partagé leur position sont classés du plus proche au plus loin, les autres par zone (A, puis B, puis C).</p>
+      <ol class="dv-tour">${order.map(r => `<li><b>${esc(r.customer || 'Client')}</b>, ${esc(r.order_number)}<br><small>${esc([r.address, r.zone].filter(Boolean).join(', '))}${r.lat != null ? ', position GPS' : ''}</small></li>`).join('')}</ol>
       ${url ? `<a class="btn primary full" target="_blank" rel="noopener" href="${esc(url)}"><i class="fa-solid fa-route"></i> Ouvrir l’itinéraire dans Google Maps</a>` : '<p class="muted small">Aucun client n’a encore partagé sa position : l’itinéraire complet sera disponible dès qu’ils le feront (lien dans leur page de suivi).</p>'}`);
   }
 
   /* ---------- Zones de livraison ---------- */
   /* ---------- V42 : calcul automatique des frais de livraison (zones A / B / C) ---------- */
   const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’\-_.]/g, ' ').replace(/\s+/g, ' ').trim();
-  const DOT = { green: '🟢', orange: '🟠', red: '🔴' };
+  const DOT = { green: '', orange: '', red: '' };
   let DZ = null; try { DZ = JSON.parse(localStorage.getItem('myra_delivery_zones') || 'null'); } catch (_) {}
   window.MyraDelivery = {
-    norm, dot: c => DOT[c] || '📍',
+    norm, dot: c => DOT[c] || '',
     /* Zones actives + réglages (livraison offerte, retrait) ; gardés sur l'appareil pour le mode hors connexion */
     async load(sb) {
       if (navigator.onLine && sb) {
@@ -262,7 +262,7 @@
       const n = norm(area); if (!n) return null;
       for (const z of this.get().zones) {
         const a = (z.neighborhoods || []).find(x => norm(x) === n);
-        if (a || norm(z.name) === n) return { zone: z, area: a || z.name, fee: Number(z.fee || 0), label: (a ? a + ' · ' : '') + z.name };
+        if (a || norm(z.name) === n) return { zone: z, area: a || z.name, fee: Number(z.fee || 0), label: (a ? a + ', ' : '') + z.name };
       }
       return null;
     },
@@ -273,8 +273,8 @@
       return best;
     },
     options(selected) {
-      const sel = norm(String(selected || '').split(' · ')[0]);
-      return this.get().zones.map(z => `<optgroup label="${esc(this.dot(z.color) + ' ' + z.name + ' · ' + money(z.fee))}">${(z.neighborhoods || []).map(a => `<option value="${esc(a)}" ${norm(a) === sel ? 'selected' : ''}>${esc(a)}</option>`).join('')}</optgroup>`).join('');
+      const sel = norm(String(selected || '').split(/ · |, /)[0]);
+      return this.get().zones.map(z => `<optgroup label="${esc(z.name + ', ' + money(z.fee))}">${(z.neighborhoods || []).map(a => `<option value="${esc(a)}" ${norm(a) === sel ? 'selected' : ''}>${esc(a)}</option>`).join('')}</optgroup>`).join('');
     }
   };
 
@@ -291,7 +291,7 @@
         if (error) return X.errorPanel(box, error);
         await window.MyraDelivery.load(app.sb);
         box.innerHTML = (data || []).map(z => `<section class="card dz-card dz-${esc(z.color || 'green')} ${z.is_active ? '' : 'dz-off'}" data-id="${z.id}">
-            <div class="dz-head"><div><h3>${DOT[z.color] || '📍'} ${esc(z.name)}</h3><small class="muted">${esc(z.delay || '')}${z.is_active ? '' : ' · désactivée'}</small></div><b class="dz-fee">${Number(z.fee) ? money(z.fee) : 'Offerte'}</b></div>
+            <div class="dz-head"><div><h3>${esc(z.name)}</h3><small class="muted">${esc(z.delay || '')}${z.is_active ? '' : ', désactivée'}</small></div><b class="dz-fee">${Number(z.fee) ? money(z.fee) : 'Offerte'}</b></div>
             <p class="dz-areas">${(z.neighborhoods || []).length ? z.neighborhoods.map(a => `<span>${esc(a)}</span>`).join('') : '<em class="muted">Aucun quartier : ajoutez-en pour que la zone soit proposée.</em>'}</p>
             ${edit ? `<div class="dz-act"><label class="dz-on"><input type="checkbox" class="switch" data-on ${z.is_active ? 'checked' : ''}> Active</label><button type="button" class="btn light sm" data-ed><i class="fa-solid fa-pen"></i> Modifier</button><button type="button" class="icon-action" data-del title="Supprimer" aria-label="Supprimer ${esc(z.name)}"><i class="fa-solid fa-trash"></i></button></div>` : ''}</section>`).join('') || '<section class="card"><p class="muted">Aucune zone.</p></section>';
         host.querySelector('#dzTest').innerHTML = `<div class="card-head"><h3><i class="fa-solid fa-calculator"></i> Tester un quartier</h3></div><div class="ext-inline"><label class="field">Quartier ou adresse<input id="dzQ" placeholder="Ex. : Talangaï, ou « Rue 5, Château d’eau Sud »"></label></div><p id="dzR" class="muted" aria-live="polite">Le tarif s’affiche ici.</p>`;
@@ -314,7 +314,7 @@
       }
       function form(z = {}) {
         const m = X.modal(z.id ? 'Modifier ' + z.name : 'Nouvelle zone', `<div class="form-grid"><label class="field">Nom<input name="name" required maxlength="80" value="${esc(z.name || '')}" placeholder="Ex. : Zone D"></label><label class="field">Frais (FCFA)<input name="fee" type="number" min="0" step="100" required value="${z.fee ?? 2500}"></label>
-          <label class="field">Couleur<select name="color">${[['green', '🟢 Vert'], ['orange', '🟠 Orange'], ['red', '🔴 Rouge']].map(([k, l]) => `<option value="${k}" ${(z.color || 'green') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Délai<input name="delay" maxlength="40" value="${esc(z.delay || 'Le jour même')}"></label>
+          <label class="field">Couleur<select name="color">${[['green', 'Vert'], ['orange', 'Orange'], ['red', 'Rouge']].map(([k, l]) => `<option value="${k}" ${(z.color || 'green') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Délai<input name="delay" maxlength="40" value="${esc(z.delay || 'Le jour même')}"></label>
           <label class="field full-span">Quartiers (séparés par des virgules ou un par ligne)<textarea name="areas" rows="5" required placeholder="Makélékélé, Bacongo, Moungali…">${esc((z.neighborhoods || []).join(', '))}</textarea></label>
           <label class="field">Ordre d’affichage<input name="sort_order" type="number" value="${z.sort_order ?? 10}"></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true });
         m.el.onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(m.el));
@@ -332,7 +332,7 @@
     if (!body) return; const app = A(); const role = app.state.profile?.role;
     const p = PST[o.payment_status] || PST.unpaid;
     const box = document.createElement('div'); box.className = 'od-pay';
-    box.innerHTML = `<div class="kv-grid"><div class="kv"><span>Paiement</span><b>${esc(PAY[o.payment_method] || 'À la livraison')} · <span class="tm-state ${p[1]}">${p[0]}</span></b></div>${o.payment_reference ? `<div class="kv"><span>Référence</span><b>${esc(o.payment_reference)}${o.payer_phone ? ' · ' + esc(o.payer_phone) : ''}</b></div>` : ''}${o.delivery_driver ? `<div class="kv"><span>Livreur</span><b>${esc(o.delivery_driver)}</b></div>` : ''}</div>`
+    box.innerHTML = `<div class="kv-grid"><div class="kv"><span>Paiement</span><b>${esc(PAY[o.payment_method] || 'À la livraison')}, <span class="tm-state ${p[1]}">${p[0]}</span></b></div>${o.payment_reference ? `<div class="kv"><span>Référence</span><b>${esc(o.payment_reference)}${o.payer_phone ? ', ' + esc(o.payer_phone) : ''}</b></div>` : ''}${o.delivery_driver ? `<div class="kv"><span>Livreur</span><b>${esc(o.delivery_driver)}</b></div>` : ''}</div>`
       + (o.payment_status === 'to_verify' && ['owner', 'admin', 'manager', 'accountant', 'sales'].includes(role) ? '<div class="actions"><button type="button" class="btn primary sm" data-pay="1"><i class="fa-solid fa-check"></i> Paiement reçu</button><button type="button" class="btn light sm" data-pay="0">Introuvable</button></div>' : '')
       + (['owner', 'admin', 'manager', 'sales'].includes(role) && !['delivered', 'cancelled', 'converted'].includes(o.status) ? '<div class="actions"><button type="button" class="btn light sm" data-go-dlv><i class="fa-solid fa-motorcycle"></i> Attribuer un livreur</button></div>' : '');
     body.prepend(box);

@@ -1,4 +1,4 @@
-/* Myra V29 — 11. Stock par lieu (cuisine, boutique, marché…) et transferts */
+/* Myra V29, 11. Stock par lieu (cuisine, boutique, marché…) et transferts */
 (() => {
   const X = window.MyraX, { EXT, A, esc, num, fdate } = X;
 
@@ -15,7 +15,7 @@
     fields: [['created_at', 'Date', 'date'], ['product_id', 'Produit', 'relation-product'], ['quantity', 'Quantité', 'number'], ['from_location_id', 'De', 'relation-location'], ['to_location_id', 'Vers', 'relation-location'], ['notes', 'Notes', 'text']]
   };
   EXT.listViews.stock_transfers = { cols: ['created_at', 'product_id', 'quantity', 'from_location_id', 'to_location_id'], title: 'product_id' };
-  X.menu('CATALOGUE & STOCK', [['by_location', 'Stock par lieu', 'fa-warehouse'], ['inventory', 'Inventaire (scan)', 'fa-barcode'], ['stock_locations', 'Lieux', 'fa-location-dot'], ['stock_transfers', 'Transferts', 'fa-right-left']]);
+  X.menu('CATALOGUE et STOCK', [['by_location', 'Stock par lieu', 'fa-warehouse'], ['inventory', 'Inventaire (scan)', 'fa-barcode'], ['stock_locations', 'Lieux', 'fa-location-dot'], ['stock_transfers', 'Transferts', 'fa-right-left']]);
 
   EXT.pages.by_location = {
     title: 'Stock par lieu',

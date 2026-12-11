@@ -1,4 +1,4 @@
-/* V54 — Page de retour du paiement en ligne SasPay (paiement.html?t=…).
+/* V54, Page de retour du paiement en ligne SasPay (paiement.html?t=…).
    Elle n'affiche « confirmé » que si le SERVEUR l'a vérifié auprès de SasPay (fonction myra-saspay, action « status ») :
    le simple retour depuis la page SasPay ne valide jamais rien. Le jeton t ne donne accès qu'à ce paiement (montant, statut,
    n° de commande, prénom) ; aucune autre donnée n'est lisible. */
@@ -14,7 +14,7 @@
   const token = new URLSearchParams(location.search).get('t') || last?.t || '';
   const LBL = { mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', card: 'carte bancaire' };
   const ICO = { mtn_momo: 'fa-mobile-screen', airtel_money: 'fa-mobile-screen-button', card: 'fa-credit-card' };
-  const ST = { PENDING: 'En attente de confirmation', SUCCESS: 'Confirmé ✔', FAILED: 'Non abouti', CANCELLED: 'Annulé', EXPIRED: 'Expiré', REVIEW: 'En vérification par notre équipe' };
+  const ST = { PENDING: 'En attente de confirmation', SUCCESS: 'Confirmé', FAILED: 'Non abouti', CANCELLED: 'Annulé', EXPIRED: 'Expiré', REVIEW: 'En vérification par notre équipe' };
   const hero = (ico, title, text, cls = '') => `<div class="tr-hero ${cls}"><span class="ill"><i class="fa-solid ${ico}" aria-hidden="true"></i></span><h2>${title}</h2><p>${text}</p></div>`;
   const call = async body => {
     const { data, error } = await sb.functions.invoke('myra-saspay', { body });
@@ -33,7 +33,7 @@
   const recap = () => `<section class="box soft"><div class="box-h">Votre paiement</div>
       ${P.order_number ? `<div class="kv"><span>N° de commande</span><b>${esc(P.order_number)}</b></div>` : `<div class="kv"><span>Objet</span><b>${esc(P.label || 'Paiement')}</b></div>`}
       <div class="kv tot"><span>Montant</span><b>${money(P.amount)}</b></div>
-      <div class="kv"><span>Moyen de paiement</span><b>${esc(P.method === 'card' ? 'Carte bancaire' : LBL[P.method] || P.method_label || '—')} · SasPay</b></div>
+      <div class="kv"><span>Moyen de paiement</span><b>${esc(P.method === 'card' ? 'Carte bancaire' : LBL[P.method] || P.method_label || 'Non renseigné')}, SasPay</b></div>
       <div class="kv ${P.status === 'SUCCESS' ? 'ok' : ''}"><span>Statut du paiement</span><b>${esc(ST[P.status] || P.status)}</b></div>
       ${P.reference ? `<div class="kv"><span>Référence SasPay</span><b>${esc(P.reference)}</b></div>` : ''}
       <div class="kv"><span>${P.paid_at ? 'Payé le' : 'Commencé le'}</span><b>${esc(fdt(P.paid_at || P.created_at))}</b></div></section>`;

@@ -1,4 +1,4 @@
-/* Myra V59 — Devis à lignes de produits
+/* Myra V59, Devis à lignes de produits
    - Éditeur de devis : client, dates, statut, lignes de produits (prix du catalogue pré-rempli), remise par ligne
      et remise globale, totaux calculés en direct. La base recalcule aussi les totaux (déclencheurs V61).
    - Impression / PDF du devis au gabarit unique MyraDoc.
@@ -43,8 +43,8 @@
     const products = refs.products, active = products.filter(p => p.is_active !== false);
     if (!active.length) return app.toast('Ajoutez d’abord un produit au catalogue.', true);
     const prodById = Object.fromEntries(products.map(p => [p.id, p]));
-    const prodOpts = sel => products.filter(p => p.is_active !== false || p.id === sel).map(p => `<option value="${esc(p.id)}" data-price="${Number(p.sale_price || 0)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.unit ? ' · ' + esc(p.unit) : ''}</option>`).join('');
-    const custOpts = refs.customers.map(c => `<option value="${esc(c.id)}"${c.id === row.customer_id ? ' selected' : ''}>${esc(c.company_name ? c.company_name + ' — ' + c.full_name : c.full_name)}${c.phone ? ' · ' + esc(c.phone) : ''}</option>`).join('');
+    const prodOpts = sel => products.filter(p => p.is_active !== false || p.id === sel).map(p => `<option value="${esc(p.id)}" data-price="${Number(p.sale_price || 0)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.unit ? ', ' + esc(p.unit) : ''}</option>`).join('');
+    const custOpts = refs.customers.map(c => `<option value="${esc(c.id)}"${c.id === row.customer_id ? ' selected' : ''}>${esc(c.company_name ? c.company_name + ', ' + c.full_name : c.full_name)}${c.phone ? ', ' + esc(c.phone) : ''}</option>`).join('');
     const d0 = row.quote_date || today(), v0 = row.valid_until || iso(addDays(new Date(), 15));
     const m = X.modal(row.id ? 'Modifier le devis ' + row.quote_number : 'Nouveau devis', `
       <div class="form-grid">
@@ -144,7 +144,7 @@
     if (!items.length) return app.toast('Ce devis n’a pas encore de lignes : modifiez-le pour ajouter les produits.', true);
     const expired = q.valid_until && q.valid_until < today() && OPEN.includes(q.status);
     X.printDoc({ title: 'Devis ' + q.quote_number, kicker: 'DEVIS', number: q.quote_number,
-      status: q.status === 'converted' ? ['Accepté · transformé en vente', 'ok'] : q.status === 'accepted' ? ['Accepté', 'ok'] : expired || q.status === 'expired' ? ['Expiré', 'due'] : q.status === 'rejected' ? ['Refusé', 'due'] : ['En attente de votre accord', 'warn'],
+      status: q.status === 'converted' ? ['Accepté, transformé en vente', 'ok'] : q.status === 'accepted' ? ['Accepté', 'ok'] : expired || q.status === 'expired' ? ['Expiré', 'due'] : q.status === 'rejected' ? ['Refusé', 'due'] : ['En attente de votre accord', 'warn'],
       parties: [{ label: 'Devis pour', main: c.company_name || c.full_name || 'Client', lines: [c.company_name ? c.full_name : '', c.phone, c.email, c.address] },
         { label: 'Date du devis', main: fdate(q.quote_date), lines: [q.valid_until ? 'Valable jusqu’au ' + fdate(q.valid_until) : ''] },
         { label: 'Total proposé', main: money(q.total), lines: [] }],
@@ -152,7 +152,7 @@
       blocks: [['Validité', q.valid_until ? 'Jusqu’au ' + fdate(q.valid_until) : '15 jours'], ['Note', q.notes || ''], ['Conditions', 'Prix en FCFA. Les quantités sont préparées à réception de votre accord.']],
       totals: [['Sous-total', money(q.subtotal)], ...(Number(q.discount) ? [['Remise', '− ' + money(q.discount)]] : [])],
       grand: ['Total du devis', money(q.total)],
-      signatures: ['Bon pour accord — date et signature du client'] });
+      signatures: ['Bon pour accord, date et signature du client'] });
   }
 
   /* ---------- Devis -> vente ---------- */

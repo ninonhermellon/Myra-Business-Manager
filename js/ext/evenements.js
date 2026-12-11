@@ -1,4 +1,4 @@
-/* Myra V29 — 7. Traiteur & événements · 8. Bons cadeaux */
+/* Myra V29, 7. Traiteur et événements, 8. Bons cadeaux */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, num, fdate, today, iso } = X;
 
@@ -13,7 +13,7 @@
     fields: [['title', 'Nom de l’événement', 'text', true], ['customer_id', 'Client', 'relation-customer'], ['event_type', 'Type', 'select', ['wedding', 'birthday', 'corporate', 'funeral', 'religious', 'other']], ['event_date', 'Date et heure', 'datetime-local', true], ['location', 'Lieu', 'text'], ['guests', 'Nombre de personnes', 'number', true], ['price_per_guest', 'Prix par personne (FCFA)', 'number', true], ['extra_fees', 'Frais supplémentaires (FCFA)', 'number'], ['deposit_amount', 'Acompte demandé (FCFA)', 'number'], ['deposit_paid', 'Acompte reçu (FCFA)', 'number'], ['status', 'Statut', 'select', ['quote', 'confirmed', 'done', 'cancelled']], ['menu', 'Menu proposé', 'textarea'], ['notes', 'Notes', 'textarea']]
   };
   EXT.listViews.catering_events = { cols: ['event_date', 'title', 'customer_id', 'guests', 'status', 'total_amount'], title: 'title', amount: 'total_amount' };
-  X.menu('TRAITEUR & CADEAUX', [['catering', 'Événements traiteur', 'fa-champagne-glasses'], ['gift_cards', 'Bons cadeaux', 'fa-gift']], 2);
+  X.menu('TRAITEUR et CADEAUX', [['catering', 'Événements traiteur', 'fa-champagne-glasses'], ['gift_cards', 'Bons cadeaux', 'fa-gift']], 2);
 
   EXT.pages.catering = {
     title: 'Événements traiteur',
@@ -63,15 +63,15 @@
       itemsTitle: 'Prestation',
       items: [{ name: 'Prestation traiteur par personne', meta: EXT.labels[e.event_type] || 'Traiteur', qty: e.guests, price: e.price_per_guest, total: e.guests * e.price_per_guest },
         ...(Number(e.extra_fees) ? [{ name: 'Frais supplémentaires', meta: 'Service, transport, matériel', qty: 1, price: e.extra_fees, total: e.extra_fees }] : [])],
-      parties: [{ label: 'Client', main: cust?.full_name || '—', lines: [cust?.phone, cust?.address] }, { label: 'Événement', main: EXT.labels[e.event_type] || e.title, lines: [when, e.location] }],
+      parties: [{ label: 'Client', main: cust?.full_name || 'Non renseigné', lines: [cust?.phone, cust?.address] }, { label: 'Événement', main: EXT.labels[e.event_type] || e.title, lines: [when, e.location] }],
       blocks: [['Émis le', fdate(new Date())], ['Validité', '15 jours'], ['Invités', String(e.guests)]],
       sections: e.menu ? [{ title: 'Menu', text: e.menu }] : [],
       totals: [['Acompte demandé', money(e.deposit_amount)], ['Acompte reçu', money(e.deposit_paid)]],
       grand: ['Total', money(e.total_amount)], rest: rest > 0 ? ['Reste à payer', money(rest), 'due'] : ['Prestation soldée', '✓', 'ok'],
-      pill: (quote ? 'Total du devis · ' : 'Reste à payer · ') + money(quote ? e.total_amount : rest),
-      status: quote ? ['Date réservée à réception de l’acompte', 'warn'] : ['Réservation confirmée — merci !', 'ok'],
+      pill: (quote ? 'Total du devis, ' : 'Reste à payer, ') + money(quote ? e.total_amount : rest),
+      status: quote ? ['Date réservée à réception de l’acompte', 'warn'] : ['Réservation confirmée, merci !', 'ok'],
       notice: ['Conditions', 'Devis valable 15 jours. La réservation de la date est confirmée à réception de l’acompte.'],
-      signatures: ['Bon pour accord — date et signature du client'] });
+      signatures: ['Bon pour accord, date et signature du client'] });
   }
 
   /* ---------- 8. Bons cadeaux ---------- */
@@ -103,7 +103,7 @@
     X.printDoc({ title: 'Bon cadeau ' + g.code, kicker: 'Bon cadeau', subtitle: g.buyer_name ? 'Offert par ' + g.buyer_name : 'Un moment de saveurs à partager',
       sections: [{ html: `<div style="text-align:center;padding:6px 0 2px"><div style="font-size:34px;font-weight:700;letter-spacing:-.02em">${money(g.initial_amount)}</div><div style="width:150px;margin:14px auto 6px">${X.qrSvg(g.code, 4)}</div><div style="font:600 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em">${esc(g.code)}</div></div>` },
         { title: 'Récapitulatif', soft: true, rows: [['Valeur', money(g.initial_amount)], ['Code', g.code], ['Valable jusqu’au', g.expires_at ? fdate(g.expires_at) : 'Sans limite'], ['Offert par', g.buyer_name || '']] }],
-      pill: 'Valeur · ' + money(g.initial_amount), status: ['Présentez ce bon lors de votre achat', 'ok'] });
+      pill: 'Valeur, ' + money(g.initial_amount), status: ['Présentez ce bon lors de votre achat', 'ok'] });
   }
 
   async function useCard(g) {
@@ -131,7 +131,7 @@
       if (!card) return; let sub = 0; ctx.rows.querySelectorAll('.sale-item-row').forEach(r => sub += Number(r.querySelector('.item-qty').value || 0) * Number(r.querySelector('.item-price').value || 0));
       const other = Number(ctx.form.elements.discount.value || 0) + Number(String(document.getElementById('promoDiscount')?.textContent || '0').replace(/\D/g, '') || 0);
       ctx.extraDiscount = Math.max(0, Math.min(Number(card.balance), sub - other)); ctx.extraLabel = `Bon cadeau ${card.code}`; ctx.giftCard = card;
-      msg.textContent = `Solde ${money(card.balance)} — ${money(ctx.extraDiscount)} utilisés sur cette vente.`;
+      msg.textContent = `Solde ${money(card.balance)}, ${money(ctx.extraDiscount)} utilisés sur cette vente.`;
     };
     wrap.querySelector('#gcApply').onclick = apply; wrap.querySelector('input').addEventListener('change', apply);
     ctx.onRecalc = () => { if (card) { const before = ctx.extraDiscount; recompute(); if (before !== ctx.extraDiscount) ctx.recalc(); } };
