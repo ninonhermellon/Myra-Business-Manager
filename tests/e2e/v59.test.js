@@ -60,7 +60,9 @@ srv.listen(0, async () => {
   const open = async (role, dev) => { PROFILE.role = role; const c = await b.newContext({ ...dev, serviceWorkers: 'block' }); await setup(c, true); await routes(c);
     await c.addInitScript(() => { localStorage.setItem('myra_v29_ready', '1'); localStorage.setItem('myra_push_ask_later', String(Date.now())); });
     const p = await c.newPage(); const e = []; p.on('pageerror', x => e.push(x.message)); p.on('dialog', d => d.accept());
-    await p.goto(base); await p.waitForTimeout(2500); return { c, p, e }; };
+    await p.goto(base); await p.waitForTimeout(2500);
+    if (await p.$('#mfaLater')) { await p.click('#mfaLater'); await p.waitForTimeout(200); }   // rappel « validation en deux étapes » du propriétaire : « Plus tard »
+    return { c, p, e }; };
   const toastTxt = p => p.evaluate(() => document.getElementById('toastRoot')?.innerText || '');
   const totals = p => p.evaluate(() => ({ sub: document.getElementById('qSub')?.textContent, disc: document.getElementById('qDisc')?.textContent, total: document.getElementById('qTotal')?.textContent }));
   const frameDoc = async p => { await p.waitForTimeout(1300); return p.frames().find(fr => fr !== p.mainFrame() && fr.url() === 'about:blank' && fr.parentFrame()); };

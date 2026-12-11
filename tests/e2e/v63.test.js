@@ -293,6 +293,18 @@ srv.listen(0, async () => {
     R = await open('sales', { viewport: { width: 1280, height: 900 } }); p = R.p; await go(p, 'preorders');
     let st = await p.evaluate(() => ({ nw: !!document.getElementById('poNew'), book: !!document.querySelector('[data-act="book"]'), ready: !!document.querySelector('[data-act="ready"]'), people: !!document.querySelector('.po-order') }));
     check('Vendeur : réserve et voit les clients, ne crée pas de fournée et ne la marque pas prête', !st.nw && st.book && !st.ready && st.people, JSON.stringify(st));
+    // « Nouvelle réservation » : la commande habituelle, limitée aux produits de la fournée et datée du jour de la fournée, puis rattachée
+    await p.click(`.po-batch[data-batch="${B2.id}"] [data-act="book"]`); await p.waitForSelector('#orderForm', { timeout: 8000 }); await p.waitForTimeout(300);
+    const of = await p.evaluate(() => ({ title: document.querySelector('#orderForm .modal-head h3')?.textContent, opts: [...document.querySelectorAll('#orderForm .oprod option')].map(o => o.value).filter(Boolean), date: document.querySelector('#orderForm [name=requested_delivery_at]').value }));
+    check('« Nouvelle réservation » : commande habituelle titrée, seulement les produits de la fournée, date de la fournée', of.title === 'Réservation : Fournée de Noël' && of.opts.length === 2 && of.opts.includes(P0.id) && of.opts.includes(P1.id) && of.date === isoDay(10) + 'T12:00', JSON.stringify(of));
+    await p.fill('#orderForm .cp-name', customers[4].full_name); await p.waitForTimeout(250);
+    await p.selectOption('#orderForm .oprod', P1.id); await p.fill('#orderForm .oqty', '2');
+    if (await p.$('#orderForm [name=delivery_address]')) await p.fill('#orderForm [name=delivery_address]', 'Rue 12, Poto-Poto');
+    const nOrd = DB.customer_orders.length; await p.evaluate(() => document.getElementById('orderForm').requestSubmit()); await p.waitForTimeout(2000);
+    const booked = DB.customer_orders.find(o => o.preorder_batch_id === B2.id && o.customer_id === customers[4].id);
+    const at = calls('attach_order_to_preorder').filter(x => x[1].p_batch === B2.id);
+    check('Réservation enregistrée puis rattachée à la fournée', DB.customer_orders.length === nOrd + 1 && !!booked && at.length === 1 && at[0][1].p_order === booked.id && /rattachée à « Fournée de Noël »/.test(await toastTxt(p)), JSON.stringify({ n: DB.customer_orders.length - nOrd, at: at.length, t: (await toastTxt(p)).slice(-120) }));
+    check('Après la réservation, l’écran Précommandes est à jour', await p.evaluate(() => window.MyraApp.state.page) === 'preorders' && /Réservations \(2\)/.test(flat(await p.textContent(`.po-batch[data-batch="${B2.id}"]`))));
     await p.evaluate(id => window.MyraApp.openRecordDetail('products', id), products[1].id).catch(() => {}); await p.waitForTimeout(600);
     check('Vendeur : pas de « Dupliquer (nouveau format) »', !(await p.$('#modalRoot [data-ext="p-dup"]')));
     check('Aucune erreur JavaScript (vendeur)', !R.e.length, R.e.join(' | ')); await R.c.close();

@@ -152,7 +152,7 @@ srv.listen(0, async () => {
     // ================= 6. Fichiers
     const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8'), sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
     check('Encaissement : toujours par la fonction sécurisée register_sale_payment avec une clé d’idempotence (aucune écriture directe)', /rpc\('register_sale_payment'/.test(app) && !/from\('payments'\)\.(insert|update|upsert)/.test(app) && !/from\('sales'\)\.update\(\{[^}]*amount_paid/.test(app));
-    check('Mise à jour de l’application : cache du service worker v47', /myra-manager-shell-v47/.test(sw) && /myra-manager-runtime-v47/.test(sw));
+    { const v = /myra-manager-shell-v(\d+)/.exec(sw)?.[1]; check('Mise à jour de l’application : cache du service worker renouvelé (v47 ou plus récent, même numéro pour les deux caches)', Number(v) >= 47 && new RegExp('myra-manager-runtime-v' + v + "'").test(sw), 'v' + v); }
   } catch (e) { check('Déroulement du test', false, e.stack); }
   console.log(results.map(r => r.join(' — ')).join('\n'));
   const ko = results.filter(r => r[0] !== 'OK ').length; console.log(`\n${results.length - ko}/${results.length} vérifications réussies`);

@@ -73,5 +73,5 @@ Deux sont publiques pour la boutique (`get_public_preorders`, `attach_public_pre
 ## Tests
 - Base : `supabase/tests/v64_test.sql` (transaction annulée) : tous les points réussis, puis vérifications en lecture
   seule après application.
-- Navigateur : `tests/e2e/v63.test.js` : 55/55 (propriétaire, vendeur, production, comptable ; ordinateur, téléphone
+- Navigateur : `tests/e2e/v63.test.js` : 58/58 (propriétaire, vendeur, production, comptable ; ordinateur, téléphone
   390 px ; boutique). Anciens tests relancés : voir `tests/README.md`.
