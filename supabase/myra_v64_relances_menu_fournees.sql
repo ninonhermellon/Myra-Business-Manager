@@ -445,13 +445,14 @@ $function$;
 create or replace function public.attach_public_preorder(p_number text, p_phone text, p_batch uuid)
  returns jsonb language plpgsql security definer set search_path to ''
 as $function$
-declare o public.customer_orders%rowtype; b public.preorder_batches%rowtype; v_phone text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'); v_why text;
+declare o public.customer_orders%rowtype; b public.preorder_batches%rowtype; v_phone text := right(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), 8); v_why text;
 begin
+  -- Même règle que le suivi de commande : les 8 derniers chiffres du téléphone (avec ou sans +242)
   if length(v_phone) < 8 then raise exception 'Numéro de téléphone invalide.'; end if;
   select * into o from public.customer_orders where order_number = upper(trim(coalesce(p_number, ''))) for update;
   if not found or o.source <> 'web' or o.created_at < now() - interval '30 minutes'
-     or not (v_phone in (regexp_replace(coalesce((select phone from public.customers where id = o.customer_id), ''), '\D', '', 'g'),
-                         regexp_replace(coalesce(o.customer_whatsapp, ''), '\D', '', 'g'))) then
+     or not (v_phone in (right(regexp_replace(coalesce((select phone from public.customers where id = o.customer_id), ''), '\D', '', 'g'), 8),
+                         right(regexp_replace(coalesce(o.customer_whatsapp, ''), '\D', '', 'g'), 8))) then
     raise exception 'Commande introuvable.';
   end if;
   if o.preorder_batch_id is not null then return jsonb_build_object('attached', o.preorder_batch_id = p_batch); end if;
