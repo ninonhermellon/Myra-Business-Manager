@@ -27,3 +27,13 @@ de bouton pour valider le paiement lorsque le client vient payer. »
   d'idempotence différentes), fiche et liste à jour, vente payée ou brouillon sans bouton, droits (vendeur, gérant,
   comptable, employé), téléphone Pixel 7 (bouton en haut, toute la largeur, aucun débordement), aucune erreur JavaScript.
 - `v57.test.js` accepte désormais un cache v46 ou plus récent.
+- Toutes les séries : 25 séries, 913 vérifications réussies (la série v54 a échoué une fois sous la charge de la machine,
+  puis réussi 64/64 relancée seule ; elle ne touche pas au code modifié ici).
+
+## Mise en ligne
+- Aperçu Vercel `dpl_96duzZ9DpTf69oPMpbakdSmyEynk` : prêt, `js/app.js` identique au dépôt, cache `sw.js` v47.
+- Production `dpl_CKmkmRbozcisVUw8WrNTQS2Mb1WS` (commit d5a8298) : prête, rattachée à https://lessaveursdemyra.vercel.app.
+  Vérifié en ligne : `js/app.js` identique au dépôt (bouton `sdPay` présent), `sw.js` en v47, pages accueil, boutique,
+  paiement et pay en 200, notes internes non publiées (404).
+- Consigne de la propriétaire (11/12/2026) : déployer en production à la fin de chaque modification, sans redemander
+  l'autorisation.
