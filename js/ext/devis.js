@@ -168,6 +168,7 @@
   }
 
   window.MyraQuotes = { open, print, convert, lineTotal };
+  window.MyraForms = window.MyraForms || {}; window.MyraForms.quotes = open;
 
   X.on('detailActions', (page, r) => {
     if (page !== 'quotes') return '';
