@@ -1,5 +1,5 @@
 -- =====================================================================================
--- LSM Business Manager — V59
+-- LSM Business Manager, V63 (migration myra_v64_relances_menu_fournees)
 --   1. Relance des ventes à crédit : date promise, retard, notification à l'équipe,
 --      message WhatsApp prêt avec lien de paiement, liens fermés quand la vente est réglée.
 --   2. Menu personnalisé : préférences de menu de chaque utilisateur (ses écrans épinglés).
@@ -16,7 +16,7 @@
 
 -- ---------------------------------------------------------------- 1. Relance des ventes à crédit
 alter table public.sales add column if not exists payment_due_date date;
-comment on column public.sales.payment_due_date is 'V59 : date à laquelle le client a promis de payer (relance ensuite).';
+comment on column public.sales.payment_due_date is 'V63 : date à laquelle le client a promis de payer (relance ensuite).';
 create index if not exists sales_open_due_idx on public.sales (payment_due_date) where status in ('confirmed','partially_paid');
 
 alter table public.message_settings add column if not exists unpaid_default_days integer not null default 7;
@@ -54,8 +54,8 @@ as $function$
     when 'birthday' then 'Joyeux anniversaire {prenom} ! 🎉 Les saveurs de Myra vous offrent -{remise} % avec le code {code}, valable {jours} jours : {boutique}'
     when 'receipt' then 'Merci {prenom} pour votre achat chez Les saveurs de Myra ! Votre reçu : {lien}'
     when 'payment_link' then 'Bonjour {prenom}, voici le lien pour régler {libelle} ({total}) en toute sécurité : {lien}'
-    when 'unpaid' then 'Bonjour {prenom}, petit rappel : il reste {total} à régler pour votre achat {commande} (paiement prévu le {date}). Vous pouvez payer ici en toute sécurité : {lien} — Merci pour votre confiance, Les saveurs de Myra'
-    when 'preorder_ready' then 'Bonjour {prenom}, bonne nouvelle : votre précommande {commande} est prête ! Nous vous la livrons très vite. Suivez-la ici : {lien} — Les saveurs de Myra'
+    when 'unpaid' then 'Bonjour {prenom}, petit rappel : il reste {total} à régler pour votre achat {commande} (paiement prévu le {date}). Vous pouvez payer ici en toute sécurité : {lien}. Merci pour votre confiance, Les saveurs de Myra'
+    when 'preorder_ready' then 'Bonjour {prenom}, bonne nouvelle : votre précommande {commande} est prête ! Nous vous la livrons très vite. Suivez-la ici : {lien}. Les saveurs de Myra'
     else '{texte}' end)
 $function$;
 
@@ -233,16 +233,16 @@ begin
     into v_due, v_late, v_sum
     from public.sales sa where sa.status in ('confirmed','partially_paid') and sa.total - sa.amount_paid > 0 and sa.payment_due_date is not null;
   if v_due > 0 or (v_late > 0 and extract(isodow from v_today) = 1) then
-    select string_agg(x.t, ' · ') into v_list from (
+    select string_agg(x.t, ', ') into v_list from (
       select sa.sale_number || coalesce(' ' || split_part(c.full_name, ' ', 1), '') || ' (' || private.myra_fcfa(sa.total - sa.amount_paid) || ')' t
         from public.sales sa left join public.customers c on c.id = sa.customer_id
        where sa.status in ('confirmed','partially_paid') and sa.total - sa.amount_paid > 0 and sa.payment_due_date <= v_today
        order by sa.payment_due_date, sa.sale_date limit 3) x;
-    perform private.myra_push('payments', '⏰ Ventes à crédit à encaisser',
+    perform private.myra_push('payments', 'Ventes à crédit à encaisser',
       case when v_due > 0 then v_due || ' échéance(s) aujourd''hui' else '' end
-      || case when v_due > 0 and v_late > 0 then ' · ' else '' end
+      || case when v_due > 0 and v_late > 0 then ', ' else '' end
       || case when v_late > 0 then v_late || ' en retard' else '' end
-      || ' — ' || private.myra_fcfa(v_sum) || ' à encaisser : ' || coalesce(v_list, ''),
+      || ' : ' || private.myra_fcfa(v_sum) || ' à encaisser. '  || coalesce(v_list, ''),
       './#/credit', 'credit-' || v_today, null);
   end if;
   return jsonb_build_object('reminders', v_n, 'due_today', v_due, 'late', v_late, 'cleaned', v_skip);
@@ -255,7 +255,7 @@ create table if not exists public.user_ui_prefs (
   updated_at timestamptz not null default now(),
   constraint user_ui_prefs_menu_object check (jsonb_typeof(menu) = 'object' and pg_column_size(menu) < 8000)
 );
-comment on table public.user_ui_prefs is 'V59 : préférences d''affichage de chaque utilisateur (écrans épinglés du menu…). Chacun ne voit et ne modifie que sa ligne.';
+comment on table public.user_ui_prefs is 'V63 : préférences d''affichage de chaque utilisateur (écrans épinglés du menu…). Chacun ne voit et ne modifie que sa ligne.';
 alter table public.user_ui_prefs enable row level security;
 drop policy if exists user_ui_prefs_own_select on public.user_ui_prefs;
 drop policy if exists user_ui_prefs_own_insert on public.user_ui_prefs;
@@ -280,7 +280,7 @@ create table if not exists public.preorder_batches (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-comment on table public.preorder_batches is 'V59 : fournées planifiées sur lesquelles les clients réservent (précommandes).';
+comment on table public.preorder_batches is 'V63 : fournées planifiées sur lesquelles les clients réservent (précommandes).';
 create table if not exists public.preorder_batch_items (
   id uuid primary key default gen_random_uuid(),
   batch_id uuid not null references public.preorder_batches(id) on delete cascade,
@@ -417,8 +417,8 @@ begin
   if v_why is not null then raise exception '%', v_why; end if;
   update public.customer_orders set preorder_batch_id = p_batch,
          requested_delivery_at = ((b.ready_date + time '12:00') at time zone 'Africa/Brazzaville'),
-         notes = case when coalesce(notes, '') like '%🗓 Précommande%' then notes
-                      else concat_ws(E'\n', notes, '🗓 Précommande · ' || b.title || ' (prête le ' || to_char(b.ready_date, 'DD/MM/YYYY') || ')') end,
+         notes = case when coalesce(notes, '') like '%Précommande : %' then notes
+                      else concat_ws(E'\n', notes, 'Précommande : ' || b.title || ' (prête le ' || to_char(b.ready_date, 'DD/MM/YYYY') || ')') end,
          updated_at = now()
    where id = p_order;
   return jsonb_build_object('attached', true, 'title', b.title, 'ready_date', b.ready_date);
@@ -458,17 +458,17 @@ begin
   if o.status <> 'draft' then raise exception 'Commande déjà prise en charge.'; end if;
   select * into b from public.preorder_batches where id = p_batch for update;
   if not found or b.status <> 'open' or not b.show_on_shop or (b.closes_at is not null and b.closes_at <= now()) then
-    update public.customer_orders set notes = concat_ws(E'\n', notes, '⚠ Précommande demandée sur une fournée fermée : date à confirmer avec le client.') where id = o.id;
+    update public.customer_orders set notes = concat_ws(E'\n', notes, 'À vérifier : précommande demandée sur une fournée fermée, date à confirmer avec le client.') where id = o.id;
     return jsonb_build_object('attached', false, 'message', 'Les réservations de cette fournée sont closes : nous vous confirmons la date par téléphone.');
   end if;
   v_why := private.myra_preorder_fits(p_batch, o.id);
   if v_why is not null then
-    update public.customer_orders set notes = concat_ws(E'\n', notes, '⚠ Précommande demandée pour « ' || b.title || ' » : ' || v_why || ' Date à confirmer avec le client.') where id = o.id;
+    update public.customer_orders set notes = concat_ws(E'\n', notes, 'À vérifier : précommande demandée pour « ' || b.title || ' ». ' || v_why || ' Date à confirmer avec le client.') where id = o.id;
     return jsonb_build_object('attached', false, 'message', v_why || ' Nous vous confirmons la date par téléphone.');
   end if;
   update public.customer_orders set preorder_batch_id = b.id,
          requested_delivery_at = ((b.ready_date + time '12:00') at time zone 'Africa/Brazzaville'),
-         notes = concat_ws(E'\n', notes, '🗓 Précommande · ' || b.title || ' (prête le ' || to_char(b.ready_date, 'DD/MM/YYYY') || ')'), updated_at = now()
+         notes = concat_ws(E'\n', notes, 'Précommande : ' || b.title || ' (prête le ' || to_char(b.ready_date, 'DD/MM/YYYY') || ')'), updated_at = now()
    where id = o.id;
   return jsonb_build_object('attached', true, 'title', b.title, 'ready_date', b.ready_date);
 end $function$;

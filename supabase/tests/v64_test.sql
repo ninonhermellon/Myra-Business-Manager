@@ -1,5 +1,5 @@
--- Test de la V59 (relances crédit, menu personnalisé, fournées) sur la vraie base SANS rien enregistrer :
--- exécuter myra_v59_relances_menu_fournees.sql PUIS ce bloc dans le MÊME envoi (SQL Editor ou outil MCP).
+-- Test de la V63 (relances crédit, menu personnalisé, fournées) sur la vraie base SANS rien enregistrer :
+-- exécuter myra_v64_relances_menu_fournees.sql PUIS ce bloc dans le MÊME envoi (SQL Editor ou outil MCP).
 -- Le bloc se termine par une erreur volontaire « RÉSULTATS … » : Postgres annule alors TOUT l'envoi
 -- (migration comprise). Rien n'est enregistré : clients, ventes, commandes et fournées de test disparaissent.
 do $t$
@@ -14,8 +14,8 @@ declare r text := ''; v jsonb; n int; d date; tok text; lid uuid; bid uuid; t te
         notif0 int := (select count(*) from public.app_notifications);
 begin
   -- ====================================================== 1. Relances des ventes à crédit
-  insert into public.customers (id, full_name, phone, payment_terms_days) values (c1, 'Testeur Crédit V59', '060590001', 10);
-  insert into public.customers (id, full_name) values (c2, 'Testeur Sans Téléphone V59');
+  insert into public.customers (id, full_name, phone, payment_terms_days) values (c1, 'Testeur Crédit V63', '060590001', 10);
+  insert into public.customers (id, full_name) values (c2, 'Testeur Sans Téléphone V63');
   insert into public.sales (id, sale_number, customer_id, sale_date, status, subtotal, discount, total, amount_paid)
   values (s1, 'VTE-T59-1', c1, now() - interval '12 days', 'confirmed', 5000, 0, 5000, 0),
          (s2, 'VTE-T59-2', c2, now(), 'confirmed', 3000, 0, 3000, 0);
@@ -64,7 +64,7 @@ begin
   v := public.prepare_unpaid_reminder(s1);
   select id into lid from public.payment_links where sale_id = s1 and status = 'open';
   r := r || E'\n[1] nouveau lien=' || (select amount from public.payment_links where id = lid) || ' FCFA';
-  v := public.settle_payment_link(lid, 'cash', 'TEST-V59');
+  v := public.settle_payment_link(lid, 'cash', 'TEST-V63');
   r := r || E'\n[1] lien encaissé=' || v::text || ' · vente=' || (select status || ' ' || amount_paid || '/' || total from public.sales where id = s1)
         || ' · lien=' || (select status || ' ' || amount from public.payment_links where id = lid)
         || ' · encore dans la liste=' || (select count(*) from public.get_credit_sales() x where x.id = s1);
@@ -113,7 +113,7 @@ begin
   execute 'set local role authenticated';
   begin perform public.save_preorder_batch(null, 'Fournée test', today + 3, null, true, null, '[]'); r := r || E'\n[3] fournée sans produit=ACCEPTÉE (!)'; exception when others then r := r || E'\n[3] fournée sans produit=refusée (' || sqlerrm || ')'; end;
   begin perform public.save_preorder_batch(null, 'Fournée test', today - 1, null, true, null, jsonb_build_array(jsonb_build_object('product_id', p1))); r := r || E'\n[3] fournée dans le passé=ACCEPTÉE (!)'; exception when others then r := r || E'\n[3] fournée dans le passé=refusée (' || sqlerrm || ')'; end;
-  bid := public.save_preorder_batch(null, 'Fournée test V59', today + 3, null, true, 'Note test',
+  bid := public.save_preorder_batch(null, 'Fournée test V63', today + 3, null, true, 'Note test',
            jsonb_build_array(jsonb_build_object('product_id', p1, 'capacity', 5), jsonb_build_object('product_id', p2, 'capacity', '')));
   r := r || E'\n[3] fournée créée, produits=' || (select count(*) from public.preorder_batch_items where batch_id = bid);
   begin insert into public.preorder_batches (title, ready_date) values ('Direct', today + 2); r := r || E'\n[3] écriture directe=ACCEPTÉE (!)'; exception when others then r := r || E'\n[3] écriture directe=refusée'; end;
@@ -143,13 +143,13 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', own, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   execute 'set local role authenticated';
   begin perform public.attach_order_to_preorder(o2, bid); r := r || E'\n[3] équipe rattache au-delà des places=ACCEPTÉ (!)'; exception when others then r := r || E'\n[3] équipe au-delà des places=refusé (' || sqlerrm || ')'; end;
-  perform public.save_preorder_batch(bid, 'Fournée test V59', today + 3, null, true, 'Note test',
+  perform public.save_preorder_batch(bid, 'Fournée test V63', today + 3, null, true, 'Note test',
            jsonb_build_array(jsonb_build_object('product_id', p1, 'capacity', 6), jsonb_build_object('product_id', p2)));
   v := public.attach_order_to_preorder(o2, bid); r := r || E'\n[3] après capacité 6 : ' || v::text;
   v := public.attach_order_to_preorder(o3, bid); r := r || ' · retrait équipe : ' || (v->>'attached');
-  begin perform public.save_preorder_batch(bid, 'Fournée test V59', today + 3, null, true, null, jsonb_build_array(jsonb_build_object('product_id', p1, 'capacity', 4), jsonb_build_object('product_id', p2)));
+  begin perform public.save_preorder_batch(bid, 'Fournée test V63', today + 3, null, true, null, jsonb_build_array(jsonb_build_object('product_id', p1, 'capacity', 4), jsonb_build_object('product_id', p2)));
         r := r || E'\n[3] capacité sous les réservations=ACCEPTÉE (!)'; exception when others then r := r || E'\n[3] capacité sous les réservations=refusée (' || sqlerrm || ')'; end;
-  begin perform public.save_preorder_batch(bid, 'Fournée test V59', today + 3, null, true, null, jsonb_build_array(jsonb_build_object('product_id', p1, 'capacity', 6)));
+  begin perform public.save_preorder_batch(bid, 'Fournée test V63', today + 3, null, true, null, jsonb_build_array(jsonb_build_object('product_id', p1, 'capacity', 6)));
         r := r || E'\n[3] retirer un produit réservé=ACCEPTÉ (!)'; exception when others then r := r || E'\n[3] retirer un produit réservé=refusé (' || sqlerrm || ')'; end;
   begin perform public.set_preorder_batch_status(bid, 'cancelled'); r := r || E'\n[3] annuler avec réservations=ACCEPTÉ (!)'; exception when others then r := r || E'\n[3] annuler avec réservations=refusé'; end;
   v := public.get_preorder_batches();
@@ -181,5 +181,5 @@ begin
   r := r || E'\n[3] pages des rôles=' || (select string_agg(role || ':' || ('preorders' = any(pages)), ' ' order by role) from public.role_permissions where role in ('manager','sales','stock_manager','accountant'));
   r := r || E'\n[3] boutique après « prête »=' || jsonb_array_length(public.get_public_preorders()) || ' fournée(s) visibles';
 
-  raise exception 'RÉSULTATS V59 :%', r;
+  raise exception 'RÉSULTATS V63 :%', r;
 end $t$;
