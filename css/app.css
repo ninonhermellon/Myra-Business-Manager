@@ -3965,3 +3965,89 @@ html.is-offline #connectionDot{background:#d97706!important}
   .pl-qty.low::after{content:" · Stock bas"}.pl-qty.out::after{content:" · Rupture"}.pl-qty.off::after{content:" · Indisponible"}
   .pl-qty.off{color:#6e7a72}
 }
+
+/* ==========================================================================
+   V65 — Clients en liste : photo ou initiales, nom et téléphone, onglets par catégorie
+   ========================================================================== */
+.cl-tabs{display:flex;gap:4px;padding:0 19px;border-bottom:1px solid #edf1ed;overflow-x:auto;scrollbar-width:none}
+.cl-tabs::-webkit-scrollbar{display:none}
+.cl-tab{flex:none;display:inline-flex;align-items:center;gap:8px;padding:14px 10px 12px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:#5d6d62;font:700 13px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
+.cl-tab em{font-style:normal;min-width:22px;padding:2px 7px;border-radius:999px;background:#eef3ef;color:#5d6d62;font-size:11px;text-align:center}
+.cl-tab:hover{color:#033B02}
+.cl-tab.on{color:#033B02;border-bottom-color:#033B02}
+.cl-tab.on em{background:#033B02;color:#fff}
+.cl-tab.is-credit.on{color:#b8161d;border-bottom-color:#b8161d}.cl-tab.is-credit.on em{background:#b8161d}
+.cl-cats{align-items:center}
+.cl-cats-lab{font:700 11px Manrope,sans-serif;color:#7c8a80;text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
+.cust-table{width:100%}
+.cust-table th{white-space:nowrap}
+.cust-table .th-plain{font-size:inherit;font-weight:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
+.cust-table td{vertical-align:middle}
+.cust-table tbody tr[data-id]:hover{background:#f7faf5}
+.cust-table th.cc-act,.cust-table td.cc-act{width:64px;text-align:center}
+.cust-table td.cc-count{text-align:center;font-weight:700;color:#33483a}.cust-table th.cc-count{text-align:center}
+.cust-table td.cc-spent b,.cust-table td.cc-due b{white-space:nowrap;color:#17211b}
+.cust-table td.cc-last{white-space:nowrap;color:#33483a}
+.cust-table .cl-due{color:#b8161d!important}
+.cl-cust{display:flex;align-items:center;gap:12px;min-width:0}
+.cl-cust .av.cl-av{width:42px;height:42px;border-radius:50%;font-size:12.5px;box-shadow:none}
+.cl-ph{flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#eef3ef}
+.cl-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.cl-phone{color:#7c8a80;font-size:12px;white-space:nowrap}
+.cl-cat{display:inline-flex;padding:4px 10px;border-radius:999px;background:#eef1fb;color:#3d4f9a;font:700 11.5px Manrope,sans-serif;white-space:nowrap}
+.pstat.seg-new{background:#e4effd;color:#1f5fae}
+.pstat.seg-loyal{background:#e3f4e6;color:#11743a}
+.pstat.seg-regular{background:#eef0ee;color:#4f5f55}
+.pstat.seg-lapsed{background:#fff1d6;color:#9a5b00}
+.cl-sub .cl-seg-s,.cl-sub .cl-cat-s{font-weight:700}
+.cl-sub .cl-cat-s{color:#3d4f9a}
+.cl-sub .seg-new{color:#1f5fae}.cl-sub .seg-loyal{color:#11743a}.cl-sub .seg-regular{color:#5d6d62}.cl-sub .seg-lapsed{color:#9a5b00}
+.cl-sub .cl-due-s{color:#b8161d;font-weight:700}
+.cl-sub .cl-seg-s{display:none}
+.customer-avatar.has-photo{padding:0;overflow:hidden}.customer-avatar.has-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.customer-profile-head .cl-cat{margin:2px 0 4px}
+/* la place réelle de la liste décide des colonnes affichées */
+.table-card:has(.cust-table){container:custlist/inline-size}
+@container custlist (max-width:1060px){
+  .cust-table th.cc-cat,.cust-table td.cc-cat,.cust-table th.cc-count,.cust-table td.cc-count{display:none}
+  .cust-table .pl-sub{display:flex}
+  .cust-table .cl-sub .cl-due-s{display:none}
+}
+@container custlist (max-width:780px){
+  .cust-table th.cc-last,.cust-table td.cc-last,.cust-table th.cc-due,.cust-table td.cc-due{display:none}
+  .cust-table .cl-sub .cl-due-s{display:inline}
+  .cust-table td,.cust-table th{padding-left:8px;padding-right:8px}
+}
+/* téléphone : une ligne par client — photo, nom, téléphone | total | statut | actions ; sans défilement horizontal */
+@media (max-width:760px){
+  .cl-tabs{padding:0 10px}
+  .cl-tab{padding:12px 8px 10px;font-size:12.5px}
+  .table-card .cards-m.cust-table tbody tr[data-id]{flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;padding:11px 12px!important}
+  .table-card .cards-m.cust-table tbody tr[data-id]::after{content:none!important}
+  .table-card .cards-m.cust-table tbody tr[data-id] td{white-space:normal}
+  .table-card .cards-m.cust-table tbody tr[data-id] td.cc-cat,.table-card .cards-m.cust-table tbody tr[data-id] td.cc-last,.table-card .cards-m.cust-table tbody tr[data-id] td.cc-count,.table-card .cards-m.cust-table tbody tr[data-id] td.cc-due{display:none!important}
+  .table-card .cards-m.cust-table tbody tr[data-id] td.cc-name{order:1;flex:1 1 0;min-width:0}
+  .table-card .cards-m.cust-table tbody tr[data-id] td.cc-spent{order:2;flex:none;text-align:right}
+  .table-card .cards-m.cust-table tbody tr[data-id] td.cc-seg{order:3;flex:none}
+  .table-card .cards-m.cust-table tbody tr[data-id] td.cc-act{order:4;flex:none;width:auto}
+  .cl-cust{gap:10px}
+  .cl-cust .av.cl-av,.cl-ph{width:40px!important;height:40px!important;border-radius:50%!important}
+  .cust-table .pl-txt>b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cust-table .pl-sub{display:flex;gap:1px 8px;font-size:11px}
+  .cust-table .cl-sub .cl-due-s{display:inline}
+  .cust-table td.cc-spent b{font:800 13px/1.2 Manrope,sans-serif}
+  .cust-table .pstat{padding:4px 8px;font-size:10.5px;gap:5px}
+  .cust-table .pstat::before{width:6px;height:6px}
+  .cust-table .row-more{width:32px;height:32px;margin-right:-4px}
+}
+/* petit téléphone : le statut passe sous le nom */
+@media (max-width:400px){
+  .table-card .cards-m.cust-table tbody tr[data-id] td.cc-seg{display:none!important}
+  .cust-table .cl-sub .cl-seg-s{display:inline}
+}
+@media (max-width:340px){
+  .cl-cust{gap:8px}
+  .cl-cust .av.cl-av,.cl-ph{width:34px!important;height:34px!important;font-size:11px!important}
+  .table-card .cards-m.cust-table tbody tr[data-id]{gap:8px!important;padding:10px!important}
+  .cust-table td.cc-spent b{font-size:12.5px}
+}
