@@ -2,9 +2,24 @@
    et application des droits dans l'interface (menu filtré, boutons de suppression, coûts). */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money } = X;
-  const ROLES = { owner: 'Propriétaire', admin: 'Administrateur', manager: 'Gérance', sales: 'Vente', stock_manager: 'Gestion de stock', accountant: 'Comptabilité', employee: 'Équipe', driver: 'Livraison' };
-  const ROLE_HELP = { owner: 'Tous les droits', admin: 'Tout, sauf toucher au propriétaire', manager: 'Gère ventes, stock, clients, équipe au quotidien', sales: 'Ventes, clients, commandes', stock_manager: 'Produits, stock, achats', accountant: 'Paiements, dépenses, rapports', employee: 'Accès de base', driver: 'Ses livraisons uniquement' };
-  const roleLabel = r => ROLES[r] || r || 'Non renseigné';
+  /* V66 : rôles métiers (table staff_roles). Chacun repose sur un des 8 rôles d'accès de la base (base_role). */
+  const ROLES = { owner: 'Super administrateur', admin: 'Administrateur', site_manager: 'Responsable de site', manager: 'Gérant', cashier: 'Caissier', cook: 'Cuisinier', driver: 'Livreur', agent: 'Agent', stock_manager: 'Gestionnaire de stock', accountant: 'Comptable' };
+  const ROLE_HELP = { owner: 'Tous les droits : comptes, rôles, permissions, sites, historique', admin: 'Tout, sauf toucher au super administrateur et aux administrateurs', site_manager: 'Pilote un site : ventes, stock, équipe, caisse', manager: 'Gère ventes, stock, clients, équipe au quotidien', cashier: 'Ventes, encaissements, clients, commandes', cook: 'Production, recettes, hygiène, stock de cuisine', driver: 'Ses livraisons uniquement', agent: 'Accès de base', stock_manager: 'Produits, stock, achats', accountant: 'Paiements, dépenses, rapports' };
+  const BASE = { owner: 'owner', admin: 'admin', site_manager: 'manager', manager: 'manager', cashier: 'sales', cook: 'employee', driver: 'driver', agent: 'employee', stock_manager: 'stock_manager', accountant: 'accountant' };
+  const LEGACY = { sales: 'cashier', employee: 'agent' };
+  const roleLabel = r => ROLES[LEGACY[r] || r] || r || 'Non renseigné';
+  window.MyraRoles = {
+    labels: ROLES, help: ROLE_HELP, base: BASE,
+    codes: () => Object.keys(ROLES),
+    label: p => p ? roleLabel(typeof p === 'string' ? p : (p.job_role || p.role)) : 'Utilisateur',
+    async load(sb) {
+      const { data, error } = await sb.from('staff_roles').select('code,label,description,base_role,is_system,sort_order').order('sort_order').order('label');
+      if (error || !data?.length) return;
+      Object.keys(ROLES).forEach(k => { delete ROLES[k]; });
+      data.forEach(r => { ROLES[r.code] = r.label; ROLE_HELP[r.code] = r.description || ''; BASE[r.code] = r.base_role; });
+      document.dispatchEvent(new CustomEvent('myra:roles'));
+    }
+  };
   const isBoss = () => ['owner', 'admin'].includes(A()?.state?.profile?.role);
   const fdt = d => d ? new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'jamais';
   const tempPw = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'; const a = new Uint32Array(10); crypto.getRandomValues(a); return Array.from(a, x => c[x % c.length]).join(''); };
@@ -13,7 +28,7 @@
 
   /* ---------- Droits de la personne connectée ---------- */
   const ALWAYS = ['profile', 'notifications', 'display'];
-  const ADMIN_ONLY = ['users', 'permissions', 'activity', 'activation', 'company_settings']; // V57 : comme dans la base (propriétaire / administrateur)
+  const ADMIN_ONLY = ['users', 'staff', 'permissions', 'activity', 'activation', 'company_settings']; // V57 : comme dans la base (propriétaire / administrateur)
   const navIds = () => new Set((A()?.groups || []).flatMap(g => g.items.map(i => i[0])));
   window.MyraPerm = {
     data: null,
@@ -21,6 +36,7 @@
       const key = 'myra_perm_' + (user?.id || '');
       if (navigator.onLine) {
         const { data, error } = await A().sb.rpc('get_my_permissions');
+        window.MyraRoles.load(A().sb).catch(() => {});
         if (!error && data) { this.data = data; try { localStorage.setItem(key, JSON.stringify(data)); } catch (_) {} }
       }
       if (!this.data) { try { this.data = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {} }
@@ -60,24 +76,24 @@
     if (!root) return;
     const box = root.querySelector('#tmList'); const meId = app.state.user?.id; const meRole = app.state.profile?.role;
     const st = { q: '', status: '', role: '' };
-    const roleOpts = cur => Object.keys(ROLES).filter(r => meRole === 'owner' || !['owner', 'admin'].includes(r) || r === cur).map(r => `<option value="${r}" ${r === cur ? 'selected' : ''}>${esc(roleLabel(r))}</option>`).join('');
+    const roleOpts = cur => Object.keys(ROLES).filter(r => r !== 'owner' || r === cur).filter(r => meRole === 'owner' || !['owner', 'admin'].includes(BASE[r]) || r === cur).map(r => `<option value="${r}" ${r === cur ? 'selected' : ''}>${esc(roleLabel(r))}</option>`).join('');
     let rows = [];
     const stateOf = r => r.is_active ? 'on' : r.last_sign_in_at ? 'off' : 'wait';
     function draw() {
       const q = st.q.toLowerCase();
-      const list = rows.filter(r => (!q || `${r.full_name} ${r.email} ${r.phone || ''}`.toLowerCase().includes(q)) && (!st.status || stateOf(r) === st.status) && (!st.role || r.role === st.role));
+      const list = rows.filter(r => (!q || `${r.full_name} ${r.email} ${r.phone || ''} ${r.login || ''}`.toLowerCase().includes(q)) && (!st.status || stateOf(r) === st.status) && (!st.role || (r.job_role || LEGACY[r.role] || r.role) === st.role));
       const pending = rows.filter(r => stateOf(r) === 'wait').length;
       const kp = root.querySelector('#tmKpis');
       if (kp) kp.innerHTML = X.kpis([['fa-users', 'Comptes', rows.length, 'au total', 'k-green'], ['fa-circle-check', 'Actifs', rows.filter(r => r.is_active).length, 'peuvent se connecter', 'k-blue'], ['fa-hourglass-half', 'En attente', pending, 'à activer', 'k-amber'], ['fa-ban', 'Désactivés', rows.filter(r => stateOf(r) === 'off').length, 'sans accès', 'k-pink']]);
       box.innerHTML = (pending ? `<div class="tm-alert"><i class="fa-solid fa-hourglass-half"></i> ${pending} compte${pending > 1 ? 's' : ''} en attente d’activation : choisissez le rôle puis « Activer ».</div>` : '')
         + (list.length ? list.map(r => {
-          const me = r.id === meId; const locked = me || (meRole !== 'owner' && ['owner', 'admin'].includes(r.role));
+          const me = r.id === meId; const locked = me || (meRole !== 'owner' && ['owner', 'admin'].includes(r.role)); const jr = r.job_role || LEGACY[r.role] || r.role;
           const av = r.avatar_url ? `<img src="${esc(r.avatar_url)}" alt="">` : esc(app.initials(r.full_name || r.email || '?'));
           const s = stateOf(r);
           return `<div class="tm-row ${s === 'wait' ? 'pending' : ''}" data-id="${r.id}">
             <span class="tm-av">${av}</span>
             <span class="tm-who"><b>${esc(r.full_name || 'Non renseigné')}${me ? ' <em>(vous)</em>' : ''}</b><small>${esc(r.email || '')}${r.phone ? ', ' + esc(r.phone) : ''}</small><small>Dernière connexion : ${esc(fdt(r.last_sign_in_at))}</small></span>
-            <span class="tm-ctl">${locked ? `<span class="tm-role">${esc(roleLabel(r.role))}</span>` : `<select data-role aria-label="Rôle de ${esc(r.full_name || '')}" title="${esc(ROLE_HELP[r.role] || '')}">${roleOpts(r.role)}</select>`}
+            <span class="tm-ctl">${locked ? `<span class="tm-role">${esc(roleLabel(jr))}</span>` : `<select data-role aria-label="Rôle de ${esc(r.full_name || '')}" title="${esc(ROLE_HELP[jr] || '')}">${roleOpts(jr)}</select>`}
               <span class="tm-state ${r.is_active ? 'on' : 'off'}">${r.is_active ? 'Actif' : s === 'off' ? 'Désactivé' : 'En attente'}</span>
               ${locked ? '' : `<button type="button" class="btn ${r.is_active ? 'light' : 'primary'} sm" data-active="${r.is_active ? 0 : 1}">${r.is_active ? 'Désactiver' : 'Activer'}</button>
                 <button type="button" class="btn light sm" data-edit title="Modifier la fiche" aria-label="Modifier ${esc(r.full_name || '')}"><i class="fa-solid fa-pen"></i></button>
@@ -96,7 +112,7 @@
         };
         if (sel) sel.onchange = () => save(sel.value, r.is_active, `${r.full_name} : ${roleLabel(sel.value)}.`);
         const act = row.querySelector('[data-active]');
-        if (act) act.onclick = () => { const on = act.dataset.active === '1'; if (!on && !confirm(`Désactiver ${r.full_name} ? Il ne pourra plus se connecter.`)) return; save(sel ? sel.value : r.role, on, on ? `${r.full_name} peut maintenant se connecter.` : `${r.full_name} est désactivé.`); };
+        if (act) act.onclick = () => { const on = act.dataset.active === '1'; if (!on && !confirm(`Désactiver ${r.full_name} ? Il ne pourra plus se connecter.`)) return; save(sel ? sel.value : jr, on, on ? `${r.full_name} peut maintenant se connecter.` : `${r.full_name} est désactivé.`); };
         row.querySelector('[data-pw]')?.addEventListener('click', async () => {
           if (!confirm(`Créer un nouveau mot de passe provisoire pour ${r.full_name} ?`)) return;
           const p = tempPw(); try { await invokeTeam(app, { action: 'reset_password', user_id: r.id, password: p }); shareAccess(app, r.full_name || '', r.email || '', p); } catch (e) { app.toast(e.message, true); }
@@ -130,7 +146,7 @@
       catch (e) {
         if (e.info?.has_history) {
           const m = X.modal('Suppression impossible', `<p>${esc(e.message)}</p>`, `<button type="button" class="btn light" data-close>Fermer</button>${r.is_active ? '<button type="button" class="btn primary" id="tmOff"><i class="fa-solid fa-ban"></i> Désactiver le compte</button>' : ''}`);
-          m.el.querySelector('#tmOff')?.addEventListener('click', async () => { m.close(); const { error } = await app.sb.rpc('set_team_member', { p_user: r.id, p_role: r.role, p_active: false, p_name: null }); if (error) return app.toast(X.explain(error), true); app.toast(`${r.full_name} est désactivé.`); load(); });
+          m.el.querySelector('#tmOff')?.addEventListener('click', async () => { m.close(); const { error } = await app.sb.rpc('set_team_member', { p_user: r.id, p_role: r.job_role || r.role, p_active: false, p_name: null }); if (error) return app.toast(X.explain(error), true); app.toast(`${r.full_name} est désactivé.`); load(); });
         } else app.toast(e.message, true);
       }
     }
@@ -139,9 +155,9 @@
           <label class="field full-span">Nom complet<input name="full_name" required maxlength="120" autocomplete="off"></label>
           <label class="field">E-mail de connexion<input name="email" type="email" required autocomplete="off"></label>
           <label class="field">Téléphone<input name="phone" type="tel" autocomplete="off" placeholder="+242 06 …"></label>
-          <label class="field">Rôle<select name="role">${roleOpts('sales').replace(/<option value="owner"[^>]*>[^<]*<\/option>/, '')}</select></label>
+          <label class="field">Rôle<select name="role">${roleOpts('cashier').replace(/<option value="owner"[^>]*>[^<]*<\/option>/, '')}</select></label>
           <label class="field">Mot de passe provisoire<input name="password" required minlength="8" value="${tempPw()}" autocomplete="off"></label></div>
-          <p class="muted small" id="tmHelp">${esc(ROLE_HELP.sales)}</p>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit"><i class="fa-solid fa-user-plus"></i> Créer le compte</button>', { form: true, sub: 'Le compte est actif tout de suite, sans e-mail de confirmation.' });
+          <p class="muted small" id="tmHelp">${esc(ROLE_HELP.cashier || '')}</p>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit"><i class="fa-solid fa-user-plus"></i> Créer le compte</button>', { form: true, sub: 'Le compte est actif tout de suite, sans e-mail de confirmation.' });
       m.el.querySelector('[name=role]').onchange = e => { m.el.querySelector('#tmHelp').textContent = ROLE_HELP[e.target.value] || ''; };
       m.el.onsubmit = async e => {
         e.preventDefault(); const f = Object.fromEntries(new FormData(m.el)); const b = m.el.querySelector('[type=submit]'); b.disabled = true;
@@ -181,7 +197,8 @@
       if (error) return X.errorPanel(host, error);
       const byRole = Object.fromEntries((data || []).map(r => [r.role, r]));
       const groups = app.groups.map(g => ({ label: g.label, items: g.items.filter(([id]) => !ADMIN_ONLY.includes(id) && !ALWAYS.includes(id)) })).filter(g => g.items.length);
-      const roles = ['manager', 'sales', 'stock_manager', 'accountant', 'employee', 'driver'];
+      await window.MyraRoles.load(app.sb).catch(() => {});
+      const roles = Object.keys(ROLES).filter(r => !['owner', 'admin'].includes(BASE[r]));
       host.innerHTML = X.head('Droits par rôle', 'Choisissez ce que chaque rôle voit dans le menu et ce qu’il peut faire. Le propriétaire et les administrateurs ont toujours tous les droits.')
         + `<div class="pm-tabs" role="tablist">${roles.map((r, i) => `<button type="button" role="tab" class="${i ? '' : 'on'}" data-tab="${r}" aria-selected="${!i}">${esc(roleLabel(r))}</button>`).join('')}</div>`
         + roles.map((r, i) => { const p = byRole[r] || { pages: [], can_delete: false, see_costs: false, max_discount_pct: 0 };
@@ -212,8 +229,10 @@
   };
 
   /* ---------- Journal d'activité ---------- */
-  const TABLES = { sales: 'Vente', payments: 'Paiement', customer_orders: 'Commande', products: 'Produit', customers: 'Client', expenses: 'Dépense', profiles: 'Utilisateur', promo_campaigns: 'Promotion', role_permissions: 'Droits', cash_accounts: 'Caisse', gift_cards: 'Bon cadeau', purchase_orders: 'Achat', suppliers: 'Fournisseur' };
-  const ACTIONS = { insert: ['Création', 'fa-plus', 'ok'], update: ['Modification', 'fa-pen', 'info'], delete: ['Suppression', 'fa-trash', 'bad'] };
+  const TABLES = { employees: 'Fiche employé', staff_roles: 'Rôle', sales: 'Vente', payments: 'Paiement', customer_orders: 'Commande', products: 'Produit', customers: 'Client', expenses: 'Dépense', profiles: 'Utilisateur', promo_campaigns: 'Promotion', role_permissions: 'Droits', cash_accounts: 'Caisse', gift_cards: 'Bon cadeau', purchase_orders: 'Achat', suppliers: 'Fournisseur' };
+  const ACTIONS = { insert: ['Création', 'fa-plus', 'ok'], update: ['Modification', 'fa-pen', 'info'], delete: ['Suppression', 'fa-trash', 'bad'],
+    staff_account_created: ['Création du compte', 'fa-user-plus', 'ok'], staff_employee_created: ['Création de la fiche', 'fa-id-card', 'ok'], staff_password_reset: ['Réinitialisation du mot de passe', 'fa-key', 'info'],
+    staff_suspended: ['Suspension', 'fa-user-lock', 'bad'], staff_reactivated: ['Réactivation', 'fa-user-check', 'ok'], staff_disabled: ['Désactivation (départ)', 'fa-user-slash', 'bad'], staff_account_deleted: ['Suppression du compte', 'fa-trash', 'bad'] };
   const FIELD = { status: 'Statut', total: 'Total', amount: 'Montant', discount: 'Remise', sale_price: 'Prix de vente', cost_price: 'Prix d’achat', role: 'Rôle', is_active: 'Actif', full_name: 'Nom', phone: 'Téléphone', name: 'Nom', payment_method: 'Mode de paiement', payment_status: 'Paiement', driver_id: 'Livreur', delivery_driver: 'Livreur', min_stock: 'Stock minimum', notes: 'Notes', address: 'Adresse', pages: 'Pages', can_delete: 'Peut supprimer', max_discount_pct: 'Remise max.' };
   const val = v => v === null || v === undefined ? 'Non renseigné' : typeof v === 'boolean' ? (v ? 'oui' : 'non') : Array.isArray(v) ? v.length + ' élément(s)' : typeof v === 'object' ? '…' : String(v).length > 60 ? String(v).slice(0, 60) + '…' : String(v);
   EXT.pages.activity = {
