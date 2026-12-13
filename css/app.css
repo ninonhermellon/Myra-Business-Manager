@@ -3889,3 +3889,79 @@ html.is-offline #connectionDot{background:#d97706!important}
 .pp-miss{display:flex;flex-wrap:wrap;gap:5px}
 .pp-act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 @media (max-width:760px){.pp-row{grid-template-columns:1fr}.pp-act{justify-content:flex-start}}
+
+/* ==========================================================================
+   V64 — Produits et stocks : vue liste (une ligne par produit) + bascule liste / grille
+   ========================================================================== */
+.seg.seg-view button{width:auto;display:inline-flex;align-items:center;gap:7px;padding:0 12px;font:700 12px Manrope,sans-serif}
+.prod-table{width:100%}
+.prod-table th{white-space:nowrap}
+.prod-table th.pc-act,.prod-table td.pc-act{width:64px;text-align:center}
+.prod-table .th-plain{font-size:inherit;font-weight:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
+.prod-table td{vertical-align:middle}
+.prod-table tbody tr{transition:background .15s}
+.prod-table tbody tr[data-id]:hover{background:#f7faf5}
+.pl-prod{display:flex;align-items:center;gap:12px;min-width:0}
+.pl-prod .thumb{flex:none;width:44px;height:44px}
+.pl-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pl-txt>b{color:#17211b;font-size:13.5px;font-weight:700;line-height:1.3;white-space:normal}
+.pl-sub{display:none;gap:8px;flex-wrap:wrap;color:#7c8a80;font-size:11.5px}
+.pl-qty.low{color:#a86400}.pl-qty.out{color:#c4181f}
+.pl-ref{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#5d6d62;background:#f2f5f1;border-radius:6px;padding:4px 7px;white-space:nowrap}
+.prod-table td.pc-price-col b{color:#17211b;white-space:nowrap}
+.prod-table td.pc-stock{white-space:nowrap;color:#33483a}
+.prod-table td.pc-stock small{display:block;color:#8a978e;font-size:11.5px;margin-top:2px}
+.prod-table .pl-n{font-weight:700;color:#24352a}.prod-table .pl-n.low{color:#a86400}.prod-table .pl-n.out{color:#c4181f}
+.pstat{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font:700 11.5px Manrope,sans-serif;white-space:nowrap}
+.pstat::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pstat.ok{background:#e3f4e6;color:#11743a}
+.pstat.low{background:#fff1d6;color:#9a5b00}
+.pstat.out{background:#fde4e4;color:#b8161d}
+.pstat.off{background:#eef0ee;color:#6e7a72}
+.row-more{width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:#6a796f;cursor:pointer;font-size:16px}
+.row-more:hover,.row-more:focus-visible,.row-more[aria-expanded="true"]{background:#eef3ee;color:#033B02}
+.row-menu{position:fixed;z-index:1200;min-width:190px;padding:6px;background:#fff;border:1px solid #e4ebe5;border-radius:14px;box-shadow:0 18px 40px rgba(18,52,32,.18);display:flex;flex-direction:column}
+.row-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:#24352a;font:600 13px Manrope,sans-serif;text-align:left;cursor:pointer}
+.row-menu button i{width:16px;color:#6a796f}
+.row-menu button:hover,.row-menu button:focus-visible{background:#f1f6f0;outline:0}
+.row-menu button.danger,.row-menu button.danger i{color:#c4181f}
+.row-menu button.danger:hover{background:#fff1f1}
+/* la place réelle de la liste (menu ouvert ou non) décide des colonnes affichées */
+.table-card:has(.prod-table){container:prodlist/inline-size}
+@container prodlist (max-width:860px){
+  .prod-table th.pc-cat,.prod-table td.pc-cat,.prod-table th.pc-sku,.prod-table td.pc-sku{display:none}
+  .prod-table .pl-sub{display:flex}
+  .prod-table .pl-sub .pl-qty{display:none}
+}
+@container prodlist (max-width:600px){
+  .prod-table th.pc-stock,.prod-table td.pc-stock{display:none}
+  .prod-table .pl-sub .pl-qty{display:inline}
+  .prod-table td,.prod-table th{padding-left:8px;padding-right:8px}
+}
+/* téléphone : une ligne par produit — photo, nom, référence et stock | prix | statut | actions ; sans défilement horizontal */
+@media (max-width:760px){
+  .table-toolbar #viewMode.seg-view{display:inline-flex!important}
+  .table-toolbar #viewMode.seg-view button{flex:1 1 0;justify-content:center;height:34px}
+  .table-card .cards-m.prod-table tbody tr[data-id]{flex-wrap:nowrap!important;gap:10px!important;padding:11px 12px!important}
+  .table-card .cards-m.prod-table tbody tr[data-id]::after{content:none!important}
+  .table-card .cards-m.prod-table tbody tr[data-id] td{white-space:normal}
+  .table-card .cards-m.prod-table tbody tr[data-id] td.pc-sku,.table-card .cards-m.prod-table tbody tr[data-id] td.pc-stock,.table-card .cards-m.prod-table tbody tr[data-id] td.pc-cat{display:none!important}
+  .table-card .cards-m.prod-table tbody tr[data-id] td.pc-name{order:1;flex:1 1 0;min-width:0}
+  .table-card .cards-m.prod-table tbody tr[data-id] td.pc-price-col{order:2;flex:none;text-align:right}
+  .table-card .cards-m.prod-table tbody tr[data-id] td.pc-status{order:3;flex:none}
+  .table-card .cards-m.prod-table tbody tr[data-id] td.pc-act{order:4;flex:none;width:auto}
+  .pl-prod{gap:10px}
+  .pl-prod .thumb{width:40px;height:40px;border-radius:11px}
+  .pl-txt>b{font-size:13.5px;color:var(--v28-ink,#17211b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl-sub{display:flex;gap:1px 8px;font-size:11px}
+  .prod-table td.pc-price-col b{font:800 13px/1.2 Manrope,sans-serif;color:var(--v28-ink,#17211b)}
+  .pstat{padding:4px 8px;font-size:10.5px;gap:5px}
+  .pstat::before{width:6px;height:6px}
+  .row-more{width:32px;height:32px;margin-right:-4px}
+}
+/* petit téléphone : le statut passe sous le nom (pastille réduite), le prix reste à droite */
+@media (max-width:400px){
+  .table-card .cards-m.prod-table tbody tr[data-id] td.pc-status{display:none!important}
+  .pl-qty.low::after{content:" · Stock bas"}.pl-qty.out::after{content:" · Rupture"}.pl-qty.off::after{content:" · Indisponible"}
+  .pl-qty.off{color:#6e7a72}
+}
