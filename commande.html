@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <!-- GOOGLE-TAG:BEGIN, généré par tools/seo-build.js -->
+  <script src="/js/public/gtag.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TXHB8N74"></script>
+  <!-- GOOGLE-TAG:END -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- SEO:BEGIN, généré par tools/seo-build.js, ne pas modifier à la main -->
+  <title>Suivre ma commande, Les saveurs de Myra</title>
+  <meta name="description" content="Suivez votre commande Les saveurs de Myra en temps réel : confirmation, préparation, livraison. Il suffit du numéro de commande et de votre téléphone.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#0D4426">
+  <meta name="google-site-verification" content="DOA3_zc6HyZkqfy4mc8l5vNWmG8jhx5IkgT3OfW4Z3Q">
+  <meta name="application-name" content="Les Saveurs de Myra">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/public-192.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/public-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/public-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Les Saveurs de Myra">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://lessaveursdemyra.vercel.app/commande.html">
+  <meta property="og:title" content="Suivre ma commande, Les saveurs de Myra">
+  <meta property="og:description" content="Où en est votre commande ? Confirmation, préparation, livraison : suivez-la en un clic.">
+  <meta property="og:image" content="https://lessaveursdemyra.vercel.app/assets/og/og-boutique.jpg">
+  <meta property="og:image:secure_url" content="https://lessaveursdemyra.vercel.app/assets/og/og-boutique.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Commander chez Les saveurs de Myra">
+  <meta property="og:image" content="https://lessaveursdemyra.vercel.app/assets/og/og-square.jpg">
+  <meta property="og:image:width" content="1080">
+  <meta property="og:image:height" content="1080">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Suivre ma commande, Les saveurs de Myra">
+  <meta name="twitter:description" content="Où en est votre commande ? Confirmation, préparation, livraison : suivez-la en un clic.">
+  <meta name="twitter:image" content="https://lessaveursdemyra.vercel.app/assets/og/og-boutique.jpg">
+  <meta name="twitter:image:alt" content="Commander chez Les saveurs de Myra">
+  <!-- SEO:END -->
+  <link rel="preload" href="/assets/fonts/dm-sans-opsz-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/fonts-public.css">
+  <link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/public.min.css?v=5d031042c5">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="suivi">
+  <div id="siteTop"></div>
+  <main>
+    <section class="page-hero"><div class="wrap"><span class="ill"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><h1>Suivre ma commande</h1><p>Indiquez votre numéro de commande et votre téléphone pour voir où en est votre commande.</p></div></section>
+    <div class="narrow">
+      <form class="box track" id="trackForm" novalidate>
+        <label class="fld"><span>Numéro de commande</span><input name="number" autocomplete="off" placeholder="Ex. : WEB-20261126-ABC123" required></label>
+        <label class="fld"><span>Téléphone utilisé pour la commande</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 123 45 67" required></label>
+        <p class="form-err" id="trackErr" role="alert" hidden></p>
+        <button type="submit" class="btn btn-green full"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Voir ma commande</button>
+        <div class="recent" id="recent" hidden></div>
+        <p class="hint center">Le numéro figure sur la confirmation de commande et dans votre message WhatsApp.</p>
+      </form>
+      <div id="result" aria-live="polite" hidden></div>
+    </div>
+  </main>
+  <div id="siteFoot"></div>
+  <script src="vendor/supabase-js-2.118.0.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/public/photos.js"></script>
+  <script src="js/public/site.js"></script>
+  <script src="js/public/modal.js"></script>
+  <script src="js/map-kit.js"></script>
+  <script src="js/public/suivi.js"></script>
+</body>
+</html>

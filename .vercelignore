@@ -1,0 +1,14 @@
+# V57 : fichiers internes jamais publiés sur le site
+# (notes de conception, scripts de la base, fonctions serveur, tests, outils, archives).
+# Le site n'a pas d'étape de construction : Vercel publie les fichiers tels quels, ces exclusions ne cassent rien.
+/NOTES*.md
+/README*.md
+/DEPLOIEMENT-MANUEL.md
+/LICENSE
+/*.zip
+/docs
+/tests
+/tools
+# Base : seul le script d'installation lu par l'écran « Activation » (propriétaire) reste publié.
+/supabase/*
+!/supabase/myra_v29_extensions.sql
