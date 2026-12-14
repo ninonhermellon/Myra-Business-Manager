@@ -48,7 +48,10 @@
   const byId = id => S.products.find(p => p.id === id);
   const unitLabel = p => p.unit ? ` / ${esc(p.unit)}` : '';
   const stars = r => { const n = Math.round(Number(r) || 0); return '<span class="stars" aria-label="' + Number(r).toFixed(1) + ' sur 5">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>'; };
-  const thumb = (p, cls = '') => p.image ? `<img class="${cls}" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" data-cls="${cls}">` : `<span class="ph ${cls}"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i></span>`;
+  /* V64 (audit) : copie réduite (360 px) choisie par le navigateur selon la taille affichée ; dimensions indiquées */
+  const SIZES = { 'ln-img': '64px', 'card-img': '(min-width:1100px) 240px, (min-width:700px) 30vw, 44vw', 'pd-img': '(min-width:960px) 420px, 80vw' };
+  const srcsetOf = (u, cls) => { const s = window.MyraPhoto?.srcset?.(u); return s ? ` srcset="${esc(s)}" sizes="${SIZES[cls] || '50vw'}"` : ''; };
+  const thumb = (p, cls = '') => p.image ? `<img class="${cls}" src="${esc(p.image)}"${srcsetOf(p.image, cls)} width="360" height="360" alt="${esc(p.name)}" loading="lazy" decoding="async" data-cls="${cls}">` : `<span class="ph ${cls}"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i></span>`;
   document.addEventListener('error', e => { const img = e.target; if (img.tagName === 'IMG' && img.dataset.cls !== undefined) { const s = document.createElement('span'); s.className = 'ph ' + img.dataset.cls; s.innerHTML = '<i class="fa-solid fa-bowl-food" aria-hidden="true"></i>'; img.replaceWith(s); } }, true);
   const waLink = text => S.wa ? `https://wa.me/${S.wa}?text=${encodeURIComponent(text)}` : '';
   /* V51 : poids net lu dans le nom du produit (« Marinade Universelle 500g » → 500 g), disponibilité et autres formats */
@@ -65,7 +68,10 @@
   const cartTotal = () => cartLines().reduce((n, l) => n + l.p.price * l.qty, 0);
   const cartCount = () => cartLines().reduce((n, l) => n + l.qty, 0);
   function saveCart() { S.cart = cartLines().map(l => ({ id: l.id, qty: l.qty })); store.set('myra_shop_cart', S.cart); paintCart(); }
-  function addToCart(id, qty) { const l = S.cart.find(x => x.id === id); if (l) l.qty = Math.min(500, l.qty + qty); else S.cart.push({ id, qty }); saveCart(); }
+  function addToCart(id, qty) { const l = S.cart.find(x => x.id === id); if (l) l.qty = Math.min(500, l.qty + qty); else S.cart.push({ id, qty }); saveCart();
+    const p = byId(id); if (p) track('ajout_panier', { value: p.price * qty, items: [{ item_id: String(p.sku || p.id), item_name: p.name, price: Number(p.price) || 0, quantity: qty }] }); }
+  /* V64 (audit) : mesure d'audience (js/public/gtag.js). Montants et produits seulement, jamais de coordonnées. */
+  function track(ev, data) { try { window.myraTrack?.(ev, data); } catch (_) {} }
   function paintCart() {
     const n = cartCount(), open = S.shop.open !== false;
     $('#cartCount').hidden = !n; $('#cartCount').textContent = n;
@@ -164,17 +170,19 @@
   function openReviewForm(p) {
     const A = window.MyraAvis; const me = store.get('myra_shop_me', {});
     const el = sheet(`${closeBtn}<h2 class="sh-title">Votre avis</h2><p class="rv-prod">${thumb(p, 'ln-img')}<span><small>Vous notez</small><b>${esc(p.name)}</b></span></p>
-      <form id="rvForm" novalidate>${A.CRITERIA.map(A.starInput).join('')}
+      <form id="rvForm" novalidate><div class="hp" aria-hidden="true"><label>Ne pas remplir ce champ<input name="site_web" tabindex="-1" autocomplete="off"></label></div>${A.CRITERIA.map(A.starInput).join('')}
         <label class="fld"><span>Votre commentaire</span><textarea name="comment" rows="3" maxlength="1000" placeholder="Ce que vous avez aimé, ce que nous pouvons améliorer…"></textarea></label>
         <div class="two"><label class="fld"><span>Prénom *</span><input name="name" autocomplete="given-name" maxlength="80" value="${esc((me.name || '').split(' ')[0] || '')}" required></label>
         <label class="fld"><span>Téléphone *</span><input name="phone" type="tel" inputmode="tel" value="${esc(me.phone || '')}" placeholder="Jamais affiché" required></label></div>
         <p class="hint">Seuls votre prénom et l’initiale de votre nom sont publiés. Le téléphone sert à vérifier votre achat (badge « Achat vérifié »).</p>
         <p class="form-err" id="rvErr" role="alert" hidden></p>
         <button type="submit" class="btn btn-green full" id="rvSend"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Publier mon avis</button></form>`, 'side');
-    const get = A.bind(el); const f = el.querySelector('#rvForm'), err = el.querySelector('#rvErr');
+    const get = A.bind(el); const f = el.querySelector('#rvForm'), err = el.querySelector('#rvErr'); const opened = Date.now();
     f.onsubmit = async e => {
       e.preventDefault(); err.hidden = true; const v = Object.fromEntries(new FormData(f)); const d = get();
       const bad = m => { err.textContent = m; err.hidden = false; };
+      if ((v.site_web || '').trim()) return bad('Avis non envoyé. Réessayez dans un instant.');   // V64 (audit) : champ piège rempli
+      if (Date.now() - opened < 3000) return bad('Prenez le temps de relire votre avis, puis appuyez de nouveau sur Publier.');
       if (!d.product) return bad('Touchez une étoile pour noter le produit.');
       if ((v.name || '').trim().length < 2) return bad('Indiquez votre prénom.');
       if (String(v.phone || '').replace(/\D/g, '').length < 8) return bad('Indiquez votre numéro de téléphone.');
@@ -227,6 +235,8 @@
   function openCheckout() {
     const lines = cartLines(); if (!lines.length) return openCart();
     const me = store.get('myra_shop_me', {});
+    const opened = Date.now();   // V64 (audit) : un robot envoie le formulaire en moins de 3 secondes
+    track('debut_commande', { value: cartTotal(), items: lines.map(l => ({ item_id: String(l.p.sku || l.p.id), item_name: l.p.name, price: Number(l.p.price) || 0, quantity: l.qty })) });
     const minDate = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     const pays = PAYS(), pay0 = pays.some(x => x[0] === S.pay) ? S.pay : pays[0]?.[0];
     const meOther = String(me.zone || '').startsWith('Autre');
@@ -245,7 +255,7 @@
         </section>` : '';
     const el = sheet(`${closeBtn}<h2 class="sh-title">Finaliser ma commande</h2><p class="sh-sub" id="ckSub"></p>
       <ol class="ck-steps" id="ckSteps" aria-label="Étapes de la commande"></ol>
-      <form id="orderForm" novalidate>
+      <form id="orderForm" novalidate><div class="hp" aria-hidden="true"><label>Ne pas remplir ce champ<input name="site_web" tabindex="-1" autocomplete="off"></label></div>
         ${canPickup() ? `<section class="ck-step" data-step="mode"><h3 class="ck-h">Comment recevoir votre commande ?</h3><fieldset class="mode"><legend>Comment recevoir votre commande ?</legend><div class="opts mode-opts">
           <label class="opt opt-mode"><input type="radio" name="mode" value="delivery" ${me.mode !== 'pickup' ? 'checked' : ''}><span class="opt-ico"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><span class="opt-txt"><span class="opt-t"><b>Livraison</b></span><small>${S.zones.length ? 'Livrée chez vous à Brazzaville, à régler au livreur' : 'Frais confirmés par téléphone'}</small>${S.zones.length ? `<span class="opt-price">Dès ${money(Math.min(...S.zones.map(z => Number(z.fee))))}</span>` : ''}</span>${pick}</label>
           <label class="opt opt-mode"><input type="radio" name="mode" value="pickup" ${me.mode === 'pickup' ? 'checked' : ''}><span class="opt-ico"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span class="opt-txt"><span class="opt-t"><b>Je viens la récupérer</b></span><small>${S.shop.pickup_address ? esc(S.shop.pickup_address) : 'Retrait sur place : adresse et heure confirmées par téléphone'}</small><span class="opt-price">Gratuit</span></span>${pick}</label></div></fieldset></section>` : ''}
@@ -456,6 +466,8 @@
       f.querySelectorAll('.bad').forEach(x => x.classList.remove('bad')); err.hidden = true;
       for (const x of steps()) { const r = check(x.id); if (r) return bad(...r); }   // toutes les étapes, dans l'ordre
       if (cur !== 'recap') return goTo('recap');
+      if ((v.site_web || '').trim()) { err.textContent = 'La commande n’a pas pu être envoyée. Écrivez-nous sur WhatsApp.'; err.hidden = false; return; }   // champ piège rempli : robot
+      if (Date.now() - opened < 3000) { err.textContent = 'Vérifiez votre commande, puis appuyez de nouveau sur le bouton pour l’envoyer.'; err.hidden = false; return; }
       const pickup = mode() === 'pickup';
       const pay = v.pay || 'cash_on_delivery';
       const mobile = ['mtn_momo', 'airtel_money'].includes(pay), md = mobile ? (modesOf(pay).includes(v.momomode) ? v.momomode : modesOf(pay)[0]) : '';
@@ -483,6 +495,7 @@
         err.textContent = friendly ? msg : (navigator.onLine ? 'La commande n’a pas pu être envoyée. Réessayez dans un instant, ou écrivez-nous sur WhatsApp.' : 'Pas de connexion Internet. Vérifiez votre connexion puis réessayez.');
         err.hidden = false; return;
       }
+      track('commande_envoyee', { value: Number(data.total) || 0, transaction_id: data.order_number, items: cartLines().map(l => ({ item_id: String(l.p.sku || l.p.id), item_name: l.p.name, price: Number(l.p.price) || 0, quantity: l.qty })) });
       store.set('myra_shop_me', { name: v.name.trim(), phone: v.phone.trim(), whatsapp: same.checked ? '' : (v.whatsapp || '').trim(), address: (v.address || '').trim() || me.address || '', zone: pickup ? (me.zone || '') : zoneVal(), mode: pickup ? 'pickup' : 'delivery', email: (v.email || '').trim() || me.email || '' });
       v.address = v.address || ''; v.zone = pickup ? '' : zoneVal(); v.pickup = pickup;
       const summary = cartLines().map(l => `• ${l.qty} × ${l.p.name}`).join('\n');
@@ -637,7 +650,7 @@
     if (avg) art.insertAdjacentHTML('beforeend', `<div class="ha-rate"><i class="fa-solid fa-star" aria-hidden="true"></i> ${avg.toFixed(1)} / 5, ${rated.reduce((n, p) => n + p.reviews, 0)} avis</div>`);
     // Image d'accueil choisie dans Paramètres : affichée en bannière, en entier (pas de texte coupé sur téléphone)
     const bn = $('#brandBanner');
-    if (S.shop.hero_image) { if (bn.dataset.src !== S.shop.hero_image) { bn.innerHTML = `<img src="${esc(S.shop.hero_image)}" alt="${esc(S.company.name || 'Les Saveurs de Myra')}, la Marinade Universelle" loading="lazy" decoding="async">`; bn.dataset.src = S.shop.hero_image; } bn.hidden = false; }
+    if (S.shop.hero_image) { if (bn.dataset.src !== S.shop.hero_image) { bn.innerHTML = `<img src="${esc(S.shop.hero_image)}" width="1600" height="533" alt="${esc(S.company.name || 'Les Saveurs de Myra')}, la Marinade Universelle" loading="lazy" decoding="async">`; bn.dataset.src = S.shop.hero_image; } bn.hidden = false; }
     else { bn.hidden = true; bn.innerHTML = ''; delete bn.dataset.src; }
   }
   const promoLabel = pr => pr.type === 'percent' ? `− ${Number(pr.value)} %` : `− ${money(pr.value)}`;

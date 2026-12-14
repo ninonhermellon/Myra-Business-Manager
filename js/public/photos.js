@@ -14,11 +14,19 @@
   const toLite = new Map(), toOrig = new Map();
   ORIG.forEach(f => { const o = BASE + OWNER + f, l = '/assets/photos/' + f.replace(/\.\w+$/, '.webp'); toLite.set(o, l); toOrig.set(l, o); });
   const lite = u => (typeof u === 'string' && toLite.get(u.split('?')[0])) || u;
-  /* Copie absente ou illisible : on affiche aussitôt la photo d'origine */
+  /* V64 (audit) : copie réduite à 360 px de large (<nom>-360.webp) pour les vignettes et les petits écrans.
+     Largeur de la copie normale : 720 px, sauf exceptions ci-dessous. La bannière d'accueil n'a pas de copie réduite. */
+  const WIDE = { 'df3ec409-9d49-45d3-9b00-fc9ef27208af': 480 }, NO_SMALL = ['boutique-accueil-1795865072293'];
+  const srcset = u => {
+    const m = /^\/assets\/photos\/([^/]+)\.webp$/.exec(String(u || '')); if (!m || NO_SMALL.includes(m[1]) || !toOrig.has(u)) return '';
+    return `/assets/photos/${m[1]}-360.webp 360w, ${u} ${WIDE[m[1]] || 720}w`;
+  };
+  /* Copie absente ou illisible : d'abord la copie normale (sans la copie réduite), puis la photo d'origine */
   document.addEventListener('error', e => {
     const img = e.target; if (!img || img.tagName !== 'IMG' || img.dataset.liteFallback) return;
+    if (img.hasAttribute('srcset') && toOrig.has(new URL(img.src, location.href).pathname)) { img.removeAttribute('srcset'); img.removeAttribute('sizes'); return; }
     const o = toOrig.get(new URL(img.src, location.href).pathname); if (!o) return;
     img.dataset.liteFallback = '1'; img.src = o;
   }, true);
-  window.MyraPhoto = { lite, orig: u => toOrig.get(u) || u };
+  window.MyraPhoto = { lite, srcset, orig: u => toOrig.get(u) || u };
 })();

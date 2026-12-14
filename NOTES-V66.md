@@ -51,7 +51,7 @@ Les 342 règles d'accès de la base ne bougent pas : chaque rôle métier repose
 * Journal : chaque création, réinitialisation, suspension, réactivation, désactivation est tracée au nom de l'administrateur.
 
 ## Fichiers
-* SQL : `supabase/myra_v66_personnel.sql` (rejouable, aucune suppression de table ni de donnée)
+* SQL : `supabase/myra_v67_personnel.sql` (rejouable, aucune suppression de table ni de donnée)
 * Fonction serveur : `supabase/functions/myra-team/index.ts` (même nom qu'avant, compatible avec l'écran « Utilisateurs »)
 * Écran : `js/ext/personnel.js`, `js/ext/personnel-import.js` (lecture CSV / Excel sans bibliothèque), `js/ext/admin.js`, `js/app.js` (connexion par identifiant), `js/config.js`, `index.html`, `css/app.css`, `sw.js` (cache v55)
 * Tests : `tests/personnel/` (copie locale de Supabase : `run.sh`)
@@ -62,7 +62,8 @@ Les 342 règles d'accès de la base ne bougent pas : chaque rôle métier repose
 * `ALLOWED_ORIGINS` (facultatif) : ex. `https://lessaveursdemyra.vercel.app` pour limiter les appels au site.
 
 ## Déploiement (dans cet ordre, avec l'accord de l'utilisatrice)
-1. Migration : `supabase/myra_v66_personnel.sql` (apply_migration `myra_v66_personnel`).
+1. Migration : `supabase/myra_v67_personnel.sql` (apply_migration `myra_v67_personnel`).
+   (La migration s’appelle v67 car le nom « v66 » est déjà pris en production par `myra_v66_mesure_site`.)
 2. Fonction : déployer `myra-team` (vérification du jeton activée, comme aujourd'hui).
 3. Site : déployer la branche sur Vercel (production).
 4. Vérifier : créer un compte d'essai, se connecter avec son identifiant, puis le désactiver.

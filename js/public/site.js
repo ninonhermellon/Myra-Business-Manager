@@ -11,7 +11,7 @@
       <a class="brand" href="boutique.html" aria-label="Les saveurs de Myra, boutique"><img src="assets/icons/public-112.webp" alt="" width="46" height="46"><span><b class="js-name">Les saveurs de Myra</b><small>MARINADES NATURELLES, MADE IN CONGO</small></span></a>
       <div class="acts" style="margin-left:auto">
         <a class="act ${page === 'suivi' ? 'on' : ''}" href="commande.html" title="Suivre ma commande"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span class="lbl">Suivi</span></a>
-        <a class="act js-wa" href="#" target="_blank" rel="noopener" title="WhatsApp" hidden><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
+        <a class="act js-wa" href="#" target="_blank" rel="noopener" title="WhatsApp" aria-label="Nous écrire sur WhatsApp" hidden><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
         <a class="act cart" href="boutique.html" aria-label="Boutique"><i class="fa-solid fa-store" aria-hidden="true"></i><span class="lbl">Boutique</span></a>
       </div></div></header>`;
   if (foot) foot.outerHTML = `<footer class="foot"><div class="wrap"><div class="foot-grid">
@@ -19,7 +19,7 @@
       <div><h2>Boutique</h2><ul><li><a href="/marinade">La Marinade Universelle</a></li><li><a href="boutique.html">La boutique en ligne</a></li><li><a href="boutique.html#offres">Promotions</a></li><li><a href="commande.html">Suivre ma commande</a></li></ul></div>
       <div><h2>Aide</h2><ul><li><a href="boutique.html#livraison">Comment commander</a></li><li><a href="#" class="js-wa-link" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a></li></ul></div>
       <div><h2>Contact</h2><ul class="js-contact"></ul></div></div>
-      <div class="foot-bottom"><span>© ${new Date().getFullYear()} Les saveurs de Myra, Tous droits réservés, <a href="/confidentialite">Confidentialité</a></span></div></div></footer>`;
+      <div class="foot-bottom"><span>© ${new Date().getFullYear()} Les saveurs de Myra, Tous droits réservés</span><nav class="foot-legal" aria-label="Informations légales"><a href="/mentions-legales">Mentions légales</a><a href="/cgu">Conditions de vente</a><a href="/confidentialite">Confidentialité</a><a href="/confidentialite#mesure" data-consent>Cookies</a></nav></div></div></footer>`;
 
   function apply(d) {
     const c = d?.company || {}, s = d?.shop || {}; const name = c.name || 'Les saveurs de Myra'; const wa = waNum(s.whatsapp || c.phone);

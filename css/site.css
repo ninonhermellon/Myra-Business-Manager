@@ -291,3 +291,22 @@ body.md-locked{overflow:hidden}
 
 /* V57 : lien souligné dans le pied de page (repérable sans compter sur la couleur) */
 .foot-bottom a{text-decoration:underline;text-underline-offset:2px}
+
+/* V64 (audit) : liens légaux du pied de page, cibles tactiles d'au moins 24 px (WCAG 2.2, 2.5.8) */
+.foot ul a{display:inline-flex;align-items:center;min-height:28px}
+.foot-legal{display:flex;flex-wrap:wrap;gap:4px 16px;flex-basis:100%}
+.foot-legal a{display:inline-flex;align-items:center;min-height:28px}
+
+/* V64 (audit) : bandeau de mesure d'audience. Google n'est chargé qu'après « Accepter ».
+   Les deux boutons ont la même importance (refuser est aussi simple qu'accepter). */
+.mc-bar{position:fixed;z-index:55;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:620px;margin:0 auto;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(13,68,38,.22);padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:14px;line-height:1.45}
+.mc-bar p{margin:0;flex:1 1 300px}
+.mc-bar p>b:first-child{display:block;font-size:15px;color:var(--green);margin-bottom:2px}
+.mc-bar a{color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.mc-acts{display:flex;gap:8px;flex:1 1 220px;justify-content:flex-end}
+.mc-btn{flex:1;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--green);background:#fff;color:var(--green);font:700 15px var(--body);cursor:pointer}
+.mc-btn.mc-ok{background:var(--green);color:#fff}
+.mc-btn:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+
+/* V64 (audit) : champ piège anti-robots, invisible et ignoré par les lecteurs d'écran */
+.hp{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}

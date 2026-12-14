@@ -1,5 +1,5 @@
 // Tests V66 « Gestion du personnel » sur une copie LOCALE de Supabase (supabase start), aucune donnée réelle.
-// Prérequis : base locale chargée avec 00_replica.sql puis supabase/myra_v66_personnel.sql,
+// Prérequis : base locale chargée avec 00_replica.sql puis supabase/myra_v67_personnel.sql,
 // fonction myra-team lancée en local (FN_URL). Usage : node tests/personnel/api.test.js
 const { createClient } = require('@supabase/supabase-js');
 const { execSync } = require('child_process');

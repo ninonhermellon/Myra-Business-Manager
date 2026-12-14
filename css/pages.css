@@ -96,3 +96,14 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 .legal .hint{margin-top:10px;font-size:13.5px;color:var(--muted)}
 .legal #maToggle{max-width:100%;white-space:normal;text-align:center;height:auto;min-height:46px}
 @media (max-width:480px){.legal #maToggle{width:100%}}
+/* V64 (audit) : pages légales (mentions légales, conditions de vente, confidentialité) */
+.legal-date{font-size:13.5px;color:var(--muted);margin-top:6px}
+.legal .ma-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.legal .ma-acts .btn{flex:1 1 160px;min-height:46px}
+.legal .ma-acts .btn[aria-pressed="true"]{box-shadow:0 0 0 3px var(--leaf)}
+.legal dl{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:8px 16px;margin:0}
+.legal dt{font-weight:700;color:var(--ink)}
+.legal dd{margin:0;color:var(--ink-2);overflow-wrap:anywhere}
+.legal .nr{color:var(--muted);font-style:italic}
+.legal .box a{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+@media (max-width:560px){.legal dl{grid-template-columns:1fr;gap:2px}.legal dd{margin-bottom:10px}}

@@ -1,11 +1,98 @@
-/* Balise Google (Google Tag Manager, conteneur défini dans tools/seo.config.json).
-   Ces lignes sont celles fournies par Google ; elles sont dans un fichier du site et non dans la page, car les pages
-   publiques interdisent les scripts écrits dans le HTML (politique de sécurité CSP « script-src 'self' »).
-   Ce fichier est chargé juste avant Tag Manager, pour que le choix du visiteur soit connu avant toute mesure. */
-window.dataLayer = window.dataLayer || [];
-function gtag() { dataLayer.push(arguments); }
-/* Choix du visiteur (page /confidentialite) : en cas de refus, les outils Google sont informés avant leur chargement
-   et ne déposent pas de cookie de mesure d'audience. */
-var myraRefus = false; try { myraRefus = localStorage.getItem('myra_mesure_audience') === 'refus'; } catch (e) {}
-if (myraRefus) gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-gtag('js', new Date());
+/* Mesure d'audience des pages publiques (accueil de la marque, boutique, suivi de commande).
+   Fichier du site et non script écrit dans la page : les pages publiques interdisent les scripts dans le HTML (CSP).
+
+   1. Mesure interne (toujours) : de simples compteurs du jour (page vue, ajout au panier, commande envoyée, clic WhatsApp…)
+      envoyés à la base (track_site_event). Aucun cookie, aucun identifiant de visiteur, aucun nom ni téléphone.
+   2. Google Analytics, par Google Tag Manager (conteneur indiqué dans data-gtm, voir tools/seo.config.json) :
+      chargé UNIQUEMENT après un clic sur « Accepter » dans le bandeau. Avant ce clic, aucun script Google n'est chargé
+      et aucun cookie Google n'est déposé. Le choix est gardé sur l'appareil (myra_mesure_audience : accord ou refus)
+      et se change à tout moment depuis le lien « Cookies » du pied de page ou la page /confidentialite.
+   Les événements envoyés à Google ne contiennent jamais de nom, de téléphone ni d'adresse. */
+(function () {
+  var KEY = 'myra_mesure_audience';
+  var me = document.currentScript, GTM = me && me.getAttribute('data-gtm');
+  var path = location.pathname.replace(/\.html$/, '');
+  var PAGE = /\/marinade$/.test(path) ? 'marinade' : /\/(boutique|commander)$/.test(path) ? 'boutique' : /\/(commande|suivi)$/.test(path) ? 'suivi' : 'autre';
+
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+
+  function choice() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+
+  var loaded = false;
+  function loadGoogle() {
+    if (loaded || !GTM) return; loaded = true;
+    gtag('consent', 'update', { analytics_storage: 'granted' });   // publicité : toujours refusée
+    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    var s = document.createElement('script'); s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(GTM);
+    document.head.appendChild(s);
+  }
+
+  /* ---------- Mesure interne + événements Google (si accord) ---------- */
+  var GA = { ajout_panier: 'add_to_cart', debut_commande: 'begin_checkout', commande_envoyee: 'purchase', clic_whatsapp: 'whatsapp_click', clic_appel: 'phone_click', suivi_commande: 'track_order' };
+  function count(ev) {
+    var c = window.MYRA_CONFIG;
+    if (!c || !c.SUPABASE_URL || !c.SUPABASE_PUBLISHABLE_KEY || !window.fetch) return;
+    try {
+      fetch(c.SUPABASE_URL + '/rest/v1/rpc/track_site_event', { method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json', apikey: c.SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ p_event: ev, p_page: PAGE }) }).catch(function () {});
+    } catch (e) {}
+  }
+  /* myraTrack('ajout_panier', { value: 3500, items: [{ item_id, item_name, price, quantity }] })
+     Seuls montants, produits et numéro de commande partent chez Google ; jamais de coordonnées. */
+  window.myraTrack = function (ev, data) {
+    count(ev);
+    if (choice() !== 'accord' || !GA[ev]) return;
+    var d = data || {}, p = { page: PAGE };
+    if (d.value != null) { p.currency = 'XAF'; p.value = Number(d.value) || 0; }
+    if (d.items) p.items = d.items;
+    if (d.transaction_id) p.transaction_id = String(d.transaction_id);
+    if (d.method) p.method = d.method;
+    if (p.items || p.transaction_id) window.dataLayer.push({ ecommerce: null });
+    window.dataLayer.push(p.items || p.transaction_id ? { event: GA[ev], ecommerce: p } : Object.assign({ event: GA[ev] }, p));
+  };
+
+  /* Clics WhatsApp et appels, où qu'ils soient sur la page */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(h)) window.myraTrack('clic_whatsapp', { method: 'whatsapp' });
+    else if (/^tel:/.test(h)) window.myraTrack('clic_appel', { method: 'telephone' });
+  }, true);
+
+  /* ---------- Bandeau de consentement ---------- */
+  var bar = null;
+  function closeBar() { if (bar) { bar.remove(); bar = null; } }
+  function openBar(fromUser) {
+    if (!GTM || bar || !document.body) return;
+    bar = document.createElement('div');
+    bar.className = 'mc-bar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Mesure d’audience');
+    var cur = choice();
+    bar.innerHTML = '<p><b>Mesure d’audience</b> Avec votre accord, nous utilisons Google Analytics pour savoir comment le site est utilisé (pages vues, type d’appareil). Aucune publicité, aucun nom ni téléphone transmis.'
+      + (cur ? ' Choix actuel : <b>' + (cur === 'accord' ? 'accepté' : 'refusé') + '</b>.' : '')
+      + ' <a href="/confidentialite#mesure">En savoir plus</a></p>'
+      + '<div class="mc-acts"><button type="button" class="mc-btn" data-mc="refus">Refuser</button><button type="button" class="mc-btn mc-ok" data-mc="accord">Accepter</button></div>';
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mc]'); if (!b) return;
+      var v = b.getAttribute('data-mc'), was = choice(); save(v); closeBar();
+      if (v === 'accord') loadGoogle();
+      else if (was === 'accord' && loaded) location.reload();   // Google déjà chargé : on recharge pour l'arrêter
+    });
+    document.body.appendChild(bar);
+    if (fromUser) { var f = bar.querySelector('[data-mc]'); if (f) f.focus(); }
+  }
+  /* Lien « Cookies » du pied de page (data-consent) : rouvre le bandeau au lieu d'ouvrir la page */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('[data-consent]'); if (!a || !GTM) return;
+    e.preventDefault(); openBar(true);
+  });
+  window.MyraConsent = { open: function () { openBar(true); }, choice: choice };
+
+  if (choice() === 'accord') loadGoogle();
+  function start() { if (!choice()) openBar(false); window.myraTrack('page_vue'); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

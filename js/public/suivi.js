@@ -197,6 +197,7 @@
     if (error || !data || data.error) { out.hidden = true; const m = error?.message || data?.error || ''; err.textContent = /^[A-ZÀ-Ü][^]*\.$/.test(m) && !/function|permission|schema/i.test(m) ? m : (navigator.onLine ? 'Recherche impossible pour le moment. Réessayez dans un instant.' : 'Pas de connexion Internet.'); err.hidden = false; return; }
     try { const r = store.get('myra_shop_orders', []).filter(x => x !== data.number); r.unshift(data.number); localStorage.setItem('myra_shop_orders', JSON.stringify(r.slice(0, 6))); } catch (_) {}
     history.replaceState(null, '', '?n=' + encodeURIComponent(data.number));
+    try { window.myraTrack?.('suivi_commande'); } catch (_) {}   // V64 (audit) : compteur seulement, sans numéro ni téléphone
     try { const { data: pay } = await sb.rpc('get_public_order_payment', { p_number: num, p_phone: phone }); if (pay) data.pay = pay; } catch (_) {}
     render(data);
   });
