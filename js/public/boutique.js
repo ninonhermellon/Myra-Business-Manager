@@ -182,10 +182,10 @@
       e.preventDefault(); err.hidden = true; const v = Object.fromEntries(new FormData(f)); const d = get();
       const bad = m => { err.textContent = m; err.hidden = false; };
       if ((v.site_web || '').trim()) return bad('Avis non envoyé. Réessayez dans un instant.');   // V64 (audit) : champ piège rempli
-      if (Date.now() - opened < 3000) return bad('Prenez le temps de relire votre avis, puis appuyez de nouveau sur Publier.');
       if (!d.product) return bad('Touchez une étoile pour noter le produit.');
       if ((v.name || '').trim().length < 2) return bad('Indiquez votre prénom.');
       if (String(v.phone || '').replace(/\D/g, '').length < 8) return bad('Indiquez votre numéro de téléphone.');
+      if (Date.now() - opened < 3000) return bad('Prenez le temps de relire votre avis, puis appuyez de nouveau sur Publier.');   // V64 (audit) : robot
       const btn = el.querySelector('#rvSend'); btn.disabled = true;
       const { data, error } = await sb.rpc('submit_product_review', { p_product_id: p.id, p_name: v.name.trim(), p_phone: v.phone.trim(), p_details: d, p_comment: (v.comment || '').trim() || null });
       btn.disabled = false;

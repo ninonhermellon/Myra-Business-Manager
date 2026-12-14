@@ -35,6 +35,7 @@ node tests/e2e/v57.test.js        # 64 vérifications : fichiers internes non pu
 node tests/e2e/v58.test.js        # 36 vérifications : bouton « Encaisser » sur la fiche d'une vente à crédit (vente et reste pré-remplis, paiement partiel puis solde, fiche et liste à jour), droits par rôle, téléphone
 node tests/e2e/v63.test.js        # 58 vérifications : relance des ventes à crédit (date promise, retard, Relancer, Ventes à encaisser, tableau de bord), menu personnalisé (Mes écrans, écrans masqués, relu depuis la base), précommandes par fournée (créer, rattacher, réservation par l’équipe, places, production, Fournée prête, droits par rôle, boutique), nouveau format de produit, fiches boutique à compléter, téléphone
 node tests/e2e/v64.test.js        # 80 vérifications : Produits et stocks en liste par défaut (colonnes, pastilles de statut, tri, menu « … », pagination), bascule liste / grille gardée par utilisateur, 320 → 1024 px
+node tests/e2e/audit-v64.test.js  # 39 vérifications (audit) : bandeau de consentement (Google jamais chargé avant « Accepter », panier jamais caché), compteurs de visites sans cookie, champ piège et délai de 3 s, limite par connexion, événements Google sans donnée personnelle, mentions légales et CGU lues dans la base (« Non renseigné »), liens légaux du pied de page, photos allégées, écran « Visites du site »
 node tests/e2e/v59.test.js        # devis à lignes : éditeur, remises, modification, impression, « Transformer en vente », droits, téléphone (pas encore exécuté)
 node tests/unit/devis.unit.js .     # 26 vérifications (jsdom : npm install --no-save jsdom@24) : éditeur de devis
 node tests/unit/recettes.unit.js .  # 25 vérifications (jsdom) : recettes à ingrédients, coût d'un pot, deux modes
@@ -66,3 +67,8 @@ vérifiés sur la base par `supabase/tests/v56_suivi_gps_test.sql` (transaction 
 
 Le faux Supabase (`tests/e2e/screens.js`) refuse un tri sur une colonne inexistante, comme le vrai :
 c'est ce qui a permis de reproduire le bug « Stock par lieu » de la V29.
+
+## 3. Sauvegarde hors site
+
+Voir `SAUVEGARDES.md` : chaîne export, chiffrement, déchiffrement et restauration testée sur une base PostgreSQL de
+test ; `tools/backup-storage.js` et `tools/restore-storage.js` testés contre un faux service Storage.

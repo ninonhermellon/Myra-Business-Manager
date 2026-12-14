@@ -4,7 +4,13 @@
 // et s'arrête sur la première incomplète, avec son message dans #formErr (comme un vrai client).
 const step = async (p, id) => { const b = await p.$(`#ckSteps [data-goto="${id}"]`); if (!b) return false; await b.click(); await p.waitForTimeout(150); return true; };
 // send() : aller au récapitulatif puis « Envoyer ma commande » (si une étape est incomplète, on reste sur son message)
-const send = async p => { await step(p, 'recap'); if (await p.isVisible('#sendOrder')) await p.click('#sendOrder'); };
+// Audit V64 : un envoi moins de 3 secondes après l'ouverture est pris pour un robot ; la boutique demande alors
+// d'appuyer de nouveau. Le test fait comme un client : il attend un peu et appuie une seconde fois.
+const send = async p => {
+  await step(p, 'recap'); if (!(await p.isVisible('#sendOrder'))) return;
+  await p.click('#sendOrder'); await p.waitForTimeout(120);
+  if (await p.isVisible('#formErr') && /appuyez de nouveau/.test(await p.textContent('#formErr'))) { await p.waitForTimeout(3100); await p.click('#sendOrder'); }
+};
 // zone() : choisir un quartier (pastille) à l'étape « Quartier »
 const zone = async (p, name) => { await step(p, 'zone'); await p.check(`[name=zone][value="${name}"]`); await p.waitForTimeout(150); };
 // zone1() : premier quartier proposé, seulement si l'étape « Quartier » existe (livraison avec zones)
