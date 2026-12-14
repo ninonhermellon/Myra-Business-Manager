@@ -8,6 +8,10 @@
     X.addField(app, 'company_settings', ['tax_id', 'NIU (numéro d’identification unique)', 'text']);
     X.addField(app, 'company_settings', ['rccm', 'RCCM', 'text']);
     X.addField(app, 'company_settings', ['legal_mentions', 'Mentions légales en bas de facture', 'textarea']);
+    // V64 (audit) : affichés sur la page publique /mentions-legales (« Non renseigné » tant qu'ils sont vides)
+    X.addField(app, 'company_settings', ['legal_form', 'Forme juridique (ex. : entreprise individuelle, SARL)', 'text']);
+    X.addField(app, 'company_settings', ['share_capital', 'Capital social (si société)', 'text']);
+    X.addField(app, 'company_settings', ['publication_director', 'Directeur de la publication du site', 'text']);
     X.addField(app, 'expenses', ['vat_amount', 'Dont TVA récupérable (FCFA)', 'number'], 'Montant et règlement');
   });
 
@@ -135,14 +139,17 @@
           <label class="field"><span><input type="checkbox" name="vat_registered" ${company.vat_registered ? 'checked' : ''}> Entreprise assujettie à la TVA</span></label>
           <label class="field">Taux de TVA (%)<input name="vat_rate" type="number" step="0.01" min="0" max="50" value="${company.vat_rate ?? 18}"></label>
           <label class="field">Centimes additionnels (% de la TVA)<input name="vat_extra_rate" type="number" step="0.01" min="0" max="50" value="${company.vat_extra_rate ?? 5}"></label>
+          <label class="field">Forme juridique<input name="legal_form" value="${esc(company.legal_form || '')}" maxlength="80" placeholder="Ex. : entreprise individuelle, SARL"></label><label class="field">Capital social<input name="share_capital" value="${esc(company.share_capital || '')}" maxlength="60" placeholder="Si société"></label>
+          <label class="field">Directeur de la publication du site<input name="publication_director" value="${esc(company.publication_director || '')}" maxlength="120"></label>
           <label class="field full-span">Mentions légales en bas de facture<textarea name="legal_mentions" rows="2">${esc(company.legal_mentions || '')}</textarea></label>
+          <p class="hint full-span">NIU, RCCM, forme juridique, capital et directeur de la publication sont aussi affichés sur la page publique « Mentions légales » du site.</p>
           <div class="field"><button class="btn primary" type="submit">Enregistrer</button></div></form></section>
         <div class="ext-cards"><section class="card"><div class="card-head"><h3>Comptes de trésorerie</h3></div>${(cash || []).map(c => `<label class="field">${esc(c.name)}<select data-cash="${c.id}">${sel(c.ledger_code, x => x.startsWith('5'))}</select></label>`).join('')}</section>
           <section class="card"><div class="card-head"><h3>Catégories de dépenses</h3></div>${(cats || []).map(c => `<label class="field">${esc(c.name)}<select data-cat="${c.id}">${sel(c.ledger_code, x => x.startsWith('6'))}</select></label>`).join('')}</section></div>
         <section class="card"><div class="card-head"><h3>Plan comptable (${(accs || []).length} comptes)</h3><button type="button" class="btn light sm" id="acAccAdd"><i class="fa-solid fa-plus"></i> Compte</button></div>
           <div class="v48-accs">${(accs || []).map(a => `<span><b>${a.code}</b> ${esc(a.name)}</span>`).join('')}</div></section>`;
       body.querySelector('#acTax').onsubmit = async e => { e.preventDefault(); const f = e.target.elements;
-        const { error: er } = await app.sb.from('company_settings').update({ tax_id: f.tax_id.value.trim() || null, rccm: f.rccm.value.trim() || null, vat_registered: f.vat_registered.checked, vat_rate: Number(f.vat_rate.value || 0), vat_extra_rate: Number(f.vat_extra_rate.value || 0), legal_mentions: f.legal_mentions.value.trim() || null, updated_at: new Date().toISOString() }).eq('id', company.id);
+        const { error: er } = await app.sb.from('company_settings').update({ tax_id: f.tax_id.value.trim() || null, rccm: f.rccm.value.trim() || null, legal_form: f.legal_form.value.trim() || null, share_capital: f.share_capital.value.trim() || null, publication_director: f.publication_director.value.trim() || null, vat_registered: f.vat_registered.checked, vat_rate: Number(f.vat_rate.value || 0), vat_extra_rate: Number(f.vat_extra_rate.value || 0), legal_mentions: f.legal_mentions.value.trim() || null, updated_at: new Date().toISOString() }).eq('id', company.id);
         if (er) return app.toast(X.explain(er), true); app.toast('Identité fiscale enregistrée : elle apparaît sur vos factures.'); };
       body.querySelectorAll('[data-cash]').forEach(s => s.onchange = async () => { const { error: er } = await app.sb.from('cash_accounts').update({ ledger_code: s.value || null }).eq('id', s.dataset.cash); app.toast(er ? X.explain(er) : 'Correspondance enregistrée.', !!er); });
       body.querySelectorAll('[data-cat]').forEach(s => s.onchange = async () => { const { error: er } = await app.sb.from('expense_categories').update({ ledger_code: s.value || null }).eq('id', s.dataset.cat); app.toast(er ? X.explain(er) : 'Correspondance enregistrée.', !!er); });

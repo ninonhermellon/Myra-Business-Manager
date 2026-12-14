@@ -82,11 +82,13 @@ function block(file, p) {
   return '\n' + L + (p.jsonld ? jsonld(p) : '') + '\n  ' + END;
 }
 
-/* Balise Google (Tag Manager), juste après <head>, uniquement sur les pages publiques sans code secret dans l'adresse
+/* Mesure d'audience, juste après <head>, uniquement sur les pages publiques sans code secret dans l'adresse
    (accueil de la marque, boutique, suivi de commande). Jamais sur l'espace de gestion ni sur les pages à lien privé
-   (espace client, avis, paiement, reçu, document) : leur adresse contient un jeton d'accès qui partirait chez Google. */
+   (espace client, avis, paiement, reçu, document) : leur adresse contient un jeton d'accès qui partirait chez Google.
+   V64 (audit) : Google Tag Manager n'est plus chargé d'office. js/public/gtag.js affiche un bandeau et ne charge
+   Google qu'après « Accepter » ; il fait aussi la mesure interne sans cookie (compteurs du jour). */
 const GT_BEGIN = '<!-- GOOGLE-TAG:BEGIN, généré par tools/seo-build.js -->', GT_END = '<!-- GOOGLE-TAG:END -->';
-const gtag = () => `\n  ${GT_BEGIN}\n  <script src="/js/public/gtag.js"></script>\n  <script async src="https://www.googletagmanager.com/gtm.js?id=${esc(cfg.googleTagManager)}"></script>\n  ${GT_END}`;
+const gtag = () => `\n  ${GT_BEGIN}\n  <script src="/js/public/gtag.js" data-gtm="${esc(cfg.googleTagManager)}"></script>\n  ${GT_END}`;
 
 let changed = 0;
 for (const [file, p] of Object.entries(cfg.pages)) {

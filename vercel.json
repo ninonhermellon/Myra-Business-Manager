@@ -114,7 +114,7 @@
       ]
     },
     {
-      "source": "/confidentialite(\\.html)?",
+      "source": "/(confidentialite|mentions-legales|cgu)(\\.html)?",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -210,6 +210,14 @@
     {
       "source": "/confidentialite",
       "destination": "/confidentialite.html"
+    },
+    {
+      "source": "/mentions-legales",
+      "destination": "/mentions-legales.html"
+    },
+    {
+      "source": "/cgu",
+      "destination": "/cgu.html"
     },
     {
       "source": "/marinade",
