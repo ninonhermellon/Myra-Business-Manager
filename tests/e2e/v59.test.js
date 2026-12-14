@@ -155,7 +155,10 @@ srv.listen(0, async () => {
     const ov = await R.p.evaluate(() => { const m = document.querySelector('#modalRoot .modal'); return { sw: m.scrollWidth, cw: m.clientWidth, doc: document.documentElement.scrollWidth, vw: innerWidth }; });
     check('Téléphone : éditeur sans débordement horizontal', ov.sw <= ov.cw + 1 && ov.doc <= ov.vw + 1, JSON.stringify(ov));
     await R.p.screenshot({ path: OUT + '/editeur-telephone.png', fullPage: true });
-    await R.p.evaluate(() => document.querySelector('#modalRoot [data-close]').click());
+    await R.p.evaluate(() => document.querySelector('#modalRoot [data-close]').click()); await R.p.waitForTimeout(300);
+    // Depuis la V62, fermer un formulaire modifié demande confirmation : on confirme la fermeture sans enregistrer
+    if (await R.p.$('[data-dlg]')) { await R.p.click('[data-dlg]:not([data-dlg="cancel"])'); await R.p.waitForTimeout(300); }
+    await R.p.evaluate(() => window.MyraApp.navigate('quotes')); await R.p.waitForTimeout(1500);
     await R.p.evaluate(id => window.MyraApp.openRecordDetail('quotes', id), q2.id); await R.p.waitForTimeout(500);
     const acts4 = await R.p.$$eval('.rd-actions [data-ext]', bs => bs.map(x => x.dataset.ext)).catch(() => []);
     check('Vendeur : « Transformer en vente » disponible', acts4.includes('q-convert'), acts4.join(','));

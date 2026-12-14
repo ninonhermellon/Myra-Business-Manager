@@ -19,7 +19,7 @@ srv.listen(0, async () => {
   check('Téléphone : le « + » ouvre le panneau, entièrement visible à l’écran', !!box && box.y >= 0 && box.y + box.height <= vp.height + 1 && box.width <= vp.width);
   const titles = await p.$$eval('.qa-item b', a => a.map(x => x.textContent));
   check('Tout ajouter : ventes, commandes, clients, produits, stock, production, achats, dépenses…', ['Vente', 'Caisse rapide', 'Commande client', 'Encaissement', 'Client', 'Devis', 'Retour client', 'Produit', 'Entrée / sortie de stock', 'Lot de production', 'Inventaire', 'Matière première', 'Approvisionnement', 'Fournisseur', 'Dépense', 'Apport / retrait'].every(t => titles.includes(t)), titles.join(', '));
-  check('Groupés par thème', (await p.$$eval('.qa-group', a => a.map(x => x.textContent))).join('|') === 'Ventes & clients|Produits & stock|Achats & argent');
+  check('Groupés par thème', (await p.$$eval('.qa-group', a => a.map(x => x.textContent))).join('|') === 'Ventes et clients|Produits et stock|Achats et argent');
   await p.screenshot({ path: OUT + '/panneau-mobile.png' });
   await p.fill('#qaQ', 'stock'); await p.waitForTimeout(150);
   check('Recherche « stock »', (await p.$$('.qa-item')).length >= 1 && (await p.$$eval('.qa-item b', a => a.map(x => x.textContent))).includes('Entrée / sortie de stock') && !(await p.$$eval('.qa-item b', a => a.map(x => x.textContent))).includes('Client'));

@@ -17,7 +17,7 @@ from fontTools.ttLib import TTFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FA = os.path.join(ROOT, 'vendor', 'fontawesome-6.5.2')
 PAGES = ['marinade.html', 'boutique.html', 'commande.html', 'avis.html', 'client.html', 'pay.html', 'paiement.html',
-         'recu.html', 'confidentialite.html', '404.html', 'document.html']
+         'recu.html', 'confidentialite.html', 'mentions-legales.html', 'cgu.html', '404.html', 'document.html']
 SCRIPTS = ['js/map-kit.js', 'js/doc-kit.js'] + sorted('js/public/' + f for f in os.listdir(os.path.join(ROOT, 'js/public')) if f.endswith('.js'))
 # Icônes construites par morceaux dans le code (ex. suivi.js : `fa-${near ? 'bell' : 'motorcycle'}`)
 EXTRA = {'fa-bell', 'fa-motorcycle'}

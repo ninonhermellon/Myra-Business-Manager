@@ -35,7 +35,7 @@ srv.listen(0, async () => {
   // ================= 1. Comptabilité
   await nav('accounting');
   const jr = await main();
-  check('Comptabilité : journal calculé (ventes, encaissements, dépenses) et équilibré', /Journal/.test(jr) && /FAC-2026-/.test(jr) && /411/.test(jr) && /702/.test(jr) && /équilibré ✔/.test(jr));
+  check('Comptabilité : journal calculé (ventes, encaissements, dépenses) et équilibré', /Journal/.test(jr) && /FAC-2026-/.test(jr) && /411/.test(jr) && /702/.test(jr) && /équilibré/.test(jr) && !/écart/.test(jr));
   await p.screenshot({ path: OUT + '/compta-journal.png' });
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#acCsv')]);
   const csv = fs.readFileSync(await dl.path(), 'utf8');

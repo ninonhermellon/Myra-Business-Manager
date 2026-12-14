@@ -177,7 +177,7 @@ srv.listen(0, async () => {
   // Suivi de la commande payée : plus de bouton de paiement en ligne
   await w.goto(base + 'commande.html?n=' + oA.order_number); await w.waitForTimeout(900);
   if (await w.isVisible('[name=phone]').catch(() => false)) { await w.fill('[name=phone]', '06 222 22 22'); await w.click('form [type=submit]'); await w.waitForTimeout(1500); }
-  check('Suivi d’une commande payée en ligne : « reçu ✔ », aucun bouton « Payer »', /reçu ✔/.test(await w.textContent('body')) && !(await w.$('#payOnline')));
+  check('Suivi d’une commande payée en ligne : « reçu », aucun bouton « Payer »', /, reçu\b/.test(await w.textContent('body')) && !(await w.$('#payOnline')));
 
   // ================= 3. Boutique : carte bancaire ou prépayée via SasPay
   await toCheckout(w); await fillOrder(w, '06 333 33 33');
