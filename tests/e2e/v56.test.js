@@ -134,7 +134,7 @@ srv.listen(0, async () => {
   await w.waitForTimeout(11000);
   const eta2 = await w.textContent('#trkEta').catch(() => '');
   check('Client : position actualisée toute seule (toutes les 10 s) → « tout près de chez vous »', REQLOG.filter(x => x === 'RPC get_public_tracking').length > calls0 && /tout près de chez vous/.test(eta2), eta2);
-  check('Client : seules les fonctions publiques sont appelées (jamais la carte de l’équipe ni les traces)', wrpc.length > 0 && wrpc.every(n => ['get_public_catalog', 'get_public_order', 'get_public_order_payment', 'get_public_tracking', 'set_order_location'].includes(n)), [...new Set(wrpc)].join(', '));
+  check('Client : seules les fonctions publiques sont appelées (jamais la carte de l’équipe ni les traces ; compteur de visites anonyme autorisé)', wrpc.length > 0 && wrpc.every(n => ['get_public_catalog', 'get_public_order', 'get_public_order_payment', 'get_public_tracking', 'set_order_location', 'track_site_event'].includes(n)), [...new Set(wrpc)].join(', '));
   oLive.status = 'delivered'; oLive.delivered_at = nowIso();
   await w.waitForTimeout(11000);
   check('Client : livraison terminée → la page se met à jour et la carte disparaît', /Commande livrée/.test(await w.textContent('#result').catch(() => '')) && !(await w.$('#trkMap')));

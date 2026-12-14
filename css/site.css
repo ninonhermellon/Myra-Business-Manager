@@ -310,3 +310,8 @@ body.md-locked{overflow:hidden}
 
 /* V64 (audit) : champ piège anti-robots, invisible et ignoré par les lecteurs d'écran */
 .hp{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+
+/* Bandeau de mesure affiché : les éléments fixes du bas remontent au-dessus de lui */
+.mc-on .wa-float{bottom:calc(var(--mc-h,0px) + max(12px,env(safe-area-inset-bottom)) + 12px)}
+.mc-on .cart-bar{bottom:calc(var(--mc-h,0px) + max(12px,env(safe-area-inset-bottom)) + 10px)}
+.mc-on .toast{bottom:calc(var(--mc-h,0px) + 100px)}

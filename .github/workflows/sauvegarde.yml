@@ -1,0 +1,124 @@
+# Sauvegarde hors site de LSM Business Manager (base Supabase + fichiers), chiffrée, chaque nuit.
+# Mode d'emploi, activation et restauration : SAUVEGARDES.md
+#
+# Inactive tant que :
+#   1. ce fichier n'est pas sur la branche principale du dépôt (GitHub ne lance les tâches planifiées que depuis elle) ;
+#   2. les secrets SUPABASE_DB_URL et BACKUP_PASSPHRASE ne sont pas ajoutés (Settings > Secrets and variables > Actions).
+# Le dépôt étant public, les journaux le sont aussi : rien n'y est affiché d'autre que des tailles et des nombres,
+# et l'archive est chiffrée (AES-256) avant d'être déposée.
+name: Sauvegarde hors site
+
+on:
+  schedule:
+    - cron: '35 0 * * *'      # 01 h 35 à Brazzaville (UTC+1), après la sauvegarde interne de 01 h 15
+  workflow_dispatch:           # bouton « Run workflow » pour une sauvegarde immédiate
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: https://fvpvfmlmszcoyhjlgago.supabase.co
+    steps:
+      - name: Vérifier la configuration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Secrets SUPABASE_DB_URL et BACKUP_PASSPHRASE à ajouter (voir SAUVEGARDES.md)."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::BACKUP_PASSPHRASE trop courte : 20 caractères au minimum."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Outils PostgreSQL
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          psql --version
+
+      - name: Exporter la base (rôles, structure, données, historique des migrations, tâches planifiées)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          D=work/base; mkdir -p "$D"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$D/roles.sql" --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$D/schema.sql"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$D/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$D/history_schema.sql" --schema supabase_migrations
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$D/history_data.sql" --use-copy --data-only --schema supabase_migrations
+          # Tâches planifiées (pg_cron n'est pas dans la structure exportée) : rejouables telles quelles
+          psql "$SUPABASE_DB_URL" -X -q -At -v ON_ERROR_STOP=1 \
+            -c "select format('select cron.schedule(%L, %L, %L);', jobname, schedule, command) from cron.job order by jobname" > "$D/cron.sql"
+          # Contrôles : chaque fichier existe et n'est pas vide ; les tables clés sont bien dans les données
+          for f in roles schema data history_schema history_data cron; do test -s "$D/$f.sql" || { echo "::error::$f.sql vide"; exit 1; }; done
+          for t in sales customers products customer_orders payments company_settings; do
+            grep -Eq "^COPY \"?public\"?\.\"?$t\"? " "$D/data.sql" || { echo "::error::table $t absente des données"; exit 1; }
+          done
+          wc -c "$D"/*.sql | sed 's#work/base/##'
+          echo "Tâches planifiées : $(wc -l < "$D/cron.sql")"
+
+      - name: Copier les fichiers (photos des produits, avatars, livraisons)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p work/fichiers
+          psql "$SUPABASE_DB_URL" -X -q -At -v ON_ERROR_STOP=1 -c "select coalesce(json_agg(json_build_object('bucket', o.bucket_id, 'name', o.name, 'public', b.public, 'size', (o.metadata->>'size')::bigint) order by o.bucket_id, o.name), '[]') from storage.objects o join storage.buckets b on b.id = o.bucket_id" > work/liste-fichiers.json
+          psql "$SUPABASE_DB_URL" -X -q -At -v ON_ERROR_STOP=1 -c "select coalesce(json_agg(json_build_object('id', id, 'public', public, 'file_size_limit', file_size_limit, 'allowed_mime_types', allowed_mime_types) order by id), '[]') from storage.buckets" > work/fichiers/buckets.json
+          node tools/backup-storage.js work/liste-fichiers.json work/fichiers
+
+      - name: Chiffrer l'archive (AES-256)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          STAMP=$(TZ=Africa/Brazzaville date +%Y-%m-%d_%H%M)
+          NAME="myra-sauvegarde-$STAMP"
+          mkdir -p "out"
+          mv work "$NAME"
+          (cd "$NAME" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          printf 'date=%s\nprojet=fvpvfmlmszcoyhjlgago\ncommit=%s\n' "$STAMP" "$GITHUB_SHA" > "$NAME/INFO.txt"
+          tar -czf - "$NAME" | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+            -o "out/$NAME.tar.gz.gpg" 3<<<"$BACKUP_PASSPHRASE"
+          rm -rf "$NAME"
+          # Vérification : l'archive se déchiffre et contient bien la base
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 -d "out/$NAME.tar.gz.gpg" 3<<<"$BACKUP_PASSPHRASE" \
+            | tar -tzf - > contenu.txt
+          grep -q "^$NAME/base/data.sql$" contenu.txt && grep -q "^$NAME/fichiers/manifest.json$" contenu.txt
+          echo "Fichiers dans l'archive : $(wc -l < contenu.txt)"; rm -f contenu.txt
+          ls -l out | tail -n +2 | awk '{print $5" octets  "$9}'
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: out/*.gpg
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Nettoyer
+        if: always()
+        run: rm -rf work out myra-sauvegarde-* || true

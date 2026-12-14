@@ -65,8 +65,17 @@
   }, true);
 
   /* ---------- Bandeau de consentement ---------- */
-  var bar = null;
-  function closeBar() { if (bar) { bar.remove(); bar = null; } }
+  /* Tant que le bandeau est affiché, les boutons fixes du bas (panier, WhatsApp, messages) remontent au-dessus de lui
+     (classe mc-on et variable --mc-h sur <html>) : le bandeau ne cache jamais le panier ni la commande. */
+  var bar = null, ro = null;
+  function fit() { if (bar) document.documentElement.style.setProperty('--mc-h', Math.ceil(bar.getBoundingClientRect().height) + 'px'); }
+  function closeBar() {
+    if (!bar) return;
+    if (ro) { ro.disconnect(); ro = null; }
+    window.removeEventListener('resize', fit);
+    bar.remove(); bar = null;
+    document.documentElement.classList.remove('mc-on'); document.documentElement.style.removeProperty('--mc-h');
+  }
   function openBar(fromUser) {
     if (!GTM || bar || !document.body) return;
     bar = document.createElement('div');
@@ -83,6 +92,8 @@
       else if (was === 'accord' && loaded) location.reload();   // Google déjà chargé : on recharge pour l'arrêter
     });
     document.body.appendChild(bar);
+    document.documentElement.classList.add('mc-on'); fit();
+    if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(bar); } else window.addEventListener('resize', fit);
     if (fromUser) { var f = bar.querySelector('[data-mc]'); if (f) f.focus(); }
   }
   /* Lien « Cookies » du pied de page (data-consent) : rouvre le bandeau au lieu d'ouvrir la page */

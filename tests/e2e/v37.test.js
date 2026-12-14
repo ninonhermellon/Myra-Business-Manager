@@ -24,7 +24,11 @@ srv.listen(0, async () => {
   await p.click('.rv-crit[data-crit="after_sales"] [data-n="3"]');
   await p.fill('#rvForm [name=comment]', 'Très bon goût, livraison rapide.'); await p.fill('#rvForm [name=name]', 'Awa'); await p.fill('#rvForm [name=phone]', '069998877');
   await p.screenshot({ path: OUT + '/formulaire-avis.png' });
-  const n0 = DB.product_reviews.length; await p.click('#rvSend'); await p.waitForTimeout(800);
+  // Audit V64 : moins de 3 secondes après l'ouverture, l'avis n'est pas envoyé (robot) et un message demande de relire
+  // (le test complet de cette protection est dans audit-v64.test.js ; ici, on appuie de nouveau comme un client)
+  const n0 = DB.product_reviews.length; await p.click('#rvSend'); await p.waitForTimeout(150);
+  if (/Prenez le temps de relire/.test(await p.textContent('#rvErr'))) { await p.waitForTimeout(3100); await p.click('#rvSend'); }
+  await p.waitForTimeout(800);
   const nr = DB.product_reviews[DB.product_reviews.length - 1];
   check('Avis boutique enregistré (critères, « Non concerné » respecté)', DB.product_reviews.length === n0 + 1 && nr.rating_product === 4 && nr.rating_delivery === 5 && nr.rating_after_sales === null && nr.comment.startsWith('Très bon'), JSON.stringify({ p: nr.rating_product, d: nr.rating_delivery, a: nr.rating_after_sales }));
   check('Confirmation affichée', /Merci Awa/.test(await p.textContent('.ok')));
