@@ -128,7 +128,7 @@ srv.listen(0, async () => {
     check('/mentions-legales : base indisponible, message honnête (aucune valeur inventée)', /Momentanément indisponibles/.test(await p.textContent('#mlId')));
     await ctx.route(/rest\/v1\/rpc\/get_public_catalog/, async rt => { const res = await rt.fetch(); const j = await res.json(); j.zones = [{ name: 'Zone A', fee: 1000, areas: ['Bacongo', 'Poto-Poto'] }, { name: 'Zone B', fee: 0, areas: [] }]; j.shop = { ...j.shop, min_order: 1500, free_delivery_from: 30000 }; return rt.fulfill({ response: res, body: JSON.stringify(j) }); });
     await p.evaluate(() => localStorage.removeItem('myra_shop_catalog'));
-    r = await p.goto(base + '/cgu'); await p.waitForTimeout(1400);
+    r = await p.goto(base + '/cgu'); await p.waitForFunction(() => !/Chargement/.test(document.getElementById('cgPay')?.textContent || 'Chargement'), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300);
     const cg = (await p.textContent('main')).replace(/\s+/g, ' ');
     check('/cgu : servie, CSP stricte, non indexée', r.status() === 200 && /script-src 'self';/.test(r.headers()['content-security-policy'] || '') && /noindex/.test(await p.getAttribute('meta[name=robots]', 'content')));
     const cgPay = (await p.textContent('#cgPay')).replace(/\s+/g, ' '), cgZ = (await p.textContent('#cgZones').catch(() => '')).replace(/\s+/g, ' ');
