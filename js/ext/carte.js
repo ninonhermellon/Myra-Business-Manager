@@ -7,7 +7,7 @@
 
   const LEAD = ['owner', 'admin', 'manager', 'sales'];
   const ST = { confirmed: 'Confirmée', processing: 'En préparation', ready: 'Prête', out_for_delivery: 'En route' };
-  const COLORS = ['#348907', '#1d6fd6', '#DB820A', '#8b3fd1', '#D11A05', '#0f8b8d'];
+  const COLORS = ['#054D05', '#1d6fd6', '#F5820B', '#8b3fd1', '#CA1704', '#0f8b8d'];
   const V = { map: null, chan: null, timer: null, ot: null, data: null, trail: 120, seq: 0, pick: false, rt: false, key: '' };
   const MM = () => window.MyraMap;
   const tel = p => String(p || '').replace(/[^\d+]/g, '');

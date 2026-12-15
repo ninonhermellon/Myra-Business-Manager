@@ -23,21 +23,21 @@
       #mdSharePanel{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,20,12,.45);font:14px/1.4 Inter,Arial,sans-serif}
       #mdSharePanel .sh{background:#fff;width:100%;max-width:460px;border-radius:22px 22px 0 0;padding:18px 18px 22px;box-shadow:0 -10px 40px rgba(0,0,0,.2)}
       @media(min-width:700px){#mdSharePanel{align-items:center}#mdSharePanel .sh{border-radius:22px}}
-      #mdSharePanel h3{margin:0 0 4px;font-size:17px;color:#033B02}#mdSharePanel p{margin:0 0 12px;color:#5c6b61;font-size:13px}
+      #mdSharePanel h3{margin:0 0 4px;font-size:17px;color:#033102}#mdSharePanel p{margin:0 0 12px;color:#5c6b61;font-size:13px}
       #mdSharePanel .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
       #mdSharePanel a,#mdSharePanel button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1px solid #e6ebe7;border-radius:14px;background:#fff;color:#1b2a1f;text-decoration:none;font:600 12.5px Inter,Arial,sans-serif;cursor:pointer}
-      #mdSharePanel a:hover,#mdSharePanel button:hover{border-color:#348907;background:#f6fbf2}
+      #mdSharePanel a:hover,#mdSharePanel button:hover{border-color:#054D05;background:#f6fbf2}
       #mdSharePanel .ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:17px;font-weight:700}
       #mdSharePanel .link{display:flex;gap:6px}#mdSharePanel input{flex:1;min-width:0;padding:10px;border:1px solid #dfe6e1;border-radius:12px;font:13px Inter,Arial,sans-serif}
-      #mdSharePanel .link button{flex-direction:row;padding:10px 14px;background:#033B02;color:#fff;border-color:#033B02}
+      #mdSharePanel .link button{flex-direction:row;padding:10px 14px;background:#033102;color:#fff;border-color:#033102}
       #mdSharePanel .close{margin-top:10px;width:100%;flex-direction:row;justify-content:center}
     </style><div class="sh"><h3>Partager « ${esc(title)} »</h3><p>Le destinataire ouvre le document sur son téléphone, sans application ni compte (lien valable 90 jours).</p>
       <div class="grid">
-        ${navigator.share ? '<button type="button" data-native><span class="ic" style="background:#033B02">⇪</span>Autres applis</button>' : ''}
+        ${navigator.share ? '<button type="button" data-native><span class="ic" style="background:#033102">⇪</span>Autres applis</button>' : ''}
         <a target="_blank" rel="noopener" href="https://wa.me/${phoneWa}?text=${enc}"><span class="ic" style="background:#25D366">W</span>WhatsApp${phoneWa ? ' client' : ''}</a>
         ${phoneWa ? `<a target="_blank" rel="noopener" href="https://wa.me/?text=${enc}"><span class="ic" style="background:#128C7E">W</span>Autre contact</a>` : ''}
         <a href="sms:${phone ? esc(String(phone).replace(/\s/g, '')) : ''}?&body=${enc}"><span class="ic" style="background:#2c6a8f">✉</span>SMS</a>
-        <a href="mailto:?subject=${encodeURIComponent(title + ', Les saveurs de Myra')}&body=${enc}"><span class="ic" style="background:#DB820A">@</span>E-mail</a>
+        <a href="mailto:?subject=${encodeURIComponent(title + ', Les saveurs de Myra')}&body=${enc}"><span class="ic" style="background:#F5820B">@</span>E-mail</a>
         <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}"><span class="ic" style="background:#229ED9">T</span>Telegram</a>
         <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}"><span class="ic" style="background:#1877F2">f</span>Facebook</a>
       </div>

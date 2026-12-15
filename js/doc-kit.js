@@ -20,7 +20,7 @@
   const initials = s => String(s || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
   const fdate = v => { const d = v ? new Date(v) : new Date(); return isNaN(d) ? String(v) : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); };
   const asset = p => { try { return new URL(p, window.location.href).href; } catch (_) { return p; } };
-  const TONES = { ok: '#2f9e4f', info: '#2f9e4f', warn: '#b7791f', due: '#c0392b', bad: '#c0392b' };
+  const TONES = { ok: '#054D05', info: '#054D05', warn: '#b7791f', due: '#CA1704', bad: '#CA1704' };
 
   const CSS = `*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;background:#f3f4f3;color:#1b1e1c;font:14px/1.5 'Inter','DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -47,7 +47,7 @@ h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.2
 .row.strong>b{font-weight:700;font-size:15px}.row.strong>span{color:#1b1e1c;font-weight:600}
 .row.sep{border-top:1px solid #ececec;margin-top:6px;padding-top:12px}
 .row.aside>b{font-weight:500;color:#5d625f}.row.aside>span{color:#5d625f}
-.row.ok>b{color:#2f9e4f}.row.warn>b,.row.due>b{color:#c0392b}
+.row.ok>b{color:#054D05}.row.warn>b,.row.due>b{color:#CA1704}
 .item{display:flex;gap:16px;align-items:center;padding:16px 20px}
 .item+.item{border-top:1px solid #f1f1f1}
 .thumb{flex:none;width:52px;height:52px;border-radius:13px;background:linear-gradient(180deg,#f6f6f6,#e9e9e9);display:grid;place-items:center;font-weight:600;font-size:15px;color:#5d625f;overflow:hidden}

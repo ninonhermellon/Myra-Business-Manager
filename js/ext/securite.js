@@ -32,7 +32,7 @@
           const { error } = await sb().auth.mfa.challengeAndVerify({ factorId: factor.id, code });
           if (error) throw error;
           box.classList.add('hidden'); login?.classList.remove('hidden'); done();
-        } catch (err) { msg.textContent = /invalid|expired|code/i.test(err.message || '') ? 'Code incorrect ou expiré. Réessayez avec le nouveau code.' : (err.message || 'Validation impossible.'); msg.style.color = '#D11A05'; box.elements.code.select(); }
+        } catch (err) { msg.textContent = /invalid|expired|code/i.test(err.message || '') ? 'Code incorrect ou expiré. Réessayez avec le nouveau code.' : (err.message || 'Validation impossible.'); msg.style.color = '#CA1704'; box.elements.code.select(); }
         finally { b.disabled = false; }
       };
     }

@@ -4,17 +4,17 @@
 .eyebrow{display:block;color:var(--leaf-ink);font-weight:700;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
 
 /* 1. Accueil */
-.mq-hero{background:radial-gradient(70% 90% at 85% 35%,#17603a 0,var(--green) 58%,#093219 100%);color:#fff;padding:56px 0 64px;overflow:hidden}
+.mq-hero{background:radial-gradient(70% 90% at 85% 35%,#054D05 0,var(--green) 58%,#093209 100%);color:#fff;padding:56px 0 64px;overflow:hidden}
 .mq-hero-grid{display:grid;grid-template-columns:1fr;gap:34px;align-items:center}
-.mq-hero .kicker{background:rgba(255,255,255,.08);color:#dfeccb;border:1px solid rgba(255,255,255,.16);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.mq-hero .kicker{background:rgba(255,255,255,.08);color:#F0E7D5;border:1px solid rgba(255,255,255,.16);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
 .mq-hero h1{font-size:clamp(40px,6.6vw,72px);color:#fff;line-height:1.04}
 .mq-hero .hl{color:var(--yellow)}.mq-hero .hl path{stroke:var(--yellow)}
-.mq-lead{margin:22px 0 28px;font-size:clamp(17px,1.6vw,19.5px);color:#dbe7df;max-width:34em;line-height:1.6}
+.mq-lead{margin:22px 0 28px;font-size:clamp(17px,1.6vw,19.5px);color:#DCE7DC;max-width:34em;line-height:1.6}
 .mq-pills{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 0;padding:0}
 .mq-pills li{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-weight:600;font-size:14px;color:#fff}
 .mq-pills i{color:var(--yellow)}
-.mq-hero-art{position:relative;justify-self:center;width:min(100%,520px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fff 0 58%,#f3f1e6 70%,rgba(255,255,255,0) 71%);display:grid;place-items:center}
-.mq-hero-art::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px dashed rgba(249,226,7,.45)}
+.mq-hero-art{position:relative;justify-self:center;width:min(100%,520px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fff 0 58%,#F4F1E9 70%,rgba(255,255,255,0) 71%);display:grid;place-items:center}
+.mq-hero-art::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px dashed rgba(228,155,18,.45)}
 .mq-hero-art picture{width:84%}
 .mq-hero-art img{width:100%;height:auto;border-radius:50%}
 
@@ -44,7 +44,7 @@
 .mq-actions .btn{flex:1 1 170px;min-width:0}
 .mq-actions .btn-wa{flex-basis:100%}
 .mq-actions .btn.done{background:var(--leaf-ink)}
-.mq-closed{flex:1 1 100%;margin:0;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#6b4e00;font-weight:600;font-size:14px}
+.mq-closed{flex:1 1 100%;margin:0;padding:10px 12px;border-radius:12px;background:#FFF3DE;color:#724B00;font-weight:600;font-size:14px}
 .mq-more{align-self:flex-start;margin-top:10px;color:var(--green)!important;font-size:14.5px}
 .mq-wait{margin:8px 0 14px}
 
@@ -60,21 +60,21 @@
 .mq-recipes{display:grid;grid-template-columns:1fr;gap:14px}
 .mq-recipe{position:relative;background:var(--cream);border-radius:var(--r);padding:22px 20px 22px;border-top:4px solid var(--yellow);overflow:hidden}
 /* V52 : vraie photo du plat (publiée depuis l'espace de gestion) */
-.mq-r-photo{display:block;width:calc(100% + 40px);max-width:none;margin:-22px -20px 16px;aspect-ratio:4/3;object-fit:cover;background:#eef1ea}
+.mq-r-photo{display:block;width:calc(100% + 40px);max-width:none;margin:-22px -20px 16px;aspect-ratio:4/3;object-fit:cover;background:#EBF2EB}
 .mq-recipe.has-photo .mq-r-ico{display:none}
 .mq-recipe:nth-child(2n){border-top-color:var(--leaf)}
-.mq-r-ico{width:48px;height:48px;border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center;font-size:20px;margin-bottom:12px;box-shadow:0 2px 8px rgba(13,68,38,.08)}
+.mq-r-ico{width:48px;height:48px;border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center;font-size:20px;margin-bottom:12px;box-shadow:0 2px 8px rgba(3,49,2,.08)}
 .mq-recipe h3{font-size:20px;color:var(--ink);margin-bottom:6px}
 .mq-recipe p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.6}
 .mq-share{margin:20px 0 0;color:var(--muted);font-size:15px}.mq-share a{color:var(--green);font-weight:700}
 
 /* 5. Appel final */
-.mq-cta{background:radial-gradient(60% 120% at 50% 0%,#17603a 0,var(--green) 60%,#093219 100%);color:#fff;padding:64px 0;text-align:center}
+.mq-cta{background:radial-gradient(60% 120% at 50% 0%,#054D05 0,var(--green) 60%,#093209 100%);color:#fff;padding:64px 0;text-align:center}
 .mq-cta-in{display:flex;flex-direction:column;align-items:center;gap:14px}
 .mq-cta h2{font-size:clamp(30px,4.6vw,50px);color:#fff}
-.mq-cta p{margin:0;max-width:34em;color:#dbe7df;font-size:17.5px;line-height:1.6}
+.mq-cta p{margin:0;max-width:34em;color:#DCE7DC;font-size:17.5px;line-height:1.6}
 .mq-cta .btn{margin-top:8px;min-height:54px;padding:0 30px;font-size:16px}
-.mq-serv{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin:14px 0 0;padding:0;color:#cfe0d4;font-size:14.5px}
+.mq-serv{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin:14px 0 0;padding:0;color:#D0E0D0;font-size:14.5px}
 .mq-serv li{display:inline-flex;gap:8px;align-items:center}.mq-serv i{color:var(--yellow)}
 .mq-sign{margin-top:10px!important;font:700 20px var(--head)!important;color:var(--yellow)!important}
 
@@ -102,7 +102,7 @@
 @media (max-width:400px){.mq-pills li{font-size:13.5px}}
 
 /* V55 — Accueil de la marque au style du modèle : héros clair, grande carte image beige, titres sans empattement */
-.mq-hero{background:linear-gradient(180deg,#F8F8F3 0%,#fff 100%);color:var(--ink);padding:48px 0 54px}
+.mq-hero{background:linear-gradient(180deg,#F4F9F4 0%,#fff 100%);color:var(--ink);padding:48px 0 54px}
 .mq-hero .kicker{background:#fff;color:var(--green);border:1px solid #E3E6DF;letter-spacing:.03em;font-size:12.5px;text-transform:none}
 .mq-hero h1{color:var(--ink);font-weight:800;letter-spacing:-.035em}
 .mq-hero .hl{color:var(--leaf)}.mq-hero .hl path{stroke:var(--leaf);stroke-width:6}

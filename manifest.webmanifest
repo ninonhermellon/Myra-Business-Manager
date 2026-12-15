@@ -11,7 +11,7 @@
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "background_color": "#021d0e",
-  "theme_color": "#033B02",
+  "theme_color": "#033102",
   "categories": ["business", "productivity", "food"],
   "icons": [
     { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
