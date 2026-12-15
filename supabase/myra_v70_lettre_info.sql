@@ -33,7 +33,7 @@ declare v_email text := lower(trim(coalesce(p_email, '')));
 begin
   if char_length(v_email) not between 6 and 254
      or v_email !~ '^[a-z0-9._%+''-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$' then
-    return jsonb_build_object('error', 'Adresse e-mail invalide. Vérifiez votre saisie.');
+    return jsonb_build_object('error', 'Adresse mail invalide. Vérifiez votre saisie.');
   end if;
   perform private.myra_rate_limit('lettre', 5, interval '1 hour', 'Inscriptions à la lettre d''information', 'orders',
     'Plusieurs inscriptions viennent d''être envoyées depuis votre connexion. Réessayez un peu plus tard.');
