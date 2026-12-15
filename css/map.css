@@ -65,7 +65,7 @@
 /* Page publique de suivi (commande.html) */
 .trk-box .mm-map{height:300px;margin-top:10px}
 .trk-eta{display:flex;align-items:center;gap:12px}
-.trk-eta .ill{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#F6F1E6;color:#054D05;font-size:19px;flex:none}
+.trk-eta .ill{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#EBF4EB;color:#054D05;font-size:19px;flex:none}
 .trk-eta b{display:block;font-size:16px;color:#033102}
 .trk-eta small{color:#6f7d73}
 .trk-eta.near .ill{background:#FFF2DB;color:#B15E07}

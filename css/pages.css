@@ -83,7 +83,7 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 @media print{#siteTop,#siteFoot,.doc-bar,.tr-actions,header.top,footer.foot{display:none!important}#docFrame{box-shadow:none}}
 /* V48 — suivi : position du livreur et du client */
 .geo-box{display:flex;flex-direction:column;gap:12px}
-.geo-driver{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.geo-driver .ill{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#F8F1E6;color:#033102;font-size:18px}
+.geo-driver{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.geo-driver .ill{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#EBF4EB;color:#033102;font-size:18px}
 .geo-driver div{flex:1;min-width:180px}.geo-driver small{display:block;color:#66756b}
 .geo-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.geo-ask p{margin:0}.geo-ask small{color:#66756b}
 .geo-ok{margin:0;color:#1F411F}.geo-ok i{color:#054D05}
@@ -114,7 +114,7 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
    frise verticale des étapes, lignes de détails pointillées, boutons en pilule, états (attente, réussite, problème).
    Limité aux pages commande.html (data-page="suivi") et paiement.html (data-page="paiement").
    ===================================================================================================================== */
-:is([data-page=suivi],[data-page=paiement]){--app-bg:#F3F4EF;--app-lime:#E49B12;--app-lime-soft:#F7EDDC;--app-line:#DCE9DC;background:var(--app-bg)}
+:is([data-page=suivi],[data-page=paiement]){--app-bg:#F3F4EF;--app-lime:#D6E7D4;--app-lime-soft:#E6F0E5;--app-line:#DCE9DC;background:var(--app-bg)}
 :is([data-page=suivi],[data-page=paiement]) .page-hero{background:none;padding:30px 0 2px}
 :is([data-page=suivi],[data-page=paiement]) .page-hero .ill,:is([data-page=suivi],[data-page=paiement]) .tr-hero .ill{position:relative;width:84px;height:84px;background:var(--app-lime);color:var(--green);box-shadow:0 0 0 10px var(--app-lime-soft);font-size:32px;margin-bottom:22px}
 :is([data-page=suivi],[data-page=paiement]) .page-hero h1{font-weight:800;letter-spacing:-.03em}
@@ -136,7 +136,7 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 .tr-num{display:inline-flex!important;align-items:center;gap:10px;margin:16px 0 0!important;padding:5px 5px 5px 16px;border-radius:999px;background:var(--app-bg,#F3F4EF);font-size:14px;color:var(--muted)}
 .tr-num b{color:var(--ink);letter-spacing:.01em;overflow-wrap:anywhere}
 .tr-copy{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--green);cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 2px rgba(21,37,21,.08)}
-.tr-copy.ok{background:var(--app-lime,#E49B12)}
+.tr-copy.ok{background:var(--app-lime,#D6E7D4)}
 .tr-prog{height:8px;border-radius:8px;background:var(--app-line,#DCE9DC);margin:18px auto 0;max-width:420px;overflow:hidden}
 .tr-prog span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--leaf),var(--green));transition:width .4s}
 /* Attente de confirmation du paiement : anneau qui tourne autour de l'icône */
@@ -155,7 +155,7 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 :is([data-page=suivi],[data-page=paiement]) .tl b{font-size:15px;font-weight:600;color:var(--muted)}
 :is([data-page=suivi],[data-page=paiement]) .tl li.done b{color:var(--ink)}
 :is([data-page=suivi],[data-page=paiement]) .tl li.cur b{color:var(--ink);font-weight:800}
-.tl small{margin-left:auto;padding:4px 12px;border-radius:999px;background:var(--app-lime,#E49B12);color:var(--green);font-size:12px;font-weight:700;white-space:nowrap}
+.tl small{margin-left:auto;padding:4px 12px;border-radius:999px;background:var(--app-lime,#D6E7D4);color:var(--green);font-size:12px;font-weight:700;white-space:nowrap}
 /* Détails : lignes séparées par des pointillés */
 :is([data-page=suivi],[data-page=paiement]) .kv{padding:11px 0}
 :is([data-page=suivi],[data-page=paiement]) .kv+.kv{border-top:1px dashed #D9DED2}

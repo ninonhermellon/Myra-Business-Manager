@@ -6,7 +6,7 @@
 /* 1. Accueil */
 .mq-hero{background:radial-gradient(70% 90% at 85% 35%,#054D05 0,var(--green) 58%,#093209 100%);color:#fff;padding:56px 0 64px;overflow:hidden}
 .mq-hero-grid{display:grid;grid-template-columns:1fr;gap:34px;align-items:center}
-.mq-hero .kicker{background:rgba(255,255,255,.08);color:#F0E7D5;border:1px solid rgba(255,255,255,.16);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.mq-hero .kicker{background:rgba(255,255,255,.08);color:#DCECDC;border:1px solid rgba(255,255,255,.16);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
 .mq-hero h1{font-size:clamp(40px,6.6vw,72px);color:#fff;line-height:1.04}
 .mq-hero .hl{color:var(--yellow)}.mq-hero .hl path{stroke:var(--yellow)}
 .mq-lead{margin:22px 0 28px;font-size:clamp(17px,1.6vw,19.5px);color:#DCE7DC;max-width:34em;line-height:1.6}

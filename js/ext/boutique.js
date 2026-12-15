@@ -13,7 +13,7 @@
         <div class="rcp-acts"><label class="btn light sm"><i class="fa-solid fa-image" aria-hidden="true"></i> ${ri[k] ? 'Remplacer' : 'Ajouter'}<input type="file" data-rcp="${k}" accept="image/png,image/jpeg,image/webp" hidden></label>${ri[k] ? `<button type="button" class="btn light sm" data-rcp-del="${k}" aria-label="Retirer la photo : ${esc(l)}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>` : ''}</div></div>`).join('')}</div>`
       : '<p class="muted" style="margin-top:0">À activer une seule fois : exécutez <code>supabase/myra_v52_recettes.sql</code> dans Supabase › SQL Editor.</p>'}</section>`;
   };
-  async function copy(text) { try { await navigator.clipboard.writeText(text); A().toast('Lien copié.'); } catch (_) { prompt('Copiez ce lien :', text); } }
+  async function copy(text, done = 'Lien copié.') { try { await navigator.clipboard.writeText(text); A().toast(done); } catch (_) { prompt('Copiez ce lien :', text); } }
 
   EXT.pages.shop = {
     title: 'Boutique en ligne',
@@ -109,6 +109,25 @@
         if (error) { c.checked = !c.checked; return app.toast(X.explain(error), true); } app.toast(c.checked ? 'Promotion affichée sur la boutique.' : 'Promotion retirée de la boutique.');
       });
       host.querySelector('#shopForm')?.closest('.card')?.insertAdjacentHTML('afterend', recipeCard(s));
+      /* V70 : inscrits à la lettre d'information (pied de page du site public). Lecture réservée à la direction ;
+         sans la table (migration V70 pas encore passée) ou sans droit de lecture, la carte ne s'affiche pas. */
+      (async () => {
+        const r = await app.sb.from('newsletter_subscribers').select('id,email,source,created_at').is('unsubscribed_at', null).order('created_at', { ascending: false }).limit(1000);
+        if (r.error) return;
+        const list = r.data || [], at = host.querySelector('#shopPlus'); if (!at) return;
+        const PAGE = { boutique: 'Boutique', marinade: 'Page Marinade', suivi: 'Suivi de commande' };
+        at.insertAdjacentHTML('afterend', `<section class="card" id="newsCard"><div class="card-head"><h3><i class="fa-solid fa-envelope-open-text"></i> Lettre d’information</h3><span class="muted">${list.length} inscrit${list.length > 1 ? 's' : ''}</span></div>
+          <p class="muted" style="margin-top:0">Vos clients s’inscrivent depuis le pied de page du site. Copiez les adresses pour votre envoi (copie cachée conseillée). Retirez une adresse dès qu’une personne demande à ne plus recevoir la lettre.</p>
+          ${list.length ? `<div class="actions" style="margin-bottom:10px"><button type="button" class="btn light" id="newsCopy"><i class="fa-solid fa-copy"></i> Copier les adresses</button></div>` : ''}
+          ${X.table(['Adresse mail', 'Inscription', 'Depuis', ''], list.slice(0, 200).map(n => `<tr><td data-role="title"><b>${esc(n.email)}</b></td><td>${fdate(n.created_at)}</td><td>${esc(PAGE[n.source] || 'Site')}</td><td><button type="button" class="icon-action" title="Retirer de la liste" aria-label="Retirer ${esc(n.email)}" data-news-del="${esc(n.id)}"><i class="fa-solid fa-user-minus"></i></button></td></tr>`), 'Aucune inscription pour le moment.')}</section>`);
+        host.querySelector('#newsCopy')?.addEventListener('click', () => copy(list.map(n => n.email).join(', '), 'Adresses copiées.'));
+        host.querySelectorAll('[data-news-del]').forEach(b => b.onclick = async () => {
+          if (!await (window.MyraUI?.confirm ? window.MyraUI.confirm('Retirer cette adresse de la lettre d’information ?') : Promise.resolve(confirm('Retirer cette adresse de la lettre d’information ?')))) return;
+          const { error } = await app.sb.from('newsletter_subscribers').update({ unsubscribed_at: new Date().toISOString() }).eq('id', b.dataset.newsDel);
+          if (error) return app.toast(X.explain(error), true);
+          app.toast('Adresse retirée de la lettre d’information.'); b.closest('tr')?.remove();
+        });
+      })();
       const saveRecipes = async (next, msg) => {
         const { error } = await app.sb.from('shop_settings').update({ recipe_images: next, updated_at: new Date().toISOString() }).eq('id', true);
         if (error) return app.toast(X.explain(error), true); app.toast(msg); EXT.pages.shop.render(host, app);

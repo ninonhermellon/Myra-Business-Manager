@@ -25,8 +25,8 @@
   function periods() {
     const d = new Date(), y = d.getFullYear(), m = d.getMonth(); const s = (a, b) => [iso(a), iso(b)];
     return [['month', 'Ce mois', ...s(new Date(y, m, 1), new Date(y, m + 1, 0))], ['prev', 'Mois dernier', ...s(new Date(y, m - 1, 1), new Date(y, m, 0))],
-      ['quarter', 'Ce trimestre', ...s(new Date(y, Math.floor(m / 3) * 3, 1), new Date(y, Math.floor(m / 3) * 3 + 3, 0))], ['year', 'Cette année', ...s(new Date(y, 0, 1), new Date(y, 11, 31))],
-      ['lastyear', 'Année dernière', ...s(new Date(y - 1, 0, 1), new Date(y - 1, 11, 31))]];
+      ['quarter', 'Ce trimestre', ...s(new Date(y, Math.floor(m / 3) * 3, 1), new Date(y, Math.floor(m / 3) * 3 + 3, 0))], ['year', 'Exercice ' + y, ...s(new Date(y, 0, 1), new Date(y, 11, 31))],
+      ['lastyear', 'Exercice ' + (y - 1), ...s(new Date(y - 1, 0, 1), new Date(y - 1, 11, 31))]];
   }
   const classOf = a => Number(String(a)[0]);
 
@@ -47,7 +47,9 @@
       const NAME = Object.fromEntries((accs || []).map(a => [a.code, a.name])); const company = cs.data || {};
       const period = `du ${fdate(from)} au ${fdate(to)}`;
       if (['journal', 'ledger', 'balance', 'result'].includes(st.tab)) {
-        const { data: rows, error } = await app.sb.rpc('get_accounting_journal', { p_from: st.tab === 'result' ? null : from, p_to: to });
+        // V68 : le bilan part du 1er janvier de l'exercice (écritures « À nouveau » comprises) ; sur une période à cheval sur deux exercices, tout l'historique est repris.
+        const exStart = to.slice(0, 4) + '-01-01'; const byExercice = st.tab === 'result' && from >= exStart;
+        const { data: rows, error } = await app.sb.rpc('get_accounting_journal', { p_from: st.tab === 'result' ? (byExercice ? exStart : null) : from, p_to: to });
         if (error) return X.errorPanel(body, error);
         const inPeriod = (rows || []).filter(r => r.entry_date >= from && r.entry_date <= to);
         const D = inPeriod.reduce((n, r) => n + Number(r.debit), 0), C = inPeriod.reduce((n, r) => n + Number(r.credit), 0);
@@ -83,7 +85,7 @@
           const actif = [], passif = []; Object.entries(bal).sort(([a], [b]) => a.localeCompare(b)).forEach(([c, v]) => { const k = classOf(c); if (k >= 6 || Math.abs(v) < 1) return; if (k === 1) passif.push([c, -v]); else if (k === 2 || k === 3 || k === 5) (v >= 0 ? actif.push([c, v]) : passif.push([c, -v])); else (v >= 0 ? actif.push([c, v]) : passif.push([c, -v])); });
           passif.push(['RES', -resultAll]);
           const TA = actif.reduce((n, x) => n + x[1], 0), TPa = passif.reduce((n, x) => n + x[1], 0);
-          const line = (c, v) => `<div class="m-row"><span class="m-txt"><b>${c === 'RES' ? 'Résultat cumulé' : c + ', ' + esc(NAME[c] || '')}</b></span><b>${money(v)}</b></div>`;
+          const line = (c, v) => `<div class="m-row"><span class="m-txt"><b>${c === 'RES' ? (byExercice ? 'Résultat de l’exercice' : 'Résultat cumulé') : c + ', ' + esc(NAME[c] || '')}</b></span><b>${money(v)}</b></div>`;
           body.innerHTML = X.kpis([['fa-arrow-trend-up', 'Produits', money(TP), period, 'k-green'], ['fa-arrow-trend-down', 'Charges', money(TC), period, 'k-amber'], ['fa-scale-balanced', R >= 0 ? 'Bénéfice' : 'Perte', money(Math.abs(R)), 'résultat comptable de la période', R >= 0 ? 'k-green' : 'k-pink']])
             + `<div class="ext-cards"><section class="card"><div class="card-head"><h3>Compte de résultat, ${esc(period)}</h3></div><h4 class="v48-sub">Produits</h4>${Object.entries(prod).map(([c, v]) => line(c, v)).join('') || '<p class="muted">Aucune donnée</p>'}<h4 class="v48-sub">Charges</h4>${Object.entries(chg).map(([c, v]) => line(c, v)).join('') || '<p class="muted">Aucune donnée</p>'}<div class="m-row v48-total"><span class="m-txt"><b>Résultat</b></span><b>${money(R)}</b></div></section>
               <section class="card"><div class="card-head"><h3>Bilan simplifié au ${fdate(to)}</h3></div><h4 class="v48-sub">Actif</h4>${actif.map(([c, v]) => line(c, v)).join('') || '<p class="muted">Aucune donnée</p>'}<div class="m-row v48-total"><span class="m-txt"><b>Total actif</b></span><b>${money(TA)}</b></div>
@@ -94,7 +96,7 @@
             { title: 'Produits', table: { head: ['Compte', 'Montant'], align: ['', 'r'], rows: Object.entries(prod).map(([c, v]) => [c + ', ' + (NAME[c] || ''), money(v)]) } },
             { title: 'Charges', table: { head: ['Compte', 'Montant'], align: ['', 'r'], rows: Object.entries(chg).map(([c, v]) => [c + ', ' + (NAME[c] || ''), money(v)]) } },
             { title: 'Bilan : actif', table: { head: ['Compte', 'Montant'], align: ['', 'r'], rows: actif.map(([c, v]) => [c + ', ' + (NAME[c] || ''), money(v)]) } },
-            { title: 'Bilan : passif', table: { head: ['Compte', 'Montant'], align: ['', 'r'], rows: passif.map(([c, v]) => [c === 'RES' ? 'Résultat cumulé' : c + ', ' + (NAME[c] || ''), money(v)]) } }],
+            { title: 'Bilan : passif', table: { head: ['Compte', 'Montant'], align: ['', 'r'], rows: passif.map(([c, v]) => [c === 'RES' ? (byExercice ? 'Résultat de l’exercice' : 'Résultat cumulé') : c + ', ' + (NAME[c] || ''), money(v)]) } }],
             pill: (R >= 0 ? 'Bénéfice, ' : 'Perte, ') + money(Math.abs(R)) });
         }
         return;

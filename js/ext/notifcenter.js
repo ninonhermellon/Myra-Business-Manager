@@ -1,12 +1,15 @@
-/* Myra V36, Centre de notifications : historique (base de données, temps réel), lu / non lu par personne,
+/* Myra V36 (présentation V72), Centre de notifications : historique (base de données, temps réel), lu / non lu par personne,
    onglets, filtre par type, tri, alertes « à traiter ». Une seule source (MyraNotif) pour la cloche et la page. */
 (() => {
   const X = window.MyraX, { A, esc } = X;
+  /* V72 : chaque type a une icône ronde et une petite pastille d'état, comme le modèle choisi */
   const KINDS = {
-    orders: ['Commandes', 'fa-bag-shopping', 'k-or'], sales: ['Ventes', 'fa-cash-register', 'k-sa'], payments: ['Paiements', 'fa-money-bill-wave', 'k-pa'],
-    reviews: ['Avis clients', 'fa-star', 'k-re'], stock: ['Stock', 'fa-triangle-exclamation', 'k-st'], team: ['Équipe', 'fa-user-plus', 'k-sy'], test: ['Système', 'fa-bell', 'k-sy']
+    orders: ['Commandes', 'fa-bag-shopping', 'k-or', 'fa-arrow-down', 'Voir la commande'], sales: ['Ventes', 'fa-cash-register', 'k-sa', 'fa-check', 'Voir la vente'],
+    payments: ['Paiements', 'fa-wallet', 'k-pa', 'fa-arrow-down', 'Voir le paiement'], reviews: ['Avis clients', 'fa-star', 'k-re', '', 'Voir l’avis'],
+    stock: ['Stock', 'fa-boxes-stacked', 'k-st', 'fa-exclamation', 'Voir le stock'], team: ['Équipe', 'fa-user-plus', 'k-sy', '', 'Voir l’équipe'],
+    test: ['Système', 'fa-bell', 'k-sy', '', 'Ouvrir'], fiscal: ['Comptabilité', 'fa-book', 'k-sy', 'fa-lock', 'Voir l’exercice']
   };
-  const kindOf = k => KINDS[k] || ['Autres', 'fa-bell', 'k-sy'];
+  const kindOf = k => KINDS[k] || ['Autres', 'fa-bell', 'k-sy', '', 'Ouvrir'];
   const VIEW_KEY = 'myra_notif_view';
   const view = (() => { try { return { tab: 'all', kind: '', sort: 'new', ...JSON.parse(localStorage.getItem(VIEW_KEY) || '{}') }; } catch (_) { return { tab: 'all', kind: '', sort: 'new' }; } })();
   const saveView = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch (_) {} };
@@ -19,10 +22,21 @@
     if (s < 7 * 86400) return d.toLocaleDateString('fr-FR', { weekday: 'long' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   };
+  /* V72 : heure lisible comme sur le modèle : « Ce matin à 8 h 30 », « Hier à 15 h », « Mardi à 17 h » */
+  const hm = d => { const h = d.getHours(), m = d.getMinutes(); return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`; };
+  const when = iso => {
+    const d = new Date(iso), now = new Date(), s = (now - d) / 1000; const k = x => x.toDateString();
+    if (s < 60) return 'À l’instant'; if (s < 3600) return `Il y a ${Math.floor(s / 60)} min`;
+    if (k(d) === k(now)) return (d.getHours() < 12 ? 'Ce matin' : d.getHours() < 18 ? 'Aujourd’hui' : 'Ce soir') + ' à ' + hm(d);
+    const y = new Date(now); y.setDate(now.getDate() - 1); if (k(d) === k(y)) return 'Hier à ' + hm(d);
+    if (s < 6 * 86400) { const w = d.toLocaleDateString('fr-FR', { weekday: 'long' }); return w.charAt(0).toUpperCase() + w.slice(1) + ' à ' + hm(d); }
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + hm(d);
+  };
+  const longDate = iso => { const d = new Date(iso); const t = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1) + ' à ' + hm(d); };
   const dayLabel = iso => {
     const d = new Date(iso), t = new Date(); const k = x => x.toISOString().slice(0, 10);
     const y = new Date(t); y.setDate(t.getDate() - 1);
-    return k(d) === k(t) ? 'Aujourd’hui' : k(d) === k(y) ? 'Hier' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (k(d) === k(t)) return 'Aujourd’hui'; if (k(d) === k(y)) return 'Hier'; const w = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return w.charAt(0).toUpperCase() + w.slice(1);
   };
   const unread = () => S.items.filter(n => !n.read).length;
 
@@ -97,12 +111,26 @@
     return list.sort(by[view.sort] || by.new);
   }
 
+  const avatar = (n, big) => { const [, ico, cls, sub] = kindOf(n.kind); return `<span class="nc-av ${cls}${big ? ' big' : ''}" aria-hidden="true"><i class="fa-solid ${ico}"></i>${sub ? `<span class="nc-sub ${cls}"><i class="fa-solid ${sub}"></i></span>` : ''}</span>`; };
   function itemHtml(n) {
-    const [label, ico, cls] = kindOf(n.kind);
-    return `<div class="nc-item ${n.read ? '' : 'unread'}" data-id="${esc(n.id)}">
-      <button type="button" class="nc-main" data-open="${esc(n.id)}"><span class="nc-ico ${cls}"><i class="fa-solid ${ico}" aria-hidden="true"></i></span>
-        <span class="nc-txt"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<em>${esc(label)}, ${esc(rel(n.created_at))}</em></span></button>
-      <button type="button" class="nc-toggle" data-toggle="${esc(n.id)}" title="${n.read ? 'Marquer comme non lue' : 'Marquer comme lue'}" aria-label="${n.read ? 'Marquer comme non lue' : 'Marquer comme lue'}"><i class="${n.read ? 'fa-regular fa-circle' : 'fa-solid fa-circle'}" aria-hidden="true"></i></button></div>`;
+    return `<button type="button" class="nc-row ${n.read ? '' : 'unread'}" data-open="${esc(n.id)}" aria-label="${esc(n.title)}${n.read ? '' : ', non lue'}, ${esc(when(n.created_at))}">
+      ${avatar(n)}<span class="nc-txt"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}<em>${esc(when(n.created_at))}</em></span>
+      ${n.read ? '' : '<span class="nc-dot" aria-hidden="true"></span>'}</button>`;
+  }
+
+  /* V72 : chaque notification s'ouvre pour lire tous ses détails */
+  function openDetail(n, opts = {}) {
+    if (!n) return; const [label, , , , goLabel] = kindOf(n.kind);
+    if (!n.read) setRead([n.id], true);
+    opts.onClose?.();
+    const m = window.MyraX.modal('Notification', `<div class="nc-detail">${avatar(n, true)}
+        <span class="nc-kind">${esc(label)}</span><h4>${esc(n.title)}</h4>
+        ${n.body ? `<p class="nc-body">${esc(n.body)}</p>` : '<p class="nc-body muted">Aucun détail supplémentaire pour cette notification.</p>'}
+        <p class="nc-when"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(longDate(n.created_at))}</p></div>`,
+      `<button type="button" class="btn light" data-unread><i class="fa-regular fa-envelope" aria-hidden="true"></i> Marquer comme non lue</button>${n.url && String(n.url).includes('#/') ? `<button type="button" class="btn primary" data-go>${esc(goLabel)} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>` : '<button type="button" class="btn primary" data-close>Fermer</button>'}`);
+    m.el.classList.add('nc-modal');
+    m.el.querySelector('[data-unread]').onclick = () => { setRead([n.id], false); m.close(); A().toast('Notification marquée comme non lue.'); };
+    m.el.querySelector('[data-go]')?.addEventListener('click', () => { m.close(); go(n.url); });
   }
 
   function render(host, opts = {}) {
@@ -136,13 +164,12 @@
     host.querySelector('[data-all]')?.addEventListener('click', markAll);
     host.querySelector('[data-more]')?.addEventListener('click', () => { if (page) { opts.limit = limit + 60; re(); } else { opts.onClose?.(); A().navigate('notifications'); } });
     host.querySelector('[data-page]')?.addEventListener('click', () => { opts.onClose?.(); A().navigate('notifications'); });
-    host.querySelectorAll('[data-toggle]').forEach(b => b.onclick = e => { e.stopPropagation(); const n = S.items.find(x => x.id === b.dataset.toggle); setRead([n.id], !n.read); });
-    host.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const n = S.items.find(x => x.id === b.dataset.open); if (!n.read) setRead([n.id], true); if (n.url) { opts.onClose?.(); go(n.url); } });
+    host.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openDetail(S.items.find(x => x.id === b.dataset.open), opts));
     host.querySelectorAll('[data-alert]').forEach(b => b.onclick = () => { const a = S.alerts[Number(b.dataset.alert)]; if (a?.go) { opts.onClose?.(); A().navigate(a.go); } });
   }
 
   window.MyraNotif = {
-    load, render, badge, markAll, setRead,
+    load, render, badge, markAll, setRead, openDetail: id => openDetail(S.items.find(x => x.id === id)),
     setAlerts(list) { S.alerts = list || []; rerender(); },
     panel(host, onClose, mode) { const ref = { host, opts: { onClose, mode } }; ref.opts._ref = ref; render(host, ref.opts); return ref; },
     get state() { return S; }
