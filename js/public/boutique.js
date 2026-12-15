@@ -680,10 +680,12 @@
   function paintPromos() {
     const imgs = S.products.filter(p => p.image).map(p => p.image), shown = cdPromo();
     const banners = S.promos.filter(pr => pr !== shown).slice(0, 2).map((pr, i) => ({ chip: promoLabel(pr) + (Number(pr.min_order) ? ` dès ${money(pr.min_order)}` : ''), title: pr.name, text: pr.description || 'Offre valable sur toute la boutique.', code: pr.code, img: imgs[i] || imgs[0] }));
-    const defaults = [{ chip: 'Made in Congo', title: 'Une cuillère suffit.', text: 'La marinade naturelle qui révèle le goût de vos plats : poulet, poisson, viandes, grillades.', icon: 'fa-leaf', img: imgs[0] }, { chip: 'Brazzaville', title: 'Livré chez vous', text: S.shop.delivery || 'Livraison à domicile, frais confirmés par téléphone.', icon: 'fa-motorcycle', img: imgs[1] }];
-    while (banners.length < 2) banners.push(defaults[banners.length]);
+    /* V75 : plus de cartes de remplissage (« Une cuillère suffit », « Livré chez vous ») qui répétaient le produit et la livraison :
+       la section n'apparaît que s'il existe de vraies offres. */
+    const offres = $('#offres'); if (offres) offres.hidden = !banners.length;
+    document.querySelectorAll('a[href="#offres"]').forEach(a => { if (!banners.length) a.setAttribute('href', shown ? '#compte' : '#produits'); });
     // V65 : texte et photo côte à côte (la photo ne recouvre plus jamais le texte, sur téléphone elle passe au-dessus)
-    $('#promos').innerHTML = banners.map((b, i) => `<article class="promo ${i ? 'mint' : ''}"><div class="promo-txt"><span class="promo-chip">${esc(b.chip)}</span><h3>${esc(b.title)}</h3><p>${esc(b.text)}</p>${b.code ? `<p class="promo-act"><span class="promo-code">${esc(b.code)}</span><button type="button" class="btn btn-green btn-sm" data-code="${esc(b.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></p>` : `<a class="btn btn-green btn-sm" href="#produits">Découvrir <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>`}</div><div class="promo-art">${b.img ? `<img class="promo-img" src="${esc(b.img)}" alt="" loading="lazy" decoding="async">` : `<i class="fa-solid ${b.icon || 'fa-tag'} promo-ico" aria-hidden="true"></i>`}</div></article>`).join('');
+    $('#promos').innerHTML = banners.map((b, i) => `<article class="promo ${i ? 'mint' : ''}"><div class="promo-txt"><span class="promo-chip">${esc(b.chip)}</span><h3>${esc(String(b.title || '').replace(/(?<!\.)\.$/, ''))}</h3><p>${esc(b.text)}</p>${b.code ? `<p class="promo-act"><span class="promo-code">${esc(b.code)}</span><button type="button" class="btn btn-green btn-sm" data-code="${esc(b.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></p>` : `<a class="btn btn-green btn-sm" href="#produits">Découvrir <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>`}</div><div class="promo-art">${b.img ? `<img class="promo-img" src="${esc(b.img)}" alt="" loading="lazy" decoding="async">` : `<i class="fa-solid ${b.icon || 'fa-tag'} promo-ico" aria-hidden="true"></i>`}</div></article>`).join('');
     $('#promos').querySelectorAll('[data-code]').forEach(b => b.onclick = () => usePromo(b.dataset.code));
     $('#navPromo').hidden = !S.promos.length; $('#navPromo').setAttribute('href', shown ? '#compte' : '#offres');
   }
@@ -797,6 +799,7 @@
     if (S.shop.intro) $('#heroIntro').textContent = S.shop.intro;
     if (S.shop.announcement) $('#annonce').innerHTML = `<i class="fa-solid fa-bullhorn" aria-hidden="true"></i>${esc(S.shop.announcement)}`;
     paintTariffs();
+    if (!canPickup()) { const t = $('#step2T'), d = $('#step2P'); if (t) t.textContent = 'Votre quartier'; if (d) d.textContent = S.zones.length ? `Livraison selon votre quartier (${S.zones.map(z => z.name).join(', ')}).` : 'Livraison à domicile à Brazzaville.'; }
     if (S.shop.delivery) $('#deliveryInfo').textContent = S.shop.delivery + (Number(S.shop.min_order) > 0 ? ` Minimum de commande : ${money(S.shop.min_order)}.` : '');
     S.wa = waNum(S.shop.whatsapp || S.company.phone);
     if (S.wa) { const l = waLink('Bonjour, je souhaite passer une commande.'); ['#heroWa', '#waFloat', '#waTop', '#footWa'].forEach(s => { $(s).href = l; $(s).hidden = false; }); }

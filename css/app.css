@@ -4181,3 +4181,47 @@ button.pos-badge{cursor:pointer}
 @media (max-width:560px){.lbx-row{grid-template-columns:1fr}.lbx-fmts{grid-template-columns:1fr}}
 html.theme-dark .lbx-svg,html.theme-dark .lbx-paper{filter:invert(1) hue-rotate(180deg)}
 .theme-dark .lbx-row,.theme-dark .lbx-fmt{background:#18211b;border-color:#2c3a30}
+
+/* ===================================================================================
+   V75 : audit « application faite par IA » (15 déc. 2026), espace de gestion.
+   Corrections ciblées en fin de feuille, faciles à relire et à retirer.
+   Hiérarchie des couleurs : vert profond #033102 (actions, titres), vert #054D05 (icônes, états actifs),
+   vert très clair #EAF2E9 (fonds d'icônes), or #E49B12 pour ce qui demande de l'attention,
+   rouge #CA1704 pour les erreurs et la déconnexion. Plus de bleu, de violet ni de rose.
+   =================================================================================== */
+/* Critère 19 : fond uni au lieu du grand dégradé crème, vert, vert foncé */
+body{background:#EEF2ED}
+@media (max-width:1100px){body{background:#EEF2ED}}
+/* Critère 4 et 18 : titres de groupes du menu en casse normale, sans espacement forcé */
+.nav-section .nav-group,.nav-pins-head{text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:#6F7D73}
+.sidebar .brand small{letter-spacing:0;text-transform:none;font-size:11px}
+.eyebrow,.dash-kicker{letter-spacing:0;text-transform:none;font-size:12px}
+th,.pal-group,.pv-label,.qa-group,.v48-sub,.mp-pins h4,.mp-group h4,.po-sub,.rd-sub,.kv span,.nc-day,.table-card .cards-m td::before{text-transform:none;letter-spacing:0}
+th{font-size:11.5px}
+/* Critère 7 : icônes des indicateurs dans la palette (vert, or pour ce qui reste à encaisser) */
+.k-green .kpi-ico,.k-blue .kpi-ico,.k-pink .kpi-ico{background:#EAF2E9;color:#054D05}
+.k-amber .kpi-ico{background:#FCEFD6;color:#8A5A00}
+.m-ico.i-green,.m-ico.i-blue,.m-ico.i-violet,.m-ico.i-pink{background:#054D05}
+.m-ico.i-amber{background:#E49B12}
+.m-ico.i-red{background:#CA1704}
+@media (max-width:760px){
+  .m-ico.i-green,.m-ico.i-blue,.m-ico.i-violet,.m-ico.i-pink{background:#054D05}
+  .m-ico.i-amber{background:#E49B12}
+  .m-ico.i-red{background:#CA1704}
+  /* Critère 19 et 7 : carte d'accueil du téléphone en vert de la marque, sans dégradé gris noir */
+  .m-hero,.total-bar{background:#033102!important}
+}
+/* Critère 19 : boutons et éléments actifs en couleur unie */
+.btn.primary,.nav-item.active i,.pv-avatar,.rd-av,.customer-avatar.initials{background:#033102}
+.btn.primary:hover{background:#022101}
+.btn.danger-solid{background:#CA1704}
+/* Critère 6 et 19 : plus de filet dégradé décoratif en haut des cartes de chiffres */
+.stat-card::after{display:none}
+/* Critère 14 : plus de quadrillage décoratif derrière les cartes de zones de livraison */
+.dzc::before{display:none}
+.dzc{background:#fff}
+/* Critère 19 : vignettes sans photo sur fond uni */
+.pv-img,.pc-img,.rd-img,.thumb.ph{background:#EAF2E9}
+.grp-row td{background:#F1F6F0!important}
+/* Responsive : à 1366 px le montant « Encaissé ce mois » était coupé (« 25 500 FC… ») ; il passe à la ligne au lieu d'être tronqué */
+.kpi b{white-space:normal;overflow:visible;text-overflow:clip}

@@ -8,7 +8,7 @@
   const page = document.body.dataset.page || '';
   const top = document.getElementById('siteTop'), foot = document.getElementById('siteFoot');
   if (top) top.outerHTML = `<header class="top"><div class="wrap top-row">
-      <a class="brand" href="boutique.html" aria-label="Les saveurs de Myra, boutique"><img src="assets/icons/public-112.webp" alt="" width="46" height="46"><span><b class="js-name">Les saveurs de Myra</b><small>MARINADES NATURELLES, MADE IN CONGO</small></span></a>
+      <a class="brand" href="boutique.html" aria-label="Les saveurs de Myra, boutique"><img src="assets/icons/public-112.webp" alt="" width="46" height="46"><span><b class="js-name">Les saveurs de Myra</b><small>Marinades naturelles, Made in Congo</small></span></a>
       <div class="acts" style="margin-left:auto">
         <a class="act ${page === 'suivi' ? 'on' : ''}" href="commande.html" title="Suivre ma commande"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span class="lbl">Suivi</span></a>
         <a class="act js-wa" href="#" target="_blank" rel="noopener" title="WhatsApp" aria-label="Nous écrire sur WhatsApp" hidden><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
