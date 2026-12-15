@@ -3,7 +3,7 @@
    articles, livraison, total, paiements, reste à payer et un QR code pour vérifier le reçu en ligne. */
 (() => {
   const X = window.MyraX, { A, esc, money } = X;
-  const C = { green: '#033B02', gold: '#DB820A', leaf: '#348907', lime: '#84C70E', yellow: '#F4BE2B', red: '#D11A05', cream: '#F4F0E3', ink: '#1b241d', muted: '#66756b', line: '#e3e7df' };
+  const C = { green: '#033102', gold: '#F5820B', leaf: '#054D05', lime: '#E49B12', yellow: '#E49B12', red: '#CA1704', cream: '#F4F0E3', ink: '#1b241d', muted: '#66756b', line: '#e3e7df' };
   const METHOD = { cash: 'Espèces', mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', bank_transfer: 'Virement', card: 'Carte', other: 'Autre', credit: 'Crédit' };
   const F = (w, s) => `${w} ${s}px Inter, 'DM Sans', 'Segoe UI', Roboto, Arial, sans-serif`;
   const fcfa = n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(Number(n || 0))).replace(/[  ]/g, ' ') + ' FCFA';

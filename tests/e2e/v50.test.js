@@ -86,7 +86,7 @@ srv.listen(0, async () => {
   const stock1 = await p.evaluate(id => Number((window.MyraApp.readOffline('sale:products') || []).find(x => x.id === id)?.stock_quantity), s1.product_id);
   check('Stock affiché sur l’appareil diminué tout de suite', stock1 === stock0[s1.product_id] - 2, `${stock0[s1.product_id]} → ${stock1}`);
   await p.evaluate(() => window.MyraApp.navigate('sales')); await p.waitForTimeout(1200);
-  check('La vente apparaît dans la liste « Ventes » (Hors ligne · à envoyer)', await p.evaluate(n => document.querySelector('#pageContent').textContent.includes(n) && /Hors ligne · à envoyer/.test(document.querySelector('#pageContent').textContent), v1.sale.sale_number));
+  check('La vente apparaît dans la liste « Ventes » (Hors ligne, à envoyer)', await p.evaluate(n => document.querySelector('#pageContent').textContent.includes(n) && /Hors ligne, à envoyer/.test(document.querySelector('#pageContent').textContent), v1.sale.sale_number));
 
   // 3. Caisse rapide sans Internet
   await p.evaluate(() => window.MyraApp.navigate('pos')); await p.waitForTimeout(1200);

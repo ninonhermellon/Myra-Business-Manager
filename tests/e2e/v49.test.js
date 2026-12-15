@@ -78,11 +78,11 @@ srv.listen(0, async () => {
   const m = await b.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' }); await setup(m, 'visitor');
   const q = await m.newPage(); const qerr = []; q.on('pageerror', e => qerr.push(e.message));
   await q.goto(base + 'recu.html?t=' + S.receipt_token); await q.waitForTimeout(1500); t = await q.textContent('#rcApp');
-  check('Reçu en ligne : total 6 000, livraison « à régler au livreur (hors total) »', flat(t).includes('Total6000FCFA') && /Livraison · à régler au livreur \(hors total\)/.test(t) && !flat(t).includes('7500'), t.replace(/\s+/g, ' ').slice(0, 200));
+  check('Reçu en ligne : total 6 000, livraison « à régler au livreur (hors total) »', flat(t).includes('Total6000FCFA') && /Livraison, à régler au livreur \(hors total\)/.test(t) && !flat(t).includes('7500'), t.replace(/\s+/g, ' ').slice(0, 200));
   await q.screenshot({ path: OUT + '/recu-en-ligne.png', fullPage: true });
   await q.goto(base + 'client.html?t=' + 'a'.repeat(64)); await q.waitForTimeout(1500);
   await q.click('[data-i="0"]').catch(() => {}); await q.waitForTimeout(300); t = await q.textContent('body');
-  check('Espace client : facture 6 000, livraison hors total', flat(t).includes('6000FCFA') && /Livraison · à régler au livreur \(hors total\)/.test(t));
+  check('Espace client : facture 6 000, livraison hors total', flat(t).includes('6000FCFA') && /Livraison, à régler au livreur \(hors total\)/.test(t));
   const oc = customers.find(c => c.id === O.customer_id);
   await q.goto(base + 'commande.html'); await q.waitForTimeout(1000);
   await q.fill('[name=number]', O.order_number); await q.fill('[name=phone]', oc.phone); await q.click('#trackForm [type=submit]'); await q.waitForTimeout(1000);

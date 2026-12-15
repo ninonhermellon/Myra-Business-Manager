@@ -6,7 +6,7 @@ body{background:#fff}
 .recent{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px;font-size:13px;color:var(--muted)}
 .recent button{border:1px solid var(--line);background:var(--cream-2);border-radius:999px;padding:6px 12px;font:600 12.5px ui-monospace,Menlo,monospace;color:var(--green);cursor:pointer}
 .tr-hero{text-align:center;padding:26px 10px 6px}
-.tr-hero .ill{width:96px;height:96px;margin:0 auto 16px;border-radius:50%;background:#d9f0e0;display:grid;place-items:center;font-size:38px;color:var(--green)}
+.tr-hero .ill{width:96px;height:96px;margin:0 auto 16px;border-radius:50%;background:#DAF0DA;display:grid;place-items:center;font-size:38px;color:var(--green)}
 .tr-hero.bad .ill{background:#fbeceb;color:var(--bad)}
 .tr-hero h2,.tr-hero h1{font-size:28px}
 .tr-hero p{color:var(--muted);font-size:16.5px;margin:6px 0 0}
@@ -16,7 +16,7 @@ body{background:#fff}
 .tl span{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;color:#b5bfb8;font-size:14px}
 .tl b{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.25}
 .tl li.done span{background:var(--leaf);border-color:var(--leaf);color:#fff}
-.tl li.cur span{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 0 0 6px rgba(3,59,2,.12)}
+.tl li.cur span{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 0 0 6px rgba(3,49,2,.12)}
 .tl li.done b,.tl li.cur b{color:var(--ink)}
 .box.soft{background:#fbfbf9}
 .box-h .muted{font-weight:500}
@@ -34,22 +34,22 @@ body{background:#fff}
 tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 .kv.ok b{color:var(--leaf)}
 .tr-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
-.tr-state{text-align:center;color:#2f9e4f;font-size:13px;margin:14px 0 0}.tr-state.bad{color:var(--bad)}
+.tr-state{text-align:center;color:#054D05;font-size:13px;margin:14px 0 0}.tr-state.bad{color:var(--bad)}
 @media (max-width:560px){.tl{grid-template-columns:none;grid-auto-flow:row;gap:12px;margin-left:6px}.tl::before{left:19px;right:auto;top:20px;bottom:20px;width:3px;height:auto}.tl li{flex-direction:row;text-align:left;gap:14px}.tl b{font-size:14px}}
 
 /* Avis et espace client : même identité que la boutique */
 .pub{max-width:640px;margin:0 auto;padding:26px 20px 56px;font-family:var(--body)}
 .pub-loading{padding:60px 0;text-align:center;color:var(--muted)}
-.pub-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:0 0 14px;box-shadow:0 1px 2px rgba(3,59,2,.04)}
+.pub-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:0 0 14px;box-shadow:0 1px 2px rgba(3,49,2,.04)}
 .pub-center{text-align:center;padding:40px 22px}
 .pub-big-ico{font-size:40px;color:var(--green);margin-bottom:10px}
 .pub-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;margin:6px 0 22px}
-.pub-logo{width:96px;height:96px;border-radius:50%;object-fit:cover;background:#d9f0e0;padding:10px;box-shadow:none}
+.pub-logo{width:96px;height:96px;border-radius:50%;object-fit:cover;background:#DAF0DA;padding:10px;box-shadow:none}
 .pub-head small{color:var(--muted);font-weight:600}
 .pub-head h1,.pub-center h1{font-family:var(--head);font-size:clamp(26px,5vw,34px);margin:0;color:var(--ink);line-height:1.15}
 .pub-h2{font-family:var(--head);font-size:21px;margin:8px 0 12px}
 .pub-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
-.pub-kpi{background:var(--cream-2);border:1px solid #efece0;border-radius:16px;padding:14px;box-shadow:none}
+.pub-kpi{background:var(--cream-2);border:1px solid #F0EBE3;border-radius:16px;padding:14px;box-shadow:none}
 .pub-kpi small{color:var(--muted)}
 .pub-sale{padding:0;overflow:hidden}
 .pub-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--green);color:#fff;font:700 15px var(--body);text-decoration:none;cursor:pointer}
@@ -62,7 +62,7 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 
 /* Accueil des pages personnelles sans lien */
 .landing{padding:34px 22px 26px}
-.land-ico{display:inline-grid;place-items:center;width:96px;height:96px;border-radius:50%;background:#d9f0e0;color:var(--green);font-size:38px;margin-bottom:14px}
+.land-ico{display:inline-grid;place-items:center;width:96px;height:96px;border-radius:50%;background:#DAF0DA;color:var(--green);font-size:38px;margin-bottom:14px}
 .landing h1{margin-bottom:8px}
 .landing>p{color:var(--ink-2);margin:0 auto;max-width:460px}
 .land-list{list-style:none;margin:20px auto 22px;padding:0;max-width:380px;text-align:left;display:grid;gap:10px}
@@ -75,19 +75,19 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 /* V41 — Document partagé et reçu en ligne */
 .wide-doc{max-width:900px}
 .doc-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 10px;padding:10px 14px;background:#fff;border:1px solid var(--line,#e8ebe4);border-radius:16px;position:sticky;top:8px;z-index:3}
-.doc-bar b{color:var(--brand-green,#033B02)}.doc-bar .sp{flex:1}
-#docFrame{width:100%;min-height:70vh;border:0;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(3,59,2,.05),0 12px 32px rgba(3,59,2,.08)}
-.doc-missing{padding:28px 18px}.doc-missing .ill{font-size:34px;color:var(--brand-gold,#DB820A)}
-.tr-hero.warn .ill{background:#fff4d6;color:#a87500}
-.kv.tot.bad b{color:#D11A05}
+.doc-bar b{color:var(--brand-green,#033102)}.doc-bar .sp{flex:1}
+#docFrame{width:100%;min-height:70vh;border:0;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(3,49,2,.05),0 12px 32px rgba(3,49,2,.08)}
+.doc-missing{padding:28px 18px}.doc-missing .ill{font-size:34px;color:var(--brand-gold,#F5820B)}
+.tr-hero.warn .ill{background:#FFF3DE;color:#AE7200}
+.kv.tot.bad b{color:#CA1704}
 @media print{#siteTop,#siteFoot,.doc-bar,.tr-actions,header.top,footer.foot{display:none!important}#docFrame{box-shadow:none}}
 /* V48 — suivi : position du livreur et du client */
 .geo-box{display:flex;flex-direction:column;gap:12px}
-.geo-driver{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.geo-driver .ill{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#eaf6df;color:#033B02;font-size:18px}
+.geo-driver{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.geo-driver .ill{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#F8F1E6;color:#033102;font-size:18px}
 .geo-driver div{flex:1;min-width:180px}.geo-driver small{display:block;color:#66756b}
 .geo-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.geo-ask p{margin:0}.geo-ask small{color:#66756b}
-.geo-ok{margin:0;color:#22401f}.geo-ok i{color:#348907}
-.linkish{background:none;border:0;padding:0;color:#DB820A;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.geo-ok{margin:0;color:#1F411F}.geo-ok i{color:#054D05}
+.linkish{background:none;border:0;padding:0;color:#B15E07;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 /* V52 : page Confidentialité et mesure d'audience */
 .legal .box h2{font-size:21px;margin:0 0 10px;color:var(--ink)}
 .legal .box p{margin:0 0 10px;color:var(--ink-2);line-height:1.65}
@@ -107,3 +107,73 @@ tr.ship td{color:var(--muted);font-size:.92em;border-top:1px dashed var(--line)}
 .legal .nr{color:var(--muted);font-style:italic}
 .legal .box a{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 @media (max-width:560px){.legal dl{grid-template-columns:1fr;gap:2px}.legal dd{margin-bottom:10px}}
+
+/* =====================================================================================================================
+   V66 — Suivi de commande et paiement en ligne au style « application » de la boutique (modèles fournis) :
+   fond gris clair, cartes blanches très arrondies, carte de commande avec numéro à copier et barre d'avancement,
+   frise verticale des étapes, lignes de détails pointillées, boutons en pilule, états (attente, réussite, problème).
+   Limité aux pages commande.html (data-page="suivi") et paiement.html (data-page="paiement").
+   ===================================================================================================================== */
+:is([data-page=suivi],[data-page=paiement]){--app-bg:#F3F4EF;--app-lime:#E49B12;--app-lime-soft:#F7EDDC;--app-line:#DCE9DC;background:var(--app-bg)}
+:is([data-page=suivi],[data-page=paiement]) .page-hero{background:none;padding:30px 0 2px}
+:is([data-page=suivi],[data-page=paiement]) .page-hero .ill,:is([data-page=suivi],[data-page=paiement]) .tr-hero .ill{position:relative;width:84px;height:84px;background:var(--app-lime);color:var(--green);box-shadow:0 0 0 10px var(--app-lime-soft);font-size:32px;margin-bottom:22px}
+:is([data-page=suivi],[data-page=paiement]) .page-hero h1{font-weight:800;letter-spacing:-.03em}
+:is([data-page=suivi],[data-page=paiement]) .page-hero p{font-size:16px}
+:is([data-page=suivi],[data-page=paiement]) .narrow{padding-top:18px}
+:is([data-page=suivi],[data-page=paiement]) .box{border:0;border-radius:26px;background:#fff;box-shadow:0 1px 2px rgba(21,37,21,.04);padding:20px}
+:is([data-page=suivi],[data-page=paiement]) .box-h{border-bottom:0;padding:18px 20px 4px;margin:-20px -20px 8px;font-size:16.5px;font-weight:800;color:var(--ink)}
+:is([data-page=suivi],[data-page=paiement]) .fld input{border:1.5px solid transparent;background:var(--app-bg);border-radius:16px}
+:is([data-page=suivi],[data-page=paiement]) .fld input:focus{background:#fff;border-color:var(--leaf)}
+:is([data-page=suivi],[data-page=paiement]) .btn{border-radius:999px;min-height:50px}
+:is([data-page=suivi],[data-page=paiement]) .btn-ghost{border-color:#E2E5DD}
+:is([data-page=suivi],[data-page=paiement]) .recent button{background:var(--app-bg);border-color:transparent}
+/* Carte de la commande */
+:is([data-page=suivi],[data-page=paiement]) .tr-hero{background:#fff;border-radius:28px;padding:30px 20px 24px;margin-bottom:16px}
+:is([data-page=suivi],[data-page=paiement]) .tr-hero.warn .ill{background:#FFEBC7;color:#7D5100;box-shadow:0 0 0 10px #FFF7E7}
+:is([data-page=suivi],[data-page=paiement]) .tr-hero.bad .ill{background:#FBE0DE;color:var(--bad);box-shadow:0 0 0 10px #FDF1EF}
+:is([data-page=suivi],[data-page=paiement]) .tr-hero h2{font-weight:800;font-size:25px}
+:is([data-page=suivi],[data-page=paiement]) .tr-hero p{font-size:15.5px}
+.tr-num{display:inline-flex!important;align-items:center;gap:10px;margin:16px 0 0!important;padding:5px 5px 5px 16px;border-radius:999px;background:var(--app-bg,#F3F4EF);font-size:14px;color:var(--muted)}
+.tr-num b{color:var(--ink);letter-spacing:.01em;overflow-wrap:anywhere}
+.tr-copy{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--green);cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 2px rgba(21,37,21,.08)}
+.tr-copy.ok{background:var(--app-lime,#E49B12)}
+.tr-prog{height:8px;border-radius:8px;background:var(--app-line,#DCE9DC);margin:18px auto 0;max-width:420px;overflow:hidden}
+.tr-prog span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--leaf),var(--green));transition:width .4s}
+/* Attente de confirmation du paiement : anneau qui tourne autour de l'icône */
+.tr-hero.wait .ill::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid transparent;border-top-color:#C88300;animation:trSpin 1.1s linear infinite}
+@keyframes trSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tr-hero.wait .ill::after{animation:none}}
+/* Frise verticale des étapes */
+:is([data-page=suivi],[data-page=paiement]) .tl{display:flex;flex-direction:column;gap:0;margin:0 0 16px;padding:10px 20px;background:#fff;border-radius:26px;box-shadow:0 1px 2px rgba(21,37,21,.04)}
+:is([data-page=suivi],[data-page=paiement]) .tl::before{display:none}
+:is([data-page=suivi],[data-page=paiement]) .tl li{position:relative;display:flex;flex-direction:row;align-items:center;gap:14px;padding:10px 0;text-align:left}
+:is([data-page=suivi],[data-page=paiement]) .tl li:not(:last-child)::after{content:"";position:absolute;left:19px;top:50px;bottom:-10px;width:2px;border-radius:2px;background:var(--app-line)}
+:is([data-page=suivi],[data-page=paiement]) .tl li.done:not(:last-child)::after{background:var(--leaf)}
+:is([data-page=suivi],[data-page=paiement]) .tl span{flex:none;background:var(--app-bg);border:0;color:#8C978F}
+:is([data-page=suivi],[data-page=paiement]) .tl li.done span{background:var(--leaf);color:#fff}
+:is([data-page=suivi],[data-page=paiement]) .tl li.cur span{background:var(--green);color:#fff;box-shadow:0 0 0 6px var(--app-lime-soft)}
+:is([data-page=suivi],[data-page=paiement]) .tl b{font-size:15px;font-weight:600;color:var(--muted)}
+:is([data-page=suivi],[data-page=paiement]) .tl li.done b{color:var(--ink)}
+:is([data-page=suivi],[data-page=paiement]) .tl li.cur b{color:var(--ink);font-weight:800}
+.tl small{margin-left:auto;padding:4px 12px;border-radius:999px;background:var(--app-lime,#E49B12);color:var(--green);font-size:12px;font-weight:700;white-space:nowrap}
+/* Détails : lignes séparées par des pointillés */
+:is([data-page=suivi],[data-page=paiement]) .kv{padding:11px 0}
+:is([data-page=suivi],[data-page=paiement]) .kv+.kv{border-top:1px dashed #D9DED2}
+:is([data-page=suivi],[data-page=paiement]) .kv b{color:var(--ink)}
+:is([data-page=suivi],[data-page=paiement]) .kv.tot{border-top:1px solid var(--app-line);margin-top:4px;padding-top:14px}
+:is([data-page=suivi],[data-page=paiement]) .kv.ship{border:0;margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--app-bg)}
+:is([data-page=suivi],[data-page=paiement]) .kv.ok b{color:var(--leaf-ink)}
+:is([data-page=suivi],[data-page=paiement]) .tr-item+.tr-item{border-top:1px dashed #D9DED2}
+:is([data-page=suivi],[data-page=paiement]) .tr-item .th{border-radius:16px;background:var(--app-bg)}
+:is([data-page=suivi],[data-page=paiement]) .tr-actions{gap:10px}
+:is([data-page=suivi],[data-page=paiement]) .tr-actions .btn{flex:1 1 200px}
+:is([data-page=suivi],[data-page=paiement]) .trk-eta .ill{background:var(--app-lime-soft);color:var(--green)}
+:is([data-page=suivi],[data-page=paiement]) .mm-map{border:0;border-radius:20px}
+:is([data-page=suivi],[data-page=paiement]) .geo-ask,:is([data-page=suivi],[data-page=paiement]) .geo-ok{padding:4px 0}
+/* Fenêtres de message : feuille du bas arrondie, boutons en pilule */
+:is([data-page=suivi],[data-page=paiement]) .md{border-radius:30px 30px 0 0}
+:is([data-page=suivi],[data-page=paiement]) .md-x{border:0;border-radius:50%;background:var(--app-bg)}
+:is([data-page=suivi],[data-page=paiement]) .md-icon{border-radius:50%;width:72px;height:72px}
+:is([data-page=suivi],[data-page=paiement]) .md-foot .btn{flex:1 1 0;border-radius:999px}
+@media (min-width:960px){:is([data-page=suivi],[data-page=paiement]) .md{border-radius:28px}}
+@media (max-width:420px){:is([data-page=suivi],[data-page=paiement]) .tl{padding:8px 16px}.tl small{padding:3px 9px}}

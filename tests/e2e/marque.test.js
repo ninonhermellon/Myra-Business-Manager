@@ -198,7 +198,8 @@ srv.listen(0, async () => {
     check('Plan du site : /marinade (priorité 1.0) et /boutique, avec les vraies photos du pot', /<loc>https:\/\/lessaveursdemyra\.vercel\.app\/marinade<\/loc>[\s\S]*?<priority>1\.0<\/priority>/.test(sm) && /\/boutique<\/loc>/.test(sm) && /pot-500g\.jpg/.test(sm) && (sm.match(/<url>/g) || []).length === 2);
     check('robots.txt : tout autorisé + plan du site', /Allow: \//.test(fs.readFileSync(ROOT + '/robots.txt', 'utf8')) && /Sitemap: https:\/\/lessaveursdemyra\.vercel\.app\/sitemap\.xml/.test(fs.readFileSync(ROOT + '/robots.txt', 'utf8')));
     // Balise Google : présente une seule fois sur les pages publiques sans jeton dans l'adresse, absente ailleurs
-    const tagCount = f => (fs.readFileSync(path.join(ROOT, f), 'utf8').match(/googletagmanager\.com\/gtm\.js\?id=GTM-TXHB8N74/g) || []).length;
+    // Depuis l'audit V64 : la balise passe par /js/public/gtag.js (consentement d'abord), jamais de gtm.js en dur dans la page
+    const tagCount = f => { const h = fs.readFileSync(path.join(ROOT, f), 'utf8'); return /googletagmanager\.com\/gtm\.js/.test(h) ? 99 : (h.match(/<script src="\/js\/public\/gtag\.js" data-gtm="GTM-TXHB8N74"><\/script>/g) || []).length; };
     const withTag = ['marinade.html', 'boutique.html', 'commande.html'], without = ['index.html', 'client.html', 'avis.html', 'pay.html', 'recu.html', 'document.html', 'loyverse.html'];
     check('Balise Google : une fois sur l’accueil marque, la boutique et le suivi de commande', withTag.every(f => tagCount(f) === 1 && /<head>\s*<!-- GOOGLE-TAG:BEGIN/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), withTag.map(f => f + ':' + tagCount(f)).join(' '));
     check('Balise Google : absente de l’espace de gestion et des pages à lien privé (client, avis, paiement, reçu, document)', without.every(f => tagCount(f) === 0), without.map(f => f + ':' + tagCount(f)).join(' '));

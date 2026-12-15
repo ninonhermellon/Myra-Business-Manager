@@ -34,7 +34,8 @@ const orders = () => REQLOG.filter(x => x === 'RPC place_public_order').length;
 const fillOrder = async p => {
   await send(p); await p.waitForTimeout(200);
   await p.fill('[name=name]', 'Grâce Mabiala'); await p.fill('[name=phone]', '06 77 88 99 00'); await send(p); await p.waitForTimeout(200);
-  await p.fill('[name=address]', '12 rue Mbochis, près du marché'); await p.fill('[name=zone]', 'Poto-Poto'); await p.press('[name=zone]', 'Tab');
+  // Pas de touche Tab : comme un client, on appuie sur l'étape suivante juste après avoir tapé (le champ perd le focus à ce moment-là)
+  await p.fill('[name=address]', '12 rue Mbochis, près du marché'); await p.fill('[name=zone]', 'Poto-Poto');
 };
 
 srv.listen(0, async () => {
@@ -62,6 +63,11 @@ srv.listen(0, async () => {
     check('Début de commande compté', events().includes('debut_commande@boutique'), events().join(','));
     check('Champ piège présent, invisible et hors du parcours clavier', await p.$eval('#orderForm .hp input[name=site_web]', i => i.tabIndex === -1 && i.closest('.hp').getAttribute('aria-hidden') === 'true' && i.getBoundingClientRect().right < 0));
     await fillOrder(p);
+    // Barre d'étapes : un seul appui juste après la saisie suffit (le clic n'est plus perdu par le nouvel affichage)
+    const stepOnce = await p.evaluate(() => ({ cur: document.querySelector('#ckSteps [aria-current=step]')?.dataset.goto, field: document.activeElement?.name }));
+    await p.click('#ckSteps [data-goto="recap"]'); await p.waitForTimeout(250);
+    const stepAfter = await p.evaluate(() => ({ cur: document.querySelector('#ckSteps [aria-current=step]')?.dataset.goto, send: !document.getElementById('sendOrder').hidden, err: document.getElementById('formErr').hidden ? '' : document.getElementById('formErr').textContent }));
+    check('Barre d’étapes : un appui juste après la saisie passe au récapitulatif', stepOnce.field === 'zone' && stepAfter.cur === 'recap' && stepAfter.send && !stepAfter.err, JSON.stringify({ stepOnce, stepAfter }));
     await p.evaluate(() => { document.querySelector('[name=site_web]').value = 'http://spam.example'; });
     await p.waitForTimeout(3100); const o0 = orders(); await send(p); await p.waitForTimeout(600);
     check('Champ piège rempli (robot) : commande non envoyée au serveur, message neutre', orders() === o0 && /n’a pas pu être envoyée/.test(await p.textContent('#formErr')), await p.textContent('#formErr'));
@@ -128,7 +134,7 @@ srv.listen(0, async () => {
     check('/mentions-legales : base indisponible, message honnête (aucune valeur inventée)', /Momentanément indisponibles/.test(await p.textContent('#mlId')));
     await ctx.route(/rest\/v1\/rpc\/get_public_catalog/, async rt => { const res = await rt.fetch(); const j = await res.json(); j.zones = [{ name: 'Zone A', fee: 1000, areas: ['Bacongo', 'Poto-Poto'] }, { name: 'Zone B', fee: 0, areas: [] }]; j.shop = { ...j.shop, min_order: 1500, free_delivery_from: 30000 }; return rt.fulfill({ response: res, body: JSON.stringify(j) }); });
     await p.evaluate(() => localStorage.removeItem('myra_shop_catalog'));
-    r = await p.goto(base + '/cgu'); await p.waitForTimeout(1400);
+    r = await p.goto(base + '/cgu'); await p.waitForFunction(() => !/Chargement/.test(document.getElementById('cgPay')?.textContent || 'Chargement'), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300);
     const cg = (await p.textContent('main')).replace(/\s+/g, ' ');
     check('/cgu : servie, CSP stricte, non indexée', r.status() === 200 && /script-src 'self';/.test(r.headers()['content-security-policy'] || '') && /noindex/.test(await p.getAttribute('meta[name=robots]', 'content')));
     const cgPay = (await p.textContent('#cgPay')).replace(/\s+/g, ' '), cgZ = (await p.textContent('#cgZones').catch(() => '')).replace(/\s+/g, ' ');

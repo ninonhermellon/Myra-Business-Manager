@@ -28,8 +28,12 @@
     const heads = pick ? { ...HEAD, ready: ['Votre commande vous attend', 'Elle est prête : vous pouvez venir la récupérer.', 'fa-store'], delivered: ['Commande récupérée', 'Merci et bonne dégustation !', 'fa-store'] } : HEAD;
     const [h, sub, ico] = heads[st] || heads.draft; const idx = steps.findIndex(s => s[0] === st); const cancelled = st === 'cancelled';
     const wa = window.MyraSite?.wa; const help = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour, je souhaite des nouvelles de ma commande ${o.number}.`)}` : '';
-    out.innerHTML = `<div class="tr-hero ${cancelled ? 'bad' : ''}"><span class="ill"><i class="fa-solid ${ico}" aria-hidden="true"></i></span><h2>${esc(h)}</h2><p>${o.customer ? esc(o.customer) + ', ' : ''}${esc(sub)}</p></div>
-      ${cancelled ? '' : `<ol class="tl" aria-label="Avancement">${steps.map(([k, l, i], n) => `<li class="${n < idx ? 'done' : n === idx ? 'cur' : ''}"><span><i class="fa-solid ${n < idx ? 'fa-check' : i}" aria-hidden="true"></i></span><b>${esc(l)}</b></li>`).join('')}</ol>`}
+    /* V66 : carte de commande (numéro à copier, barre d'avancement) et frise verticale des étapes */
+    const pct = cancelled || idx < 0 ? 0 : Math.round((idx + 1) / steps.length * 100);
+    out.innerHTML = `<div class="tr-hero ${cancelled ? 'bad' : ''}"><span class="ill"><i class="fa-solid ${ico}" aria-hidden="true"></i></span><h2>${esc(h)}</h2><p>${o.customer ? esc(o.customer) + ', ' : ''}${esc(sub)}</p>
+        <p class="tr-num"><span>N° <b>${esc(o.number)}</b></span><button type="button" class="tr-copy" data-copy="${esc(o.number)}" aria-label="Copier le numéro de commande"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></p>
+        ${cancelled ? '' : `<div class="tr-prog" role="progressbar" aria-label="Avancement de la commande" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>`}</div>
+      ${cancelled ? '' : `<ol class="tl" aria-label="Avancement">${steps.map(([k, l, i], n) => `<li class="${n < idx ? 'done' : n === idx ? 'cur' : ''}"><span><i class="fa-solid ${n < idx ? 'fa-check' : i}" aria-hidden="true"></i></span><b>${esc(l)}</b>${n === idx ? '<small>En cours</small>' : ''}</li>`).join('')}</ol>`}
       ${geoBox(o)}
       <section class="box"><div class="box-h">Articles <span class="muted">${o.items.length}</span></div>${o.items.map(i => `<div class="tr-item"><span class="th">${i.image ? `<img src="${esc(window.MyraPhoto ? window.MyraPhoto.lite(i.image) : i.image)}" alt="">` : esc((i.name || '?').slice(0, 2).toUpperCase())}</span><span class="tx">${i.unit ? `<small>${esc(i.unit)}</small>` : ''}<b>${esc(i.name)}</b><em>${Number(i.quantity)} × ${money(i.price)}</em></span><b class="am">${money(i.total)}</b></div>`).join('')}</section>
       <section class="box soft"><div class="box-h">Récapitulatif</div>
@@ -50,6 +54,7 @@
       <p class="tr-state ${cancelled ? 'bad' : ''}">${cancelled ? 'Commande annulée' : idx >= 0 ? `Étape ${idx + 1} sur ${STEPS.length}, ${esc(STEPS[idx][1])}` : ''}</p>`;
     out.hidden = false; if (!silent) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     out.querySelector('#geoShare')?.addEventListener('click', shareGeo);
+    out.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const done = () => { b.classList.add('ok'); b.setAttribute('aria-label', 'Numéro copié'); b.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>'; }; try { navigator.clipboard.writeText(b.dataset.copy).then(done, () => {}); } catch (_) {} });
     out.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => startOnline(b, o));
     clearTimeout(refreshT); trackStart(o);
   }
@@ -62,6 +67,7 @@
     if (p.status !== 'paid' && onl && onl.status === 'PENDING') return `Paiement en ligne (${PM[onl.method] || 'SasPay'}), en attente de confirmation`;
     if (p.status !== 'paid' && onl && onl.status === 'REVIEW') return `Paiement en ligne (${PM[onl.method] || 'SasPay'}), en vérification par notre équipe`;
     if (p.status === 'unpaid' && onl && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(onl.status)) return 'Paiement en ligne non abouti, à régler à la livraison ou en ligne';
+    if (p.status === 'unpaid' && (!p.method || p.method === 'cash_on_delivery')) return 'À régler à la livraison';   // V66 : plus de « À la livraison, à la livraison »
     return `${PM[p.method] || 'À la livraison'}, ${{ paid: 'reçu', to_verify: 'en cours de vérification', refused: 'non retrouvé : à régler à la livraison', unpaid: 'à la livraison' }[p.status] || ''}`;
   }
   function payOnline(o) {

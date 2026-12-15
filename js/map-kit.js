@@ -86,7 +86,7 @@
         const p = (pts || []).map(x => Array.isArray(x) ? [+x[0], +x[1]] : ll(x)).filter(Boolean); const l0 = lines.get(id);
         if (p.length < 2) { if (l0) { l0.remove(); lines.delete(id); } return null; }
         if (l0) { l0.setLatLngs(p); if (o.color) l0.setStyle({ color: o.color }); return l0; }
-        const l = L.polyline(p, { color: o.color || '#348907', weight: o.weight || 4, opacity: o.opacity ?? 0.75, dashArray: o.dash || null, lineCap: 'round', interactive: false }).addTo(map);
+        const l = L.polyline(p, { color: o.color || '#054D05', weight: o.weight || 4, opacity: o.opacity ?? 0.75, dashArray: o.dash || null, lineCap: 'round', interactive: false }).addTo(map);
         lines.set(id, l); return l;
       },
       unline(id) { const l = lines.get(id); if (l) { l.remove(); lines.delete(id); } },

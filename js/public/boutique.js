@@ -129,7 +129,8 @@
   function openProduct(id) {
     const p = byId(id); if (!p) return;
     const open = S.shop.open !== false; let qty = 1;
-    const el = sheet(`${closeBtn}
+    const n = cartCount();
+    const el = sheet(`<div class="pd-top"><button type="button" class="x pd-back" data-close aria-label="Fermer la fiche produit"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><b>Détails du produit</b><button type="button" class="pd-cartbtn" id="pdCart" aria-label="Voir mon panier${n ? `, ${n} article${n > 1 ? 's' : ''}` : ''}"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>${n ? `<em>${n}</em>` : ''}</button></div>
       ${gallery(p)}
       <div class="pd-body">
         ${p.category ? `<small class="pd-cat">${esc(p.category)}</small>` : ''}
@@ -142,14 +143,16 @@
         ${p.description ? `<p class="pd-desc">${esc(p.description)}</p>` : ''}
         ${p.ingredients || p.allergens || p.storage ? `<div class="pd-info">${p.ingredients ? `<p><b>Composition :</b> ${esc(p.ingredients)}</p>` : ''}${p.allergens ? `<p class="pd-al"><b>Allergènes :</b> ${String(p.allergens).split(/\s*,\s*/).filter(Boolean).map(a => `<span>${esc(a)}</span>`).join('')}</p>` : ''}${p.storage ? `<p><b>Conservation :</b> ${esc(p.storage)}</p>` : ''}</div>` : ''}
         ${p.bundle ? `<div class="pd-bundle"><b><i class="fa-solid fa-gift" aria-hidden="true"></i> Dans ce coffret</b><ul>${p.bundle.map(i => `<li>${Number(i.quantity)} × ${esc(i.name)}</li>`).join('')}</ul>${Number(p.value) > p.price ? `<p class="pd-save">Valeur ${money(p.value)}, vous économisez <b>${money(Number(p.value) - p.price)}</b></p>` : ''}</div>` : ''}
-        ${open ? `<div class="pd-qty"><span>Quantité souhaitée</span>${stepper(1)}</div>
-        <div class="pd-actions">
-          <button type="button" class="btn btn-line" id="pdAdd"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>
-          <button type="button" class="btn btn-green" id="pdBuy">Commander, <b id="pdTotal">${money(p.price)}</b></button>
-        </div>` : `<a class="btn btn-green full" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a>`}
+        ${trustHtml()}
         <section class="pd-rev" id="pdReviews" aria-label="Avis clients"><div class="rv-head"><h3>Avis clients</h3><button type="button" class="btn btn-ghost btn-sm" id="pdRate"><i class="fa-regular fa-star" aria-hidden="true"></i> Donner mon avis</button></div><div id="rvBody"><p class="muted">Chargement des avis…</p></div></section>
+        ${open ? `<div class="pd-bar">
+          <div class="pd-bar-row"><span class="pd-tot"><small>Prix total</small><b id="pdTotal">${money(p.price)}</b></span><span class="pd-qty"><span class="sr">Quantité souhaitée</span>${stepper(1)}</span></div>
+          <div class="pd-actions">
+            <button type="button" class="btn btn-lime" id="pdAdd"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>
+            <button type="button" class="btn btn-green" id="pdBuy">Commander <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </div></div>` : `<div class="pd-bar"><a class="btn btn-green full" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a></div>`}
       </div>`, 'pd');
-    bindGallery(el);
+    bindGallery(el); el.querySelector('#pdCart').onclick = openCart;
     el.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { if (b.dataset.fmt !== p.id) openProduct(b.dataset.fmt); });
     loadReviews(p, el);
     if (!open) return;
@@ -308,8 +311,11 @@
     const steps = () => STEPS.filter(x => x.on());
     let cur = steps()[0].id;
     function paintSteps() {
-      const list = steps(), i = Math.max(0, list.findIndex(x => x.id === cur));
-      el.querySelector('#ckSteps').innerHTML = list.map((x, k) => `<li><button type="button" data-goto="${x.id}" class="${x.id === cur ? 'on' : k < i ? 'done' : ''}" ${x.id === cur ? 'aria-current="step"' : ''}><b>${k + 1}</b><span>${esc(x.label)}</span></button></li>`).join('');
+      const list = steps(), i = Math.max(0, list.findIndex(x => x.id === cur)), bar = el.querySelector('#ckSteps'), ids = list.map(x => x.id).join(',');
+      // Audit V64 : les boutons ne sont recréés que si la liste des étapes change. Sinon un clic juste après une saisie
+      // était perdu (le champ quitté déclenche un nouvel affichage entre l'appui et le relâchement du doigt).
+      if (bar.dataset.ids !== ids) { bar.innerHTML = list.map((x, k) => `<li><button type="button" data-goto="${x.id}"><b>${k + 1}</b><span>${esc(x.label)}</span></button></li>`).join(''); bar.dataset.ids = ids; }
+      bar.querySelectorAll('[data-goto]').forEach((b, k) => { const on = list[k].id === cur; b.className = on ? 'on' : k < i ? 'done' : ''; if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
       el.querySelector('#ckSub').textContent = `Étape ${i + 1} sur ${list.length}, ${list[i].title}`;
       const last = i === list.length - 1;
       el.querySelector('#ckBack').textContent = i ? 'Retour' : 'Annuler';
@@ -384,11 +390,12 @@
     function paintSum() {
       const v = Object.fromEntries(new FormData(f)), pickup = mode() === 'pickup';
       const row = (step, icon, label, val) => `<div class="ck-row"><span class="opt-ico"><i class="fa-solid ${icon}" aria-hidden="true"></i></span><span class="opt-txt"><small>${label}</small><b>${val}</b></span>${steps().some(x => x.id === step) ? `<button type="button" class="linkish" data-goto="${step}">Modifier</button>` : '<span></span>'}</div>`;
-      el.querySelector('#ckSum').innerHTML = [
+      const sum = el.querySelector('#ckSum'), html = [
         row(canPickup() ? 'mode' : 'info', pickup ? 'fa-store' : 'fa-motorcycle', pickup ? 'Retrait sur place' : 'Livraison', pickup ? esc(S.shop.pickup_address || 'Adresse confirmée par téléphone') : esc([zoneVal(), (v.address || '').trim()].filter(Boolean).join(', ') || 'À compléter')),
         ...(v.batch ? [row('info', 'fa-calendar-check', 'Précommande', esc((pre.find(b => b.id === v.batch) || {}).title || 'Fournée') + ', prête le ' + esc(frDate((pre.find(b => b.id === v.batch) || {}).ready_date)))] : []),
         row('info', 'fa-user', 'Vos coordonnées', esc([(v.name || '').trim(), (v.phone || '').trim()].filter(Boolean).join(', ') || 'À compléter')),
         row('pay', 'fa-wallet', 'Paiement', esc(payName()))].join('');
+      if (sum.dataset.h !== html) { sum.innerHTML = html; sum.dataset.h = html; } // même raison que la barre d'étapes
     }
     const paintRecap = () => {
       el.querySelector('#recap').innerHTML = cartLines().map(l => `<div><span>${l.qty} × ${esc(l.p.name)}</span><b>${money(l.p.price * l.qty)}</b></div>`).join('')
@@ -396,7 +403,7 @@
         + `<div class="recap-total"><span>${S.zones.length || mode() === 'pickup' ? 'Total à payer' : S.promo ? 'Total des produits' : 'Sous-total'}</span><b>${money(due())}</b></div>`
         + (mode() === 'pickup' ? '<div class="recap-ship"><span>Retrait sur place</span><b>gratuit</b></div>'
           : S.zones.length ? `<div class="recap-ship"><span>Livraison, à régler au livreur${f.elements.zone.value && f.elements.zone.value !== '__other' ? ', ' + esc(f.elements.zone.value) + (zoneOf(f.elements.zone.value) ? ' (' + esc(zoneOf(f.elements.zone.value).name) + ')' : '') : ''}</span><b>${fee() === null ? (f.elements.zone.value === '__other' ? 'à confirmer' : 'selon le quartier') : fee() ? money(fee()) : 'offerte'}</b></div>` : '');
-      el.querySelector('#sendOrder').innerHTML = sendLabel(); paintMode(); paintPay(); paintSteps(); if (cur === 'recap') paintSum();
+      const so = el.querySelector('#sendOrder'), sl = sendLabel(); if (so.dataset.h !== sl) { so.innerHTML = sl; so.dataset.h = sl; } paintMode(); paintPay(); paintSteps(); if (cur === 'recap') paintSum();
     };
     function paintPay() {
       const k = f.querySelector('[name=pay]:checked')?.value || 'cash_on_delivery'; S.pay = k; const box = el.querySelector('#momoBox');
@@ -473,7 +480,7 @@
       const mobile = ['mtn_momo', 'airtel_money'].includes(pay), md = mobile ? (modesOf(pay).includes(v.momomode) ? v.momomode : modesOf(pay)[0]) : '';
       const online = (pay === 'card' && onlineOn('card')) || md === 'online';   // V54 : paiement en ligne SasPay
       const momoApi = md === 'api';
-      const btn = el.querySelector('#sendOrder'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Envoi en cours…';
+      const btn = el.querySelector('#sendOrder'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Envoi en cours…'; btn.dataset.h = '';
       if (online) {   // Moyen fermé chez SasPay : on le dit AVANT d'enregistrer la commande
         try { const { data: c } = await sb.functions.invoke('myra-saspay', { body: { action: 'config' } });
           if (c?.open && c.open[pay] === false) { btn.disabled = false; btn.innerHTML = sendLabel(); err.textContent = `${pay === 'card' ? 'Le paiement par carte' : PROV(pay)} n’est pas encore disponible en ligne. Choisissez un autre moyen de paiement.`; err.hidden = false; return; }
@@ -557,8 +564,14 @@
     sheet(`${closeBtn}<div class="ok">
       <span class="ok-ico"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
       <h2>Merci ${esc(v.name.trim().split(' ')[0])}, commande reçue !</h2>
-      <p>Votre numéro de commande</p><p class="ok-num">${esc(r.order_number)}</p>
-      <p class="ok-total">Total à payer : <b>${money(r.total)}</b>${Number(r.discount) ? ` <small class="muted">(remise ${money(r.discount)} incluse)</small>` : ''}</p>
+      <p class="ok-sub">Votre commande est bien enregistrée. Gardez son numéro pour la suivre.</p>
+      <div class="ok-tab">
+        <div class="ok-row"><span>N° de commande</span><b class="ok-num">${esc(r.order_number)}</b><button type="button" class="ok-copy" id="okCopy" aria-label="Copier le numéro de commande"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></div>
+        <div class="ok-row ok-total"><span>Total à payer</span><b>${money(r.total)}</b></div>
+        ${Number(r.discount) ? `<div class="ok-row"><span>Remise incluse</span><b>− ${money(r.discount)}</b></div>` : ''}
+        <div class="ok-row"><span>Réception</span><b>${r.fulfillment === 'pickup' ? 'Retrait sur place' : 'Livraison à domicile'}</b></div>
+        <div class="ok-row"><span>Date</span><b>${esc(new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}</b></div>
+      </div>
       ${Number(r.delivery_fee) ? `<p class="ok-pay ship"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Livraison : <b>${money(r.delivery_fee)}</b> à régler directement au livreur à la réception.</p>` : ''}
       ${r.payment_status === 'paid' ? `<p class="ok-pay"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paiement ${r.payment_method === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo'} reçu. Merci !</p>` : ''}
       ${r.momo_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.momo_error)} Vous pouvez payer au code marchand <b>${esc(S.shop.momo_code || '')}</b> puis nous envoyer la référence sur WhatsApp.</p>` : ''}
@@ -573,6 +586,7 @@
       ${r.fulfillment !== 'pickup' && navigator.geolocation ? `<button type="button" class="btn btn-ghost full" id="okGeo"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Partager ma position pour faciliter la livraison</button>` : ''}
       <a class="btn btn-line full" href="commande.html?n=${encodeURIComponent(r.order_number)}"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Suivre ma commande</a>
       <button type="button" class="btn btn-ghost full" data-close>Continuer mes achats</button></div>`, 'side');
+    layer.querySelector('#okCopy')?.addEventListener('click', () => { const ok = () => toast('Numéro de commande copié'); try { navigator.clipboard.writeText(r.order_number).then(ok, () => toast(r.order_number)); } catch (_) { toast(r.order_number); } });
     layer.querySelector('#okGeo')?.addEventListener('click', e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Localisation…';
       navigator.geolocation.getCurrentPosition(async p => { const { data: saved, error } = await sb.rpc('set_order_location', { p_number: r.order_number, p_phone: v.phone, p_lat: p.coords.latitude, p_lng: p.coords.longitude });
           b.innerHTML = error || saved === false ? 'Position non envoyée : réessayez depuis « Suivre ma commande »' : '<i class="fa-solid fa-check" aria-hidden="true"></i> Position partagée : le livreur viendra directement chez vous'; },
@@ -583,16 +597,20 @@
   function toast(msg) { let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
 
   /* ---------- Catalogue ---------- */
+  /* V65 : carte produit « grande marque » : photo sur fond ivoire, catégorie, nom, note, disponibilité et poids,
+     prix bien visible, bouton plein « Ajouter au panier » et lien WhatsApp. Mêmes données réelles qu'avant. */
+  const dot = t => { t = String(t || '').trim(); return t && !/[.!?…]$/.test(t) ? t + '.' : t; };
+  const fr1 = n => Number(n || 0).toFixed(1).replace('.', ',');
   const card = (p, rank) => `<article class="card">
       <button type="button" class="card-hit" data-open="${esc(p.id)}" aria-label="${esc(p.name)}, ${money(p.price)}"></button>
       ${rank ? `<span class="rank" aria-hidden="true">${rank}</span>` : ''}
-      <div class="card-media">${thumb(p, 'card-img')}${!p.available ? '<span class="tag">Sur commande</span>' : p.bundle ? '<span class="tag gift"><i class="fa-solid fa-gift" aria-hidden="true"></i> Coffret</span>' : p.is_new ? '<span class="tag new">Nouveau</span>' : ''}</div>
+      <div class="card-media">${thumb(p, 'card-img')}${!p.available ? '<span class="tag">Sur commande</span>' : p.bundle ? '<span class="tag gift"><i class="fa-solid fa-gift" aria-hidden="true"></i> Coffret</span>' : p.is_new ? '<span class="tag new">Nouveau</span>' : ''}<span class="card-look" aria-hidden="true"><i class="fa-regular fa-eye"></i> Voir le produit</span></div>
       <div class="card-body">
         ${p.category ? `<small class="card-cat">${esc(p.category)}</small>` : ''}
         <h3>${esc(p.name)}</h3>
+        ${p.reviews ? `<p class="card-rate">${stars(p.rating)} <span>${fr1(p.rating)}, ${p.reviews} avis</span></p>` : ''}
         ${rank ? '' : metaHtml(p, 'card-meta')}
         ${p.description && !rank ? `<p class="card-desc">${esc(p.description)}</p>` : ''}
-        ${p.reviews ? `<p class="card-rate">${stars(p.rating)} <span>${p.reviews} avis</span></p>` : ''}
         <p class="price">${money(p.price)}<small>${p.unit ? '/ ' + esc(p.unit) : ''}</small></p>
         ${S.shop.open !== false ? `<div class="card-acts"><button type="button" class="add" data-add="${esc(p.id)}"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>${!rank && S.wa ? `<a class="card-wa" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a>` : ''}</div>` : ''}
       </div></article>`;
@@ -636,7 +654,7 @@
   function paintGrid() {
     const q = S.q.trim().toLowerCase();
     const list = S.products.filter(p => (!S.cat || p.category_id === S.cat) && (!q || (p.name + ' ' + (p.description || '') + ' ' + (p.category || '')).toLowerCase().includes(q)));
-    $('#grid').classList.toggle('few', list.length > 0 && list.length <= 2);
+    $('#grid').classList.toggle('few', list.length > 0 && list.length <= 2); $('#grid').classList.toggle('one', list.length === 1);
     $('#grid').innerHTML = list.slice(0, S.limit).map(p => card(p)).join('') || `<div class="none"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><p>${S.products.length ? 'Aucun produit ne correspond à votre recherche.' : 'Nos produits arrivent très bientôt.'}</p></div>`;
     $('#moreBtn').hidden = list.length <= S.limit; $('#moreBtn').textContent = `Voir plus (${list.length - S.limit})`;
     $('#catSub').textContent = `${list.length} produit${list.length > 1 ? 's' : ''}${S.cat ? ', ' + (S.categories.find(c => c.id === S.cat)?.name || '') : ''}`;
@@ -647,7 +665,7 @@
     const rated = S.products.filter(p => p.reviews); const avg = rated.length ? rated.reduce((n, p) => n + p.rating * p.reviews, 0) / rated.reduce((n, p) => n + p.reviews, 0) : 0;
     art.querySelectorAll('.ha-badge,.ha-rate').forEach(x => x.remove());
     if (isFinite(minPrice)) art.insertAdjacentHTML('beforeend', `<div class="ha-badge">À partir de<b>${money(minPrice)}</b></div>`);
-    if (avg) art.insertAdjacentHTML('beforeend', `<div class="ha-rate"><i class="fa-solid fa-star" aria-hidden="true"></i> ${avg.toFixed(1)} / 5, ${rated.reduce((n, p) => n + p.reviews, 0)} avis</div>`);
+    if (avg) art.insertAdjacentHTML('beforeend', `<div class="ha-rate"><i class="fa-solid fa-star" aria-hidden="true"></i> ${fr1(avg)} / 5, ${rated.reduce((n, p) => n + p.reviews, 0)} avis</div>`);
     // Image d'accueil choisie dans Paramètres : affichée en bannière, en entier (pas de texte coupé sur téléphone)
     const bn = $('#brandBanner');
     if (S.shop.hero_image) { if (bn.dataset.src !== S.shop.hero_image) { bn.innerHTML = `<img src="${esc(S.shop.hero_image)}" width="1600" height="533" alt="${esc(S.company.name || 'Les Saveurs de Myra')}, la Marinade Universelle" loading="lazy" decoding="async">`; bn.dataset.src = S.shop.hero_image; } bn.hidden = false; }
@@ -655,22 +673,25 @@
   }
   const promoLabel = pr => pr.type === 'percent' ? `− ${Number(pr.value)} %` : `− ${money(pr.value)}`;
   function usePromo(code) { S.promoCode = code; toast(`Code ${code} : il sera appliqué à votre commande`); $('#produits').scrollIntoView({ behavior: 'smooth' }); }
+  /* V65 : l'offre à durée limitée a son propre bandeau (compte à rebours) : elle n'est pas répétée dans les bannières */
+  const cdPromo = () => S.promos.filter(x => x.ends_at && new Date(x.ends_at) - Date.now() < 100 * 864e5).sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
   function paintPromos() {
-    const imgs = S.products.filter(p => p.image).map(p => p.image);
-    const banners = S.promos.slice(0, 2).map((pr, i) => ({ chip: promoLabel(pr) + (Number(pr.min_order) ? ` dès ${money(pr.min_order)}` : ''), title: pr.name, text: pr.description || 'Offre valable sur toute la boutique.', code: pr.code, img: imgs[i] || imgs[0] }));
+    const imgs = S.products.filter(p => p.image).map(p => p.image), shown = cdPromo();
+    const banners = S.promos.filter(pr => pr !== shown).slice(0, 2).map((pr, i) => ({ chip: promoLabel(pr) + (Number(pr.min_order) ? ` dès ${money(pr.min_order)}` : ''), title: pr.name, text: pr.description || 'Offre valable sur toute la boutique.', code: pr.code, img: imgs[i] || imgs[0] }));
     const defaults = [{ chip: 'Made in Congo', title: 'Une cuillère suffit.', text: 'La marinade naturelle qui révèle le goût de vos plats : poulet, poisson, viandes, grillades.', icon: 'fa-leaf', img: imgs[0] }, { chip: 'Brazzaville', title: 'Livré chez vous', text: S.shop.delivery || 'Livraison à domicile, frais confirmés par téléphone.', icon: 'fa-motorcycle', img: imgs[1] }];
     while (banners.length < 2) banners.push(defaults[banners.length]);
-    $('#promos').innerHTML = banners.map((b, i) => `<div class="promo ${i ? 'mint' : ''}"><div class="promo-txt"><span class="promo-chip">${esc(b.chip)}</span><h3>${esc(b.title)}</h3><p>${esc(b.text)}</p>${b.code ? `<span class="promo-code">${esc(b.code)}</span><button type="button" class="btn btn-green btn-sm" data-code="${esc(b.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>` : `<a class="btn btn-green btn-sm" href="#produits">Découvrir <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>`}</div>${b.img ? `<img class="promo-img" src="${esc(b.img)}" alt="" loading="lazy">` : `<i class="fa-solid ${b.icon || 'fa-tag'} promo-ico" aria-hidden="true"></i>`}</div>`).join('');
+    // V65 : texte et photo côte à côte (la photo ne recouvre plus jamais le texte, sur téléphone elle passe au-dessus)
+    $('#promos').innerHTML = banners.map((b, i) => `<article class="promo ${i ? 'mint' : ''}"><div class="promo-txt"><span class="promo-chip">${esc(b.chip)}</span><h3>${esc(b.title)}</h3><p>${esc(b.text)}</p>${b.code ? `<p class="promo-act"><span class="promo-code">${esc(b.code)}</span><button type="button" class="btn btn-green btn-sm" data-code="${esc(b.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></p>` : `<a class="btn btn-green btn-sm" href="#produits">Découvrir <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>`}</div><div class="promo-art">${b.img ? `<img class="promo-img" src="${esc(b.img)}" alt="" loading="lazy" decoding="async">` : `<i class="fa-solid ${b.icon || 'fa-tag'} promo-ico" aria-hidden="true"></i>`}</div></article>`).join('');
     $('#promos').querySelectorAll('[data-code]').forEach(b => b.onclick = () => usePromo(b.dataset.code));
-    $('#navPromo').hidden = !S.promos.length;
+    $('#navPromo').hidden = !S.promos.length; $('#navPromo').setAttribute('href', shown ? '#compte' : '#offres');
   }
   let cdTimer = null;
   function paintCountdown() {
     clearInterval(cdTimer);
-    const pr = S.promos.filter(x => x.ends_at && new Date(x.ends_at) - Date.now() < 100 * 864e5).sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
+    const pr = cdPromo();
     $('#compte').hidden = !pr; if (!pr) return;
     const img = (S.products.find(p => p.image) || {}).image;
-    $('#countdown').innerHTML = `<div class="cd-card"><span class="promo-chip">${esc(promoLabel(pr))}, offre limitée</span><h2>${esc(pr.name)}</h2><p>${esc(pr.description || 'Profitez-en avant la fin de l’offre !')}</p><div class="cd" id="cd" role="timer" aria-live="off"></div><p class="muted">Code <span class="promo-code">${esc(pr.code)}</span></p><button type="button" class="btn btn-green" data-code="${esc(pr.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div><div class="cd-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : '<img src="assets/logo-les-saveurs-de-myra-256.webp" alt="" style="width:50%;border-radius:50%">'}</div>`;
+    $('#countdown').innerHTML = `<div class="cd-card"><div class="cd-head"><span class="promo-chip">${esc(promoLabel(pr))}, offre limitée</span><h2>${esc(pr.name)}</h2><p>${esc(dot(pr.description || 'Profitez-en avant la fin de l’offre !'))}${Number(pr.min_order) ? ` Valable dès ${money(pr.min_order)} d’achats.` : ''}</p></div><div class="cd" id="cd" role="timer" aria-live="off"></div><div class="cd-foot"><p class="cd-code">Code <span class="promo-code">${esc(pr.code)}</span></p><button type="button" class="btn btn-yellow" data-code="${esc(pr.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div></div><div class="cd-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<img src="assets/logo-les-saveurs-de-myra-256.webp" alt="" style="width:50%;border-radius:50%">'}</div>`;
     $('#countdown [data-code]').onclick = () => usePromo(pr.code);
     const tick = () => { let t = Math.max(0, Math.floor((new Date(pr.ends_at) - Date.now()) / 1000)); const d = Math.floor(t / 86400); t %= 86400; const h = Math.floor(t / 3600); t %= 3600; const m = Math.floor(t / 60), sec = t % 60; const f = n => String(n).padStart(2, '0');
       $('#cd').innerHTML = [[f(d), 'Jours'], [f(h), 'Heures'], [f(m), 'Minutes'], [f(sec), 'Secondes']].map(([v, l], i) => `${i ? '<span>:</span>' : ''}<div><b>${v}</b><small>${l}</small></div>`).join(''); if (!t) clearInterval(cdTimer); };
@@ -680,6 +701,83 @@
     const list = S.products.length < 3 ? [] : S.popular.map(byId).filter(Boolean).slice(0, 4);
     $('#populaires').hidden = !list.length; $('#navPop').hidden = !list.length; if (!list.length) return;
     $('#popGrid').innerHTML = list.map((p, i) => card(p, i + 1)).join(''); bindCards($('#popGrid'));
+  }
+
+  /* ---------- V65 : sections « grande marque », toutes construites avec les données réelles de la boutique ---------- */
+  const PAYSHORT = { cash_on_delivery: 'Espèces', mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', card: 'Carte bancaire' };
+  const cap = t => { t = String(t || '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  // Bandeau de réassurance : frais dès le tarif le plus bas, livraison offerte, moyens de paiement, horaires
+  /* V66 : mêmes informations réelles pour le bandeau de réassurance et la fiche produit (réglages de la boutique) */
+  function assureData() {
+    const free = Number(S.shop.free_delivery_from || 0), fees = S.zones.map(z => Number(z.fee)).filter(n => n >= 0), pays = PAYS();
+    const cod = pays.some(x => x[0] === 'cash_on_delivery'), others = pays.filter(x => x[0] !== 'cash_on_delivery').map(x => PAYSHORT[x[0]] || x[1]);
+    return { free, ship: fees.length ? `À Brazzaville, dès ${money(Math.min(...fees))} selon le quartier` : 'À Brazzaville, frais confirmés par téléphone',
+      payB: cod ? 'Paiement à la livraison' : 'Paiement sécurisé', pay: others.length ? (cod ? 'Ou par ' : '') + others.join(', ') : 'Espèces ou Mobile Money au livreur' };
+  }
+  function paintAssure() {
+    const d = assureData();
+    $('#asShip').textContent = d.ship;
+    $('#asFreeLi').hidden = !d.free; $('#asFree').textContent = d.free ? `Dès ${money(d.free)} d’achats` : '';
+    $('#asPayB').textContent = d.payB; $('#asPay').textContent = d.pay;
+    $('#asHours').textContent = S.shop.hours ? cap(S.shop.hours) : 'Par WhatsApp et par téléphone';
+  }
+  function trustHtml() {
+    const d = assureData();
+    const rows = [['fa-truck-fast', 'Livraison à domicile', d.ship],
+      canPickup() && ['fa-store', 'Retrait gratuit sur place', S.shop.pickup_address ? cap(S.shop.pickup_address) : 'Adresse confirmée par téléphone'],
+      d.free && ['fa-gift', 'Livraison offerte', `Dès ${money(d.free)} d’achats`],
+      ['fa-hand-holding-dollar', d.payB, d.pay]].filter(Boolean);
+    return `<ul class="pd-trust" aria-label="Livraison et paiement">${rows.map(([i, t, x]) => `<li><i class="fa-solid ${i}" aria-hidden="true"></i><span><b>${esc(t)}</b><small>${esc(x)}</small></span></li>`).join('')}</ul>`;
+  }
+  // Composition : liste lue dans la fiche produit (composition, allergènes, conservation), rien n'est écrit en dur
+  function paintSavoir() {
+    const p = S.products.find(x => x.ingredients); $('#savoir').hidden = !p; $('#navSavoir').hidden = !p; if (!p) return;
+    const cat = S.categories.find(c => c.id === p.category_id);
+    $('#svLead').textContent = (cat && cat.description) || p.description || '';
+    $('#svIng').innerHTML = String(p.ingredients).replace(/[.\s]+$/, '').split(/\s*,\s*/).filter(Boolean).map(x => `<li>${esc(cap(x))}</li>`).join('');
+    $('#svFacts').innerHTML = [['fa-leaf', '100 % naturelle', 'Sans arômes ni conservateurs artificiels'],
+      p.storage && ['fa-snowflake', 'Conservation', p.storage],
+      p.allergens && ['fa-circle-info', 'Allergène', 'Contient : ' + String(p.allergens).toLowerCase()],
+      ['fa-location-dot', 'Made in Congo', 'Produite au Congo-Brazzaville']].filter(Boolean)
+      .map(([i, t, d]) => `<li><i class="fa-solid ${i}" aria-hidden="true"></i><span><b>${esc(t)}</b>${esc(d)}</span></li>`).join('');
+  }
+  // Avis réels (même fonction publique que la fiche produit), seulement s'il y en a, jamais d'avis inventé
+  function loadHomeReviews() {
+    const p = S.products.filter(x => x.reviews).sort((a, b) => b.reviews - a.reviews)[0], sec = $('#avisClients'), A = window.MyraAvis;
+    if (!p || !A) { sec.hidden = true; $('#navAvis').hidden = true; return; }
+    if (sec.dataset.pid === p.id + ':' + p.reviews) return; sec.dataset.pid = p.id + ':' + p.reviews;
+    $('#avAll').onclick = () => openProduct(p.id);
+    sb.rpc('get_product_reviews', { p_product_id: p.id }).then(({ data, error }) => {
+      const s = data?.summary || {}, list = (data?.reviews || []).filter(r => String(r.comment || '').trim()).slice(0, 3);
+      if (error || !data || !s.count) { sec.hidden = true; $('#navAvis').hidden = true; return; }
+      const fd = v => v ? new Date(v).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      const nv = (data.reviews || []).filter(r => r.verified).length;
+      $('#avBody').classList.toggle('solo', !list.length);
+      $('#avBody').innerHTML = `<div class="av-sum"><b>${fr1(s.rating)}<small>/5</small></b><div class="av-sum-txt"><span class="av-stars">${A.stars(s.rating)}</span><span>${s.count} avis, ${esc(p.name)}</span>${nv ? `<small><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${nv} achat${nv > 1 ? 's' : ''} vérifié${nv > 1 ? 's' : ''}</small>` : ''}</div><button type="button" class="btn btn-ghost btn-sm" data-rate><i class="fa-regular fa-star" aria-hidden="true"></i> Donner mon avis</button></div>`
+        + list.map(r => `<figure class="av-card">${A.stars(r.rating, 'sm')}<blockquote>${esc(r.comment)}</blockquote><figcaption><span class="rv-av" aria-hidden="true">${esc(String(r.author || '?').slice(0, 1).toUpperCase())}</span><span><b>${esc(r.author || 'Client')}</b><small>${esc(fd(r.created_at))}${r.verified ? ', achat vérifié' : ''}</small></span></figcaption></figure>`).join('');
+      $('#avBody [data-rate]').onclick = () => openReviewForm(p);
+      sec.hidden = false; $('#navAvis').hidden = false;
+    }, () => { sec.hidden = true; });
+  }
+  // Questions fréquentes : chaque réponse vient des réglages de la boutique (tarifs, délais, paiement, retrait, fiche produit)
+  function paintFaq() {
+    const qa = [], free = Number(S.shop.free_delivery_from || 0), pays = PAYS(), p = S.products.find(x => x.storage || x.allergens || x.ingredients);
+    if (S.zones.length) qa.push(['Combien coûte la livraison ?', `<p>Les frais dépendent de votre quartier :</p><ul>${S.zones.map(z => `<li><b>${esc(z.name)}</b> : ${Number(z.fee) ? money(z.fee) : 'offerte'}${z.delay ? `, ${esc(String(z.delay).toLowerCase())}` : ''}</li>`).join('')}</ul>${free ? `<p>La livraison est offerte dès ${money(free)} d’achats.</p>` : ''}${canPickup() ? '<p>Le retrait sur place est gratuit.</p>' : ''}<p><button type="button" class="linkish" data-faq-tarifs>Voir la liste des quartiers</button></p>`]);
+    if (S.shop.delivery) qa.push(['Quand vais-je recevoir ma commande ?', `<p>${esc(S.shop.delivery)}</p><p>Au moment de commander, vous pouvez aussi choisir le jour de livraison souhaité.</p>`]);
+    if (pays.length) qa.push(['Comment puis-je payer ?', `<ul>${pays.map(([, l, , d]) => `<li><b>${esc(l)}</b> : ${esc(d)}</li>`).join('')}</ul>`]);
+    if (canPickup()) qa.push(['Puis-je venir chercher ma commande ?', `<p>Oui, le retrait sur place est gratuit${S.shop.pickup_address ? ` : ${esc(S.shop.pickup_address)}` : ''}.${S.shop.hours ? ` ${esc(cap(S.shop.hours))}.` : ''}</p>`]);
+    if (Number(S.shop.min_order) > 0) qa.push(['Y a-t-il un minimum de commande ?', `<p>Oui, le minimum de commande est de ${money(S.shop.min_order)}.</p>`]);
+    if (p?.storage) qa.push(['Comment conserver la marinade ?', `<p>${esc(p.storage)}</p>`]);
+    if (p?.allergens || p?.ingredients) qa.push(['Que contient la marinade ? Y a-t-il des allergènes ?', `${p.ingredients ? `<p>${esc(p.ingredients)}</p>` : ''}${p.allergens ? `<p><b>Allergène :</b> ${esc(p.allergens)}.</p>` : ''}`]);
+    qa.push(['Comment suivre ma commande ?', '<p>Après votre commande, vous recevez un numéro de commande. Saisissez-le avec votre numéro de téléphone sur la page <a href="commande.html">Suivre ma commande</a>.</p>']);
+    $('#faqList').innerHTML = qa.map(([q, a]) => `<details class="faq-it"><summary>${esc(q).replace(/ ([?!:;])/g, '&nbsp;$1')}<i class="fa-solid fa-plus" aria-hidden="true"></i></summary><div class="faq-a">${a}</div></details>`).join('');
+    $('#faqList').querySelectorAll('[data-faq-tarifs]').forEach(b => b.onclick = openTariffs);
+    $('#faq').hidden = !qa.length; $('#navFaq').hidden = !qa.length;
+  }
+  // Pied de page : moyens de paiement réellement proposés par la boutique
+  function paintFootPay() {
+    const pays = PAYS(); $('#footPay').hidden = !pays.length;
+    $('#footPay').innerHTML = `<span>Paiements acceptés</span>${pays.map(([k, , i]) => `<em><i class="fa-solid ${i}" aria-hidden="true"></i>${esc(PAYSHORT[k] || k)}</em>`).join('')}`;
   }
 
   function fill(data) {
@@ -709,7 +807,7 @@
     $('#socials').innerHTML = [['facebook', 'fa-facebook-f', 'Facebook'], ['instagram', 'fa-instagram', 'Instagram'], ['tiktok', 'fa-tiktok', 'TikTok']].filter(([k]) => /^https:\/\//.test(S.shop[k] || '')).map(([k, i, l]) => `<a href="${esc(S.shop[k])}" target="_blank" rel="noopener" aria-label="${l}"><i class="fa-brands ${i}" aria-hidden="true"></i></a>`).join('') + (S.wa ? `<a href="${esc(waLink('Bonjour'))}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>` : '');
     $('#searchCatLbl').textContent = catName();
     $('#closedBanner').hidden = S.shop.open !== false;
-    paintHero(); paintCats(); paintPromos(); paintChips(); paintGrid(); paintCountdown(); paintPopular(); paintCart(); productsJsonLd();
+    paintHero(); paintAssure(); paintCats(); paintPromos(); paintChips(); paintGrid(); paintCountdown(); paintPopular(); paintSavoir(); paintFaq(); paintFootPay(); paintCart(); productsJsonLd(); loadHomeReviews();
     const deep = new URLSearchParams(location.search).get('p'); if (deep && byId(deep) && !layer.firstChild) openProduct(deep);
     if (new URLSearchParams(location.search).has('panier') && !layer.firstChild && cartCount()) openCart();
     document.dispatchEvent(new CustomEvent('myra:catalog', { detail: { shop: S.shop, company: S.company, products: S.products, zones: S.zones, wa: S.wa } }));

@@ -35,7 +35,7 @@ srv.listen(0, async () => {
   await page.evaluate(() => { document.getElementById('modalRoot').innerHTML = ''; });
   const pay = DB.payments.find(p => p.sale_id === paid.id) || DB.payments[0];
   await page.evaluate(id => window.MyraApp.printReceipt(id), pay.id); await grab('Reçu de paiement', ['Reçu de paiement', 'Montant encaissé', 'Mode de paiement']);
-  await page.evaluate(() => window.MyraApp.printRecord('Grâce Mabiala', 'client', [['Nom', 'Grâce Mabiala'], ['Téléphone', '06 600 00 01'], ['Points', '<b>340</b>']])); await grab('Fiche client', ['Fiche · Client', 'Détails', 'Téléphone']);
+  await page.evaluate(() => window.MyraApp.printRecord('Grâce Mabiala', 'client', [['Nom', 'Grâce Mabiala'], ['Téléphone', '06 600 00 01'], ['Points', '<b>340</b>']])); await grab('Fiche client', ['Fiche, Client', 'Détails', 'Téléphone']);
   await page.evaluate(() => window.MyraApp.printList('customers', window.MyraApp.state.cache.customers || [])); await grab('Liste des clients', ['ligne']);
   const ev = DB.catering_events[0];
   await page.evaluate(e => window.MyraApp.runHooks('detailAction', 'ev-quote', 'catering', e), ev); await grab('Devis traiteur', [ev.status === 'quote' ? 'Devis traiteur' : 'Confirmation traiteur', 'Prestation traiteur par personne', 'Bon pour accord']);
@@ -56,7 +56,8 @@ srv.listen(0, async () => {
   await p2.click('.pub-sale-head'); const [pop] = await Promise.all([c2.waitForEvent('page'), p2.click('[data-print]')]); await pop.waitForTimeout(1500);
   await pop.waitForTimeout(1200); const t = await pop.evaluate(() => ({ kit: !!document.querySelector('.paper .hero'), text: document.body.innerText, logo: [...document.images].some(i => /assets\/logo-les-saveurs-de-myra\.png$/.test(i.src)) }));
   check('Espace client : facture au même gabarit (CSP stricte respectée)', t.kit && t.logo && /Reste à payer|Total/.test(t.text) && csp.length === 0, JSON.stringify({kit:t.kit,logo:t.logo,txt:t.text.slice(0,80)}) + ' ' + csp.join(' | ').slice(0, 250));
-  await pop.screenshot({ path: `${OUT}/Facture-espace-client-mobile.png`, fullPage: true });
+  // Capture seulement : dans Chromium sans écran, la fenêtre d'impression peut bloquer l'attente des polices ; la vérification reste faite ci-dessus
+  await pop.screenshot({ path: `${OUT}/Facture-espace-client-mobile.png`, fullPage: true, timeout: 15000 }).catch(e => console.log('Capture de la facture ignorée : ' + e.message.split('\n')[0]));
   await b.close(); srv.close();
   results.forEach(r => console.log(r.join(' · ')));
   const ok = results.filter(r => r[0].startsWith('OK')).length; console.log(`\n${ok}/${results.length} vérifications réussies`); process.exit(ok === results.length ? 0 : 1);
