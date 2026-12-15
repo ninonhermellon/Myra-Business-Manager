@@ -308,8 +308,11 @@
     const steps = () => STEPS.filter(x => x.on());
     let cur = steps()[0].id;
     function paintSteps() {
-      const list = steps(), i = Math.max(0, list.findIndex(x => x.id === cur));
-      el.querySelector('#ckSteps').innerHTML = list.map((x, k) => `<li><button type="button" data-goto="${x.id}" class="${x.id === cur ? 'on' : k < i ? 'done' : ''}" ${x.id === cur ? 'aria-current="step"' : ''}><b>${k + 1}</b><span>${esc(x.label)}</span></button></li>`).join('');
+      const list = steps(), i = Math.max(0, list.findIndex(x => x.id === cur)), bar = el.querySelector('#ckSteps'), ids = list.map(x => x.id).join(',');
+      // Audit V64 : les boutons ne sont recréés que si la liste des étapes change. Sinon un clic juste après une saisie
+      // était perdu (le champ quitté déclenche un nouvel affichage entre l'appui et le relâchement du doigt).
+      if (bar.dataset.ids !== ids) { bar.innerHTML = list.map((x, k) => `<li><button type="button" data-goto="${x.id}"><b>${k + 1}</b><span>${esc(x.label)}</span></button></li>`).join(''); bar.dataset.ids = ids; }
+      bar.querySelectorAll('[data-goto]').forEach((b, k) => { const on = list[k].id === cur; b.className = on ? 'on' : k < i ? 'done' : ''; if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
       el.querySelector('#ckSub').textContent = `Étape ${i + 1} sur ${list.length}, ${list[i].title}`;
       const last = i === list.length - 1;
       el.querySelector('#ckBack').textContent = i ? 'Retour' : 'Annuler';
@@ -384,11 +387,12 @@
     function paintSum() {
       const v = Object.fromEntries(new FormData(f)), pickup = mode() === 'pickup';
       const row = (step, icon, label, val) => `<div class="ck-row"><span class="opt-ico"><i class="fa-solid ${icon}" aria-hidden="true"></i></span><span class="opt-txt"><small>${label}</small><b>${val}</b></span>${steps().some(x => x.id === step) ? `<button type="button" class="linkish" data-goto="${step}">Modifier</button>` : '<span></span>'}</div>`;
-      el.querySelector('#ckSum').innerHTML = [
+      const sum = el.querySelector('#ckSum'), html = [
         row(canPickup() ? 'mode' : 'info', pickup ? 'fa-store' : 'fa-motorcycle', pickup ? 'Retrait sur place' : 'Livraison', pickup ? esc(S.shop.pickup_address || 'Adresse confirmée par téléphone') : esc([zoneVal(), (v.address || '').trim()].filter(Boolean).join(', ') || 'À compléter')),
         ...(v.batch ? [row('info', 'fa-calendar-check', 'Précommande', esc((pre.find(b => b.id === v.batch) || {}).title || 'Fournée') + ', prête le ' + esc(frDate((pre.find(b => b.id === v.batch) || {}).ready_date)))] : []),
         row('info', 'fa-user', 'Vos coordonnées', esc([(v.name || '').trim(), (v.phone || '').trim()].filter(Boolean).join(', ') || 'À compléter')),
         row('pay', 'fa-wallet', 'Paiement', esc(payName()))].join('');
+      if (sum.dataset.h !== html) { sum.innerHTML = html; sum.dataset.h = html; } // même raison que la barre d'étapes
     }
     const paintRecap = () => {
       el.querySelector('#recap').innerHTML = cartLines().map(l => `<div><span>${l.qty} × ${esc(l.p.name)}</span><b>${money(l.p.price * l.qty)}</b></div>`).join('')
@@ -396,7 +400,7 @@
         + `<div class="recap-total"><span>${S.zones.length || mode() === 'pickup' ? 'Total à payer' : S.promo ? 'Total des produits' : 'Sous-total'}</span><b>${money(due())}</b></div>`
         + (mode() === 'pickup' ? '<div class="recap-ship"><span>Retrait sur place</span><b>gratuit</b></div>'
           : S.zones.length ? `<div class="recap-ship"><span>Livraison, à régler au livreur${f.elements.zone.value && f.elements.zone.value !== '__other' ? ', ' + esc(f.elements.zone.value) + (zoneOf(f.elements.zone.value) ? ' (' + esc(zoneOf(f.elements.zone.value).name) + ')' : '') : ''}</span><b>${fee() === null ? (f.elements.zone.value === '__other' ? 'à confirmer' : 'selon le quartier') : fee() ? money(fee()) : 'offerte'}</b></div>` : '');
-      el.querySelector('#sendOrder').innerHTML = sendLabel(); paintMode(); paintPay(); paintSteps(); if (cur === 'recap') paintSum();
+      const so = el.querySelector('#sendOrder'), sl = sendLabel(); if (so.dataset.h !== sl) { so.innerHTML = sl; so.dataset.h = sl; } paintMode(); paintPay(); paintSteps(); if (cur === 'recap') paintSum();
     };
     function paintPay() {
       const k = f.querySelector('[name=pay]:checked')?.value || 'cash_on_delivery'; S.pay = k; const box = el.querySelector('#momoBox');
@@ -473,7 +477,7 @@
       const mobile = ['mtn_momo', 'airtel_money'].includes(pay), md = mobile ? (modesOf(pay).includes(v.momomode) ? v.momomode : modesOf(pay)[0]) : '';
       const online = (pay === 'card' && onlineOn('card')) || md === 'online';   // V54 : paiement en ligne SasPay
       const momoApi = md === 'api';
-      const btn = el.querySelector('#sendOrder'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Envoi en cours…';
+      const btn = el.querySelector('#sendOrder'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Envoi en cours…'; btn.dataset.h = '';
       if (online) {   // Moyen fermé chez SasPay : on le dit AVANT d'enregistrer la commande
         try { const { data: c } = await sb.functions.invoke('myra-saspay', { body: { action: 'config' } });
           if (c?.open && c.open[pay] === false) { btn.disabled = false; btn.innerHTML = sendLabel(); err.textContent = `${pay === 'card' ? 'Le paiement par carte' : PROV(pay)} n’est pas encore disponible en ligne. Choisissez un autre moyen de paiement.`; err.hidden = false; return; }

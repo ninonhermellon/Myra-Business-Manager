@@ -34,7 +34,8 @@ const orders = () => REQLOG.filter(x => x === 'RPC place_public_order').length;
 const fillOrder = async p => {
   await send(p); await p.waitForTimeout(200);
   await p.fill('[name=name]', 'Grâce Mabiala'); await p.fill('[name=phone]', '06 77 88 99 00'); await send(p); await p.waitForTimeout(200);
-  await p.fill('[name=address]', '12 rue Mbochis, près du marché'); await p.fill('[name=zone]', 'Poto-Poto'); await p.press('[name=zone]', 'Tab');
+  // Pas de touche Tab : comme un client, on appuie sur l'étape suivante juste après avoir tapé (le champ perd le focus à ce moment-là)
+  await p.fill('[name=address]', '12 rue Mbochis, près du marché'); await p.fill('[name=zone]', 'Poto-Poto');
 };
 
 srv.listen(0, async () => {
@@ -62,6 +63,11 @@ srv.listen(0, async () => {
     check('Début de commande compté', events().includes('debut_commande@boutique'), events().join(','));
     check('Champ piège présent, invisible et hors du parcours clavier', await p.$eval('#orderForm .hp input[name=site_web]', i => i.tabIndex === -1 && i.closest('.hp').getAttribute('aria-hidden') === 'true' && i.getBoundingClientRect().right < 0));
     await fillOrder(p);
+    // Barre d'étapes : un seul appui juste après la saisie suffit (le clic n'est plus perdu par le nouvel affichage)
+    const stepOnce = await p.evaluate(() => ({ cur: document.querySelector('#ckSteps [aria-current=step]')?.dataset.goto, field: document.activeElement?.name }));
+    await p.click('#ckSteps [data-goto="recap"]'); await p.waitForTimeout(250);
+    const stepAfter = await p.evaluate(() => ({ cur: document.querySelector('#ckSteps [aria-current=step]')?.dataset.goto, send: !document.getElementById('sendOrder').hidden, err: document.getElementById('formErr').hidden ? '' : document.getElementById('formErr').textContent }));
+    check('Barre d’étapes : un appui juste après la saisie passe au récapitulatif', stepOnce.field === 'zone' && stepAfter.cur === 'recap' && stepAfter.send && !stepAfter.err, JSON.stringify({ stepOnce, stepAfter }));
     await p.evaluate(() => { document.querySelector('[name=site_web]').value = 'http://spam.example'; });
     await p.waitForTimeout(3100); const o0 = orders(); await send(p); await p.waitForTimeout(600);
     check('Champ piège rempli (robot) : commande non envoyée au serveur, message neutre', orders() === o0 && /n’a pas pu être envoyée/.test(await p.textContent('#formErr')), await p.textContent('#formErr'));
