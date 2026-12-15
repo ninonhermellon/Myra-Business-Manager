@@ -312,15 +312,15 @@ body.md-locked{overflow:hidden}
 .foot-brand{display:inline-flex;align-items:center;gap:12px;margin-bottom:16px}
 .foot-brand:hover{text-decoration:none!important}
 .foot-brand img{width:48px;height:48px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgba(3,49,2,.08)}
-.foot-brand b{font-family:var(--head);font-size:20px;font-weight:800;color:#033102;letter-spacing:-.01em}
+.foot-brand b{font-family:var(--head);font-size:19px;font-weight:800;color:#033102;letter-spacing:-.01em;white-space:nowrap}
 .foot-coord{gap:8px!important}
 .foot-coord li{display:flex;align-items:flex-start;gap:10px;line-height:1.5}
 .foot-coord li>a{display:inline-flex;align-items:flex-start;gap:10px;min-height:24px}
 .foot-coord i{flex:0 0 16px;margin-top:3px;color:#054D05;font-size:14px;text-align:center}
-.foot-pay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:16px}
-.foot-pay>span{width:100%;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#033102}
-.foot-pay em{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#fff;font-style:normal;font-size:12.5px;color:#1C3A1E;box-shadow:0 0 0 1px rgba(3,49,2,.1)}
-.foot-pay i{color:#054D05;font-size:12px}
+.foot-pay{display:block;margin-top:14px;font-size:13.5px;line-height:1.6;color:#34463B}
+.foot-pay>span{font-weight:700;color:#033102}.foot-pay>span::after{content:" : "}
+.foot-pay em{font-style:normal}.foot-pay em:not(:last-child)::after{content:", "}
+.foot-pay i{display:none}
 .news-form{margin:0}
 .news-row{display:flex;gap:8px;max-width:420px}
 .news-row input{flex:1 1 auto;min-width:0;height:44px;padding:0 14px;border:1.5px solid #5E7A5E;border-radius:10px;background:#fff;color:#102510;font:inherit;font-size:14.5px}
@@ -341,5 +341,7 @@ body.md-locked{overflow:hidden}
 .socials a:hover{background:#E49B12}.socials a:hover i{color:#033102}
 @media (max-width:699px){.foot-bottom{flex-direction:column-reverse;align-items:flex-start}.news-row{max-width:none}}
 @media (min-width:700px){.foot-grid{grid-template-columns:1.2fr 1fr 1fr;grid-template-areas:"id nl nl" "c1 c2 c3";gap:36px 32px}}
-@media (min-width:1080px){.foot-grid{grid-template-columns:1.25fr .9fr .9fr .9fr 1.45fr;grid-template-areas:"id c1 c2 c3 nl";gap:32px;padding:56px 0 40px}}
+@media (min-width:1080px){.foot-grid{grid-template-columns:1.5fr .9fr .95fr .85fr 1.45fr;grid-template-areas:"id c1 c2 c3 nl";gap:32px;padding:56px 0 40px}}
+/* Le bouton WhatsApp flottant ne recouvre pas le bas du pied de page */
+@media (max-width:1279px){body:has(.wa-float:not([hidden])) .foot-bottom{padding-bottom:calc(88px + env(safe-area-inset-bottom))}}
 @media print{.foot{display:none!important}}
