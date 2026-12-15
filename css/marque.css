@@ -120,3 +120,20 @@
 .mq-ico{border-radius:14px;background:var(--mint);color:var(--green)}
 .mq-why-item,.mq-product{border-radius:18px;border-color:#ECEEE8}
 .mq-cta h2{font-weight:800;letter-spacing:-.03em}
+
+/* ===================================================================================
+   V75 : audit « site fait par IA » (15 déc. 2026), page de la marque (/marinade)
+   =================================================================================== */
+/* Critère 4 et 18 : surtitres en casse normale, sans espacement forcé */
+.eyebrow,.mq-hero .kicker{letter-spacing:0;text-transform:none}
+/* Critère 1 : surtitre du bandeau d'accueil en texte simple */
+.mq-hero .kicker{background:none;border:0;padding:0}
+/* Critère 19 : bandeau final en vert profond uni */
+.mq-cta{background:#033102}
+/* Critère 7 : mot souligné d'un seul trait, sans surlignage jaune */
+.mq-spoon-txt h2 em{background:none;color:inherit}
+/* Critère 16 : grands panneaux à 24 px */
+.marque .btn{border-radius:12px}
+/* Critère 1 : points forts du bandeau en ligne simple, sans capsules */
+.mq-pills{gap:8px 22px}
+.mq-pills li{padding:0;border:0;border-radius:0;background:none}

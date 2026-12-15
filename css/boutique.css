@@ -992,3 +992,47 @@ body.has-cartbar .wa-float{bottom:92px}
 .bq #offres.pt0{padding-top:24px!important}
 .bq #compte[hidden]+#offres.pt0{padding-top:48px!important}
 .bq .grid.few .price small,.bq .grid:not(.few) .price small{display:inline;margin:0 0 0 4px}
+
+/* ===================================================================================
+   V75 : audit « site fait par IA » (15 déc. 2026). Corrections ciblées, ajoutées en fin de feuille
+   pour être relues et retirées d'un bloc si besoin.
+   Échelle des arrondis : 8 px (petits éléments), 12 px (boutons, champs), 18 px (cartes), 24 px (grands panneaux).
+   La forme pilule reste réservée aux petites étiquettes d'état (Nouveau, nombre d'articles) et aux avatars.
+   =================================================================================== */
+/* Critère 4 et 18 : slogan sous le logo en casse normale, sans espacement forcé */
+.bq .brand small{letter-spacing:0;font-weight:600;text-transform:none;font-size:12.5px}
+/* Critère 1 et 13 : le compteur de produits devient une simple ligne de texte, plus une pilule */
+.bq .sec-head small{display:block;width:auto;padding:0;border-radius:0;background:none!important;font:600 14px var(--body);letter-spacing:0;color:var(--bq-muted);margin:0 0 6px}
+/* Critère 7 : un seul vert pour les titres de section (fin des titres bicolores) */
+.bq .sec-head h2 em,.bq .sec-head h2 span{color:inherit}
+/* Critère 16 : boutons à 12 px, cartes à 18 px, grands panneaux à 24 px */
+.bq .btn{border-radius:12px}
+.bq .card,.bq .tile,.bq .step,.bq .as-list li,.bq .promo,.bq .tarif,.bq .faq details,.bq .av-card{border-radius:18px}
+.bq .tile-img,.bq .promo-art{border-radius:12px}
+.bq .hero-pro .hero-grid,.bq .sv-grid,.bq .cd-card,.bq .track-cta{border-radius:24px}
+/* Critère 19 : bandeau d'accueil en vert profond uni (plus de dégradé) */
+.bq .hero-pro .hero-grid{background:#033102}
+/* Critère 1 : surtitre du bandeau d'accueil en texte simple, sans capsule blanche */
+.bq .hero-pro .kicker{background:none;padding:0;border-radius:0;color:#E6F0E5;font-weight:600;font-size:14px;letter-spacing:0}
+/* Critère 1 et 5 : les trois garanties du bandeau en ligne simple, sans capsules blanches
+   (corrige aussi le débordement horizontal vu à 500 px : « Livraison » était coupé) */
+.bq .hero-pro .trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:26px}
+.bq .hero-pro .trust li{flex:0 1 auto;padding:0;border-radius:0;background:none;gap:10px}
+.bq .hero-pro .trust i{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.1);color:#E49B12;font-size:14px}
+.bq .hero-pro .trust b{color:#fff}
+.bq .hero-pro .trust span,.bq .hero-pro .trust small{color:#CFE0CE}
+/* Critère 1 : menu principal, l'onglet actif est souligné au lieu d'être une capsule verte */
+@media (min-width:861px){
+  .bq .nav a{border-radius:8px}
+  .bq .nav a.on{background:none;color:var(--bq-green);box-shadow:inset 0 -2px 0 #E49B12;border-radius:0}
+}
+/* Critère 7 : idées recettes, une seule teinte au lieu de cinq couleurs pastel */
+.bq .t-poulet,.bq .t-poisson,.bq .t-viande,.bq .t-grill,.bq .t-famille{--t-bg:#EAF2E9;--t-fg:#054D05}
+/* Critère 1 : étiquettes des offres en texte simple */
+.bq .promo-chip{background:none!important;padding:0;border-radius:0;color:#054D05;font-weight:700;box-shadow:none}
+/* Critère 5 : les étapes gardent leur numéro (vrai déroulé), l'icône répétée est retirée */
+.bq .step i{display:none}
+.bq .step .n{position:static;margin-bottom:12px;border-radius:10px}
+/* Critère 17 : le code promo garde une police à chasse fixe (c'est un code à recopier), sans cadre pointillé */
+.bq .promo-code,.bq .cd-card .promo-code{border-style:solid}
+.bq .sv-art{border-radius:18px}
