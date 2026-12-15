@@ -1,0 +1,27 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Aperçu caisse et étiquettes</title>
+<link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/all.min.css"><link rel="stylesheet" href="css/app.css">
+<style>.ap-tabs{display:flex;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid #e6ece7;position:sticky;top:0;z-index:5}.ap-tabs button{border:1px solid #dfe6e1;background:#fff;border-radius:999px;padding:8px 14px;font:600 13px 'DM Sans',sans-serif;cursor:pointer}.ap-tabs button.on{background:#033102;color:#fff;border-color:#033102}.ap-note{font-size:12px;color:#78847b;margin-left:auto;align-self:center}.content{padding:18px}</style></head>
+<body><div class="ap-tabs"><button data-p="pos" class="on">Caisse</button><button data-p="labels">Étiquettes</button><button data-p="sale">Client d’une vente</button><span class="ap-note">Aperçu avec des données fictives</span></div>
+<div class="app-shell"><main class="main"><section id="pageContent" class="content"></section></main></div><div id="modalRoot"></div><div id="toastRoot" class="toast-root"></div>
+<script src="vendor/qrcode-generator-1.4.4/qrcode.js"></script>
+<script>
+const DB={products:[{id:'p500',name:'Marinade Universelle 500g',unit:'Pot',sale_price:1500,stock_quantity:30,barcode:'2000000000015',alt_barcodes:['MYR-MU-500-001'],sku:'MU500',is_active:true,category_id:'c1',allergens:null,storage_instructions:'À conserver au frais après ouverture.'},
+{id:'p1k',name:'Marinade Universelle 1Kg',unit:'Pot',sale_price:3000,stock_quantity:12,barcode:'2000000000022',alt_barcodes:[],sku:'MU1000',is_active:true,category_id:'c1'}],
+product_categories:[{id:'c1',name:'Marinades'}],
+customers:[{id:'k1',full_name:'Cliente Exemple',phone:'06 000 00 01',address:'Moungali'},{id:'k2',full_name:'Client Démonstration',phone:'05 000 00 02',address:'Bacongo'},{id:'k3',full_name:'Restaurant Essai',phone:null,address:'Poto-Poto'}],
+product_lots:[{id:'l1',lot_number:'151226',product_id:'p500',expiry_date:'2027-03-15',production_date:'2026-12-15'}]};
+function from(t){const st={op:'s'};const run=()=>{if(st.op==='i'){DB[t].push(st.b);return{data:null,error:null}}if(st.op==='u')return{data:null,error:null};return{data:JSON.parse(JSON.stringify(DB[t]||[])),error:null}};const b={select(){return b},eq(){return b},gt(){return b},order(){return b},limit(){return b},range(){return b},maybeSingle(){return b},insert(x){st.op='i';st.b=x;return b},update(x){st.op='u';return b},then(a,c){return Promise.resolve(run()).then(a,c)}};return b}
+async function rpc(n,a){if(n==='save_sale_customer'){const c={id:a.p_id,full_name:a.p_name,phone:a.p_phone,address:a.p_address};DB.customers.push(c);return{data:{...c,existing:false},error:null}}if(n==='pos_checkout'){const tot=a.p_items.reduce((s,i)=>s+DB.products.find(p=>p.id===i.product_id).sale_price*i.quantity,0)-a.p_discount;return{data:{id:a.p_client_id,sale_number:'VTE 20261215 ESSAI',total:tot,paid:Math.min(tot,a.p_received??tot),change:Math.max(0,(a.p_received||0)-tot),remaining:0,receipt_token:null},error:null}}return{data:null,error:{message:'Aperçu'}}}
+const store={};
+window.MyraApp={sb:{from,rpc},toast:(m,bad)=>{const r=document.getElementById('toastRoot');const d=document.createElement('div');d.className='toast'+(bad?' error':'');d.textContent=m;r.append(d);setTimeout(()=>d.remove(),3500)},state:{page:'pos',profile:{role:'owner'}},readOffline:k=>store[k]||null,writeOffline:(k,v)=>{store[k]=v},isNetworkError:()=>false,fetchAll:async f=>f(),getCompanyDocumentInfo:async()=>({name:'Les saveurs de Myra'}),navigate:p=>show(p),queueOfflineSale:async()=>{},offlineSaleData:async()=>({customers:[]}),openPrintWindow:()=>window.open('','_blank')};
+</script>
+<script src="js/ui-kit.js"></script><script src="js/ext/core.js"></script><script src="js/ext/codebarre.js"></script><script src="js/ext/client-vente.js"></script><script src="js/ext/tracabilite.js"></script><script src="js/ext/caisse-rapide.js"></script>
+<script>
+MyraApp.customerPickerHtml=k=>MyraCustomerPicker.html(k);
+MyraApp.bindCustomerPicker=(root,list,o)=>MyraCustomerPicker.bind(root,list,{...o,deps:{sb:MyraApp.sb,isNetworkError:()=>false,readOffline:MyraApp.readOffline,writeOffline:MyraApp.writeOffline}});
+const host=document.getElementById('pageContent');
+async function show(p){document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));host.innerHTML='';
+ if(p==='sale'){host.innerHTML=`<div class="modal" style="position:static;max-width:860px;margin:0 auto"><div class="modal-head"><h3>Nouvelle vente</h3></div><div class="modal-body"><div class="form-grid">${MyraApp.customerPickerHtml('sale')}<label class="field">Date de vente<input type="datetime-local"></label><label class="field">Type de vente<select><option>Vente comptant, paiement immédiat</option></select></label></div></div></div>`;MyraApp.bindCustomerPicker(host,DB.customers,{source:'Nouvelle vente'});return}
+ await MyraX.EXT.pages[p].render(host,MyraApp)}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>show(b.dataset.p));show(location.hash.slice(1)||'pos');
+</script></body></html>
