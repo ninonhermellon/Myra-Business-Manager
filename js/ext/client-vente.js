@@ -24,7 +24,7 @@
       </div>
       <div class="cpk-pane" data-pane="new" hidden><div class="cpk-grid">
         <label class="field">Nom complet<input class="cpk-name" maxlength="120" autocomplete="off" placeholder="Prénom et nom"></label>
-        <label class="field">Téléphone<input class="cpk-tel" type="tel" inputmode="tel" maxlength="30" autocomplete="off" placeholder="06 900 70 22"></label>
+        <label class="field">Téléphone<input class="cpk-tel" type="tel" inputmode="tel" maxlength="30" autocomplete="off" placeholder="06 000 00 00"></label>
         <label class="field">Adresse ou quartier<input class="cpk-addr" maxlength="300" autocomplete="off" placeholder="Quartier, rue, repère"></label>
         <label class="field">Adresse électronique<input class="cpk-mail" type="email" inputmode="email" maxlength="160" autocomplete="off" placeholder="Facultatif"></label></div>
         <p class="cpk-dup" hidden></p></div>

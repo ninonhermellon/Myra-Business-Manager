@@ -130,7 +130,7 @@
       const paint = () => {
         host.querySelectorAll('[data-fmt]').forEach(b => { const on = b.dataset.fmt === S.fmt; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
         $('#lbxPrice').checked = S.price; $('#lbxBrand').checked = S.brand;
-        const pages = ['a4_24', 'a4_65'].includes(S.fmt); $('.lbx-start').hidden = !pages; $('#lbxStart').max = FORMATS[S.fmt].perPage;
+        const pages = ['a4_24', 'a4_65'].includes(S.fmt); $('.lbx-start').hidden = !pages; $('#lbxBrand').closest('label').hidden = S.fmt === 'a4_65' || S.fmt === 'bt58'; $('#lbxStart').max = FORMATS[S.fmt].perPage;
         const p = chosen()[0] || list()[0];
         $('#lbxPrev').innerHTML = p ? `<div class="lbx-paper f-${S.fmt}">${S.fmt === 'bt58' ? `<div class="lb"><span class="lb-name">${esc(p.name)}</span>${S.price ? `<span class="lb-price">${money(p.sale_price)}</span>` : ''}<span class="lb-code">${ok(p) ? B.svg(p.barcode, { height: 40 }) : ''}</span></div>` : one(p, S.fmt)}</div>` : '';
         const n = count(), per = FORMATS[S.fmt].perPage, start = pages ? Math.max(1, Math.min(per, Number($('#lbxStart').value) || 1)) : 1;
