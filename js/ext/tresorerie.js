@@ -19,13 +19,15 @@
       const st = { account: '', days: 30, type: '' };
       host.innerHTML = X.head('Trésorerie', 'Vos comptes (espèces, MTN MoMo, banque), les apports, retraits, transferts et le rapprochement avec l’argent réellement présent.',
         (canMove() ? '<button type="button" class="btn light" id="trMove"><i class="fa-solid fa-right-left"></i> Apport, retrait, transfert</button>' : '') + (isBoss() ? '<button type="button" class="btn primary" id="trNew"><i class="fa-solid fa-plus"></i> Nouveau compte</button>' : ''))
-        + '<div id="trKpis"></div><div class="tr-accounts" id="trAccounts"></div>'
+        + '<div id="trKpis"></div><div id="trFy"></div><div class="tr-accounts" id="trAccounts"></div>'
         + `<section class="card"><div class="card-head"><h3><i class="fa-solid fa-list"></i> Mouvements</h3><button type="button" class="btn light sm" id="trCsv"><i class="fa-solid fa-file-csv"></i> CSV</button></div>
             <div class="tm-tools"><select id="trAcc" aria-label="Compte"><option value="">Tous les comptes</option></select>
             <select id="trDays" aria-label="Période"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option><option value="365">12 mois</option></select>
             <select id="trType" aria-label="Type"><option value="">Tous les types</option>${Object.entries(SRC).filter(([k]) => k !== 'sale').map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
             <div id="trList"></div></section>`;
-      let accounts = [], tx = [];
+      let accounts = [], tx = [], fy = null;
+      /* V68 : exercice en cours (solde reporté, entrées et sorties depuis le 1er janvier) */
+      async function loadFy() { try { fy = await X.fiscalYear(app); host.querySelector('#trFy').innerHTML = X.fiscalStrip(fy); } catch (_) { fy = null; } }
       async function loadAccounts() {
         const { data, error } = await app.sb.from('cash_accounts').select('*').order('created_at');
         if (error) return X.errorPanel(host.querySelector('#trAccounts'), error);
@@ -62,7 +64,7 @@
         const m = X.modal('Mouvement de trésorerie', `<div class="form-grid"><label class="field full-span">Opération<select name="kind">${Object.entries(T).map(([k, v]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
             <p class="muted small full-span" id="mvHelp"></p>
             <label class="field">Compte<select name="account">${opts(acc?.id)}</select></label><label class="field" id="mvTo">Vers le compte<select name="to">${opts(act.find(a => a.id !== acc?.id)?.id)}</select></label>
-            <label class="field">Montant (FCFA)<input name="amount" type="number" min="1" step="1" required inputmode="numeric"></label><label class="field">Date<input name="date" type="date" value="${X.today()}" max="${X.today()}"></label>
+            <label class="field">Montant (FCFA)<input name="amount" type="number" min="1" step="1" required inputmode="numeric"></label><label class="field">Date<input name="date" type="date" value="${X.today()}" max="${X.today()}"${fy && X.fiscalMinDate(fy) ? ` min="${X.fiscalMinDate(fy)}"` : ''}></label>
             <label class="field full-span">Motif<input name="note" maxlength="200" placeholder="Ex. : fonds de caisse de départ"></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true });
         const f = m.el.elements; const sync = () => { m.el.querySelector('#mvHelp').textContent = T[f.kind.value][1]; m.el.querySelector('#mvTo').hidden = f.kind.value !== 'transfer'; }; f.kind.onchange = sync; sync();
         m.el.onsubmit = async e => { e.preventDefault();
@@ -85,7 +87,7 @@
       host.querySelector('#trDays').onchange = e => { st.days = +e.target.value; loadTx(); };
       host.querySelector('#trType').onchange = e => { st.type = e.target.value; loadTx(); };
       host.querySelector('#trCsv').onclick = () => app.exportCsv('tresorerie', tx.map(t => ({ date: t.transaction_date, compte: accounts.find(a => a.id === t.cash_account_id)?.name, sens: t.direction === 'in' ? 'entrée' : 'sortie', montant: t.amount, type: SRC[t.source_type] || t.source_type, libelle: t.description })));
-      const refresh = async () => { await loadAccounts(); loadTx(); };
+      const refresh = async () => { await loadAccounts(); loadTx(); loadFy(); };
       refresh();
     }
   };

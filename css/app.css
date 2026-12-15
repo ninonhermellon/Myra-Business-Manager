@@ -3965,3 +3965,7 @@ html.is-offline #connectionDot{background:#DE7406!important}
   .pl-qty.low::after{content:" · Stock bas"}.pl-qty.out::after{content:" · Rupture"}.pl-qty.off::after{content:" · Indisponible"}
   .pl-qty.off{color:#6e7a72}
 }
+/* V68 : exercice comptable */
+.tm-state.lock{background:#ECEEEC;color:#3F4842}
+.fy-strip{margin:12px 0;cursor:default}.fy-strip .btn{flex:none}
+.fy-list{margin:6px 0 10px 18px;padding:0;display:grid;gap:4px}
