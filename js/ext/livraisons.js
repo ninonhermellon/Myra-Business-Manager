@@ -278,24 +278,132 @@
     }
   };
 
+  /* V71 : zones de livraison en cartes (nom de zone, prix, niveau de prix, quartiers), gestion complète des zones, prix et quartiers */
   EXT.pages.delivery_zones = {
     title: 'Zones de livraison',
     async render(host, app) {
       const edit = ['owner', 'admin', 'manager'].includes(app.state.profile?.role);
+      const ask = (msg, opts) => window.MyraUI?.confirm ? window.MyraUI.confirm(msg, opts) : Promise.resolve(window.confirm(msg));
+      const COL = [['green', 'Vert'], ['orange', 'Orange'], ['red', 'Rouge']];
+      const opened = new Set(); let data = [];
+      const fee = v => Number(v) ? money(v) : 'Offerte';
+      const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
+      const zoneErr = er => { const t = String(er?.message || ''); if (/delivery_zones_name_key|duplicate key/i.test(t)) return 'Une zone porte déjà ce nom.'; if (/appartient déjà/.test(t)) return t.replace(/\.$/, '') + ' : retirez le d’abord de l’autre zone.'; if (/fee_check/.test(t)) return 'Le prix ne peut pas être négatif.'; return X.explain(er); };
+      const save = async (id, row) => { const { error } = await app.sb.from('delivery_zones').update(row).eq('id', id); if (error) { app.toast(zoneErr(error), true); return false; } return true; };
       host.innerHTML = X.head('Zones de livraison', 'Tarifs de livraison à Brazzaville par zone. Le quartier du client donne la zone et les frais sont calculés automatiquement (boutique en ligne et application). Ces frais sont payés par le client directement au livreur : ils ne comptent jamais dans la caisse ni dans le total de la vente.', edit ? '<button type="button" class="btn primary" id="dzAdd"><i class="fa-solid fa-plus"></i> Ajouter une zone</button>' : '')
-        + '<div id="dzList" class="dz-grid"></div><section class="card" id="dzTest"></section><section class="card" id="dzFree"></section>';
+        + '<div id="dzList" class="dzc-list"></div><section class="card" id="dzTest"></section><section class="card" id="dzFree"></section>';
       const box = host.querySelector('#dzList');
+
+      function card(z, max) {
+        const areas = z.neighborhoods || []; const pct = max ? Math.max(6, Math.round(Number(z.fee || 0) / max * 100)) : 0; const open = opened.has(z.id);
+        return `<article class="dzc dzc-${esc(z.color || 'green')} ${z.is_active ? '' : 'is-off'}" data-id="${z.id}">
+          <span class="dzc-ico" aria-hidden="true"><i class="fa-solid ${z.is_active ? 'fa-truck-fast' : 'fa-pause'}"></i></span>
+          <div class="dzc-body">
+            <h3 class="dzc-title"><span>${esc(z.name)}</span> ${edit ? `<button type="button" class="dzc-price" data-fee title="Changer le prix">${fee(z.fee)}</button>` : `<b class="dzc-price">${fee(z.fee)}</b>`}</h3>
+            <p class="dzc-sub">${z.is_active ? esc(z.delay ? 'Livraison : ' + z.delay.charAt(0).toLowerCase() + z.delay.slice(1) : 'Délai non précisé') : 'Zone désactivée, elle n’est plus proposée aux clients'}</p>
+            <div class="dzc-bar" role="img" aria-label="Prix : ${pct} % de la zone la plus chère"><span style="width:${pct}%"></span></div>
+            <p class="dzc-meta">${areas.length ? plural(areas.length, 'quartier desservi', 'quartiers desservis') : 'Aucun quartier : ajoutez des quartiers pour que la zone soit proposée'}</p>
+            <div class="dzc-areas" ${open ? '' : 'hidden'}>
+              <ul>${areas.map(a => `<li><span>${esc(a)}</span>${edit ? `<button type="button" data-area-ed="${esc(a)}" title="Modifier ${esc(a)}" aria-label="Modifier ${esc(a)}"><i class="fa-solid fa-pen"></i></button><button type="button" data-area-del="${esc(a)}" title="Retirer ${esc(a)}" aria-label="Retirer ${esc(a)}"><i class="fa-solid fa-xmark"></i></button>` : ''}</li>`).join('') || '<li class="dzc-none">Aucun quartier pour le moment</li>'}</ul>
+              ${edit ? `<form class="dzc-add" data-area-add><input name="a" maxlength="60" placeholder="Nouveau quartier, ex. : Djiri" aria-label="Nouveau quartier pour ${esc(z.name)}" required><button type="submit" class="btn primary sm"><i class="fa-solid fa-plus"></i> Ajouter</button></form>` : ''}
+            </div>
+            <div class="dzc-act">
+              ${edit ? `<button type="button" class="dzc-link is-soft" data-on>${z.is_active ? 'Désactiver' : 'Activer'}</button>` : ''}
+              <button type="button" class="dzc-link" data-areas aria-expanded="${open}">${open ? 'Masquer les quartiers' : 'Voir les quartiers'}</button>
+              ${edit ? '<button type="button" class="dzc-link" data-ed>Modifier</button>' : ''}
+            </div>
+          </div>
+          ${edit ? `<button type="button" class="dzc-x" data-del title="Supprimer la zone" aria-label="Supprimer ${esc(z.name)}"><i class="fa-solid fa-xmark"></i></button>` : ''}
+        </article>`;
+      }
+
       async function load() {
-        X.loading(box);
-        const [{ data, error }, { data: shop }] = await Promise.all([app.sb.from('delivery_zones').select('*').order('sort_order').order('name'), app.sb.from('shop_settings').select('free_delivery_from,pickup_enabled,pickup_address').limit(1).maybeSingle()]);
+        if (!data.length) X.loading(box);
+        const [{ data: rows, error }, { data: shop }] = await Promise.all([app.sb.from('delivery_zones').select('*').order('sort_order').order('name'), app.sb.from('shop_settings').select('free_delivery_from,pickup_enabled,pickup_address').limit(1).maybeSingle()]);
         if (error) return X.errorPanel(box, error);
-        await window.MyraDelivery.load(app.sb);
-        box.innerHTML = (data || []).map(z => `<section class="card dz-card dz-${esc(z.color || 'green')} ${z.is_active ? '' : 'dz-off'}" data-id="${z.id}">
-            <div class="dz-head"><div><h3>${esc(z.name)}</h3><small class="muted">${esc(z.delay || '')}${z.is_active ? '' : ', désactivée'}</small></div><b class="dz-fee">${Number(z.fee) ? money(z.fee) : 'Offerte'}</b></div>
-            <p class="dz-areas">${(z.neighborhoods || []).length ? z.neighborhoods.map(a => `<span>${esc(a)}</span>`).join('') : '<em class="muted">Aucun quartier : ajoutez-en pour que la zone soit proposée.</em>'}</p>
-            ${edit ? `<div class="dz-act"><label class="dz-on"><input type="checkbox" class="switch" data-on ${z.is_active ? 'checked' : ''}> Active</label><button type="button" class="btn light sm" data-ed><i class="fa-solid fa-pen"></i> Modifier</button><button type="button" class="icon-action" data-del title="Supprimer" aria-label="Supprimer ${esc(z.name)}"><i class="fa-solid fa-trash"></i></button></div>` : ''}</section>`).join('') || '<section class="card"><p class="muted">Aucune zone.</p></section>';
+        data = rows || []; await window.MyraDelivery.load(app.sb);
+        const max = Math.max(0, ...data.map(z => Number(z.fee || 0)));
+        box.innerHTML = data.map(z => card(z, max)).join('') || `<section class="card dzc-empty"><p class="muted">Aucune zone de livraison.${edit ? ' Ajoutez votre première zone avec son prix et ses quartiers.' : ''}</p></section>`;
+        if (!host.querySelector('#dzQ')) testAndFree(shop);
+        box.querySelectorAll('[data-id]').forEach(el => bind(el, data.find(x => x.id === el.dataset.id)));
+      }
+
+      function bind(el, z) {
+        const areas = z.neighborhoods || [];
+        el.querySelector('[data-areas]').onclick = () => { opened.has(z.id) ? opened.delete(z.id) : opened.add(z.id); load(); };
+        if (!edit) return;
+        el.querySelector('[data-fee]').onclick = () => priceForm(z);
+        el.querySelector('[data-ed]').onclick = () => form(z);
+        el.querySelector('[data-on]').onclick = async () => {
+          if (z.is_active && !(await ask(`Désactiver la ${z.name} ? Ses ${plural(areas.length, 'quartier', 'quartiers')} ne seront plus proposés aux clients, mais rien n’est effacé.`, { danger: false, confirmText: 'Désactiver' }))) return;
+          if (await save(z.id, { is_active: !z.is_active })) { app.toast(z.is_active ? 'Zone désactivée.' : 'Zone activée.'); load(); }
+        };
+        el.querySelector('[data-del]').onclick = async () => {
+          if (!(await ask(`Supprimer la ${z.name} et ses ${plural(areas.length, 'quartier', 'quartiers')} ? Les commandes déjà passées gardent leur zone et leurs frais. Les clients de ces quartiers n’auront plus de frais calculés automatiquement.`, { title: 'Supprimer la zone', confirmText: 'Supprimer' }))) return;
+          const { error } = await app.sb.from('delivery_zones').delete().eq('id', z.id); if (error) return app.toast(zoneErr(error), true);
+          opened.delete(z.id); app.toast('Zone supprimée.'); load();
+        };
+        el.querySelector('[data-area-add]').onsubmit = async e => {
+          e.preventDefault(); const name = e.target.elements.a.value.trim().replace(/\s+/g, ' '); if (!name) return;
+          if (areas.some(a => window.MyraDelivery.norm(a) === window.MyraDelivery.norm(name))) return app.toast(`« ${name} » est déjà dans la ${z.name}.`, true);
+          const other = data.find(o => o.id !== z.id && o.is_active && (o.neighborhoods || []).some(a => window.MyraDelivery.norm(a) === window.MyraDelivery.norm(name)));
+          if (other && z.is_active) return app.toast(`« ${name} » est déjà dans la ${other.name}. Ouvrez ce quartier dans sa zone pour le déplacer.`, true);
+          if (await save(z.id, { neighborhoods: [...areas, name] })) { app.toast(`${name} ajouté à la ${z.name}.`); load(); }
+        };
+        el.querySelectorAll('[data-area-del]').forEach(b => b.onclick = async () => {
+          const a = b.dataset.areaDel; if (!(await ask(`Retirer ${a} de la ${z.name} ? Les clients de ce quartier n’auront plus de frais calculés automatiquement.`, { title: 'Retirer le quartier', confirmText: 'Retirer' }))) return;
+          if (await save(z.id, { neighborhoods: areas.filter(x => x !== a) })) { app.toast(`${a} retiré.`); load(); }
+        });
+        el.querySelectorAll('[data-area-ed]').forEach(b => b.onclick = () => areaForm(z, b.dataset.areaEd));
+      }
+
+      function priceForm(z) {
+        const m = X.modal('Prix de la ' + z.name, `<div class="form-grid"><label class="field full-span">Frais de livraison (FCFA, 0 = offerte)<input name="fee" type="number" min="0" step="100" required value="${Number(z.fee || 0)}" inputmode="numeric"></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true });
+        m.el.querySelector('input').focus();
+        m.el.onsubmit = async e => { e.preventDefault(); const v = Number(m.el.elements.fee.value); if (!(v >= 0)) return app.toast('Indiquez un prix valide.', true); if (await save(z.id, { fee: v })) { m.close(); app.toast('Prix enregistré.'); load(); } };
+      }
+
+      function areaForm(z, a) {
+        const others = data.filter(o => o.id !== z.id);
+        const m = X.modal('Modifier le quartier', `<div class="form-grid"><label class="field">Nom du quartier<input name="name" required maxlength="60" value="${esc(a)}"></label>
+          <label class="field">Zone<select name="zone"><option value="${z.id}" selected>${esc(z.name)}, ${fee(z.fee)}</option>${others.map(o => `<option value="${o.id}">${esc(o.name)}, ${fee(o.fee)}${o.is_active ? '' : ' (désactivée)'}</option>`).join('')}</select></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true });
+        m.el.onsubmit = async e => {
+          e.preventDefault(); const f = m.el.elements; const name = f.name.value.trim().replace(/\s+/g, ' '); if (!name) return;
+          const N = window.MyraDelivery.norm; const rest = (z.neighborhoods || []).filter(x => x !== a);
+          if (f.zone.value === z.id) {
+            if (rest.some(x => N(x) === N(name))) return app.toast(`« ${name} » est déjà dans la ${z.name}.`, true);
+            if (await save(z.id, { neighborhoods: [...rest, name] })) { m.close(); app.toast('Quartier modifié.'); load(); }
+            return;
+          }
+          const to = data.find(o => o.id === f.zone.value); if (!to) return;
+          if ((to.neighborhoods || []).some(x => N(x) === N(name))) return app.toast(`« ${name} » est déjà dans la ${to.name}.`, true);
+          if (!(await save(z.id, { neighborhoods: rest }))) return;
+          if (!(await save(to.id, { neighborhoods: [...(to.neighborhoods || []), name] }))) { await save(z.id, { neighborhoods: z.neighborhoods }); load(); return; }
+          m.close(); opened.add(to.id); app.toast(`${name} passe dans la ${to.name}.`); load();
+        };
+      }
+
+      function form(z = {}) {
+        const m = X.modal(z.id ? 'Modifier la ' + z.name : 'Nouvelle zone', `<div class="form-grid"><label class="field">Nom<input name="name" required maxlength="80" value="${esc(z.name || '')}" placeholder="Ex. : Zone D"></label><label class="field">Prix (FCFA)<input name="fee" type="number" min="0" step="100" required value="${z.fee ?? 2500}" inputmode="numeric"></label>
+          <label class="field">Couleur<select name="color">${COL.map(([k, l]) => `<option value="${k}" ${(z.color || 'green') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Délai<input name="delay" maxlength="40" value="${esc(z.delay ?? 'Le jour même')}"></label>
+          ${z.id ? '' : '<label class="field full-span">Quartiers (séparés par des virgules ou un par ligne, vous pourrez en ajouter ensuite)<textarea name="areas" rows="4" placeholder="Djiri, Kintélé"></textarea></label>'}
+          <label class="field">Ordre d’affichage<input name="sort_order" type="number" value="${z.sort_order ?? (Math.max(0, ...data.map(x => x.sort_order || 0)) + 1)}"></label>
+          <label class="field"><span><input type="checkbox" name="is_active" ${z.id ? (z.is_active ? 'checked' : '') : 'checked'}> Zone proposée aux clients</span></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true });
+        m.el.onsubmit = async e => {
+          e.preventDefault(); const f = m.el.elements;
+          const row = { name: f.name.value.trim().replace(/\s+/g, ' '), fee: Number(f.fee.value), color: f.color.value, delay: f.delay.value.trim() || null, sort_order: Number(f.sort_order.value || 0), is_active: f.is_active.checked };
+          if (!row.name) return app.toast('Indiquez le nom de la zone.', true);
+          if (!z.id) row.neighborhoods = (f.areas.value || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+          const { data: made, error } = z.id ? await app.sb.from('delivery_zones').update(row).eq('id', z.id) : await app.sb.from('delivery_zones').insert(row).select('id');
+          if (error) return app.toast(zoneErr(error), true);
+          if (!z.id && made?.[0]?.id) opened.add(made[0].id);
+          m.close(); app.toast(z.id ? 'Zone enregistrée.' : 'Zone créée.'); load();
+        };
+      }
+
+      function testAndFree(shop) {
         host.querySelector('#dzTest').innerHTML = `<div class="card-head"><h3><i class="fa-solid fa-calculator"></i> Tester un quartier</h3></div><div class="ext-inline"><label class="field">Quartier ou adresse<input id="dzQ" placeholder="Ex. : Talangaï, ou « Rue 5, Château d’eau Sud »"></label></div><p id="dzR" class="muted" aria-live="polite">Le tarif s’affiche ici.</p>`;
-        host.querySelector('#dzQ').oninput = e => { const D = window.MyraDelivery; const q = D.quote(e.target.value) || D.quote(D.detect(e.target.value)); host.querySelector('#dzR').innerHTML = !e.target.value.trim() ? 'Le tarif s’affiche ici.' : q ? `<b>${esc(q.area)}</b> → ${esc(q.zone.name)} : <b>${money(q.fee)}</b>` : 'Quartier hors zones : les frais seront à confirmer avec le client.'; };
+        host.querySelector('#dzQ').oninput = e => { const D = window.MyraDelivery; const q = D.quote(e.target.value) || D.quote(D.detect(e.target.value)); host.querySelector('#dzR').innerHTML = !e.target.value.trim() ? 'Le tarif s’affiche ici.' : q ? `<b>${esc(q.area)}</b>, ${esc(q.zone.name)} : <b>${money(q.fee)}</b>` : 'Quartier hors zones : les frais seront à confirmer avec le client.'; };
         host.querySelector('#dzFree').innerHTML = `<div class="card-head"><h3><i class="fa-solid fa-store"></i> Retrait sur place et livraison offerte</h3></div>
           <form id="dzFreeForm" class="form-grid">
             <label class="field"><span><input type="checkbox" name="pickup" ${shop?.pickup_enabled !== false ? 'checked' : ''} ${edit ? '' : 'disabled'}> Le client peut venir récupérer sa commande (gratuit)</span></label>
@@ -305,23 +413,8 @@
         host.querySelector('#dzFreeForm').onsubmit = async e => { e.preventDefault(); const f = e.target.elements; const v = f.free.value;
           const { error: er } = await app.sb.from('shop_settings').update({ free_delivery_from: v === '' ? null : Number(v), pickup_enabled: f.pickup.checked, pickup_address: f.addr.value.trim() || null, updated_at: new Date().toISOString() }).eq('id', true);
           if (er) return app.toast(X.explain(er), true); app.toast('Réglages de livraison enregistrés.'); window.MyraDelivery.load(app.sb); };
-        box.querySelectorAll('[data-id]').forEach(card => {
-          const z = data.find(x => x.id === card.dataset.id);
-          card.querySelector('[data-on]')?.addEventListener('change', async e => { const { error: er } = await app.sb.from('delivery_zones').update({ is_active: e.target.checked }).eq('id', z.id); if (er) { app.toast(X.explain(er), true); e.target.checked = !e.target.checked; } else load(); });
-          card.querySelector('[data-ed]')?.addEventListener('click', () => form(z));
-          card.querySelector('[data-del]')?.addEventListener('click', async () => { if (!confirm(`Supprimer la « ${z.name} » ?`)) return; const { error: er } = await app.sb.from('delivery_zones').delete().eq('id', z.id); if (er) return app.toast(X.explain(er), true); load(); });
-        });
       }
-      function form(z = {}) {
-        const m = X.modal(z.id ? 'Modifier ' + z.name : 'Nouvelle zone', `<div class="form-grid"><label class="field">Nom<input name="name" required maxlength="80" value="${esc(z.name || '')}" placeholder="Ex. : Zone D"></label><label class="field">Frais (FCFA)<input name="fee" type="number" min="0" step="100" required value="${z.fee ?? 2500}"></label>
-          <label class="field">Couleur<select name="color">${[['green', 'Vert'], ['orange', 'Orange'], ['red', 'Rouge']].map(([k, l]) => `<option value="${k}" ${(z.color || 'green') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Délai<input name="delay" maxlength="40" value="${esc(z.delay || 'Le jour même')}"></label>
-          <label class="field full-span">Quartiers (séparés par des virgules ou un par ligne)<textarea name="areas" rows="5" required placeholder="Makélékélé, Bacongo, Moungali…">${esc((z.neighborhoods || []).join(', '))}</textarea></label>
-          <label class="field">Ordre d’affichage<input name="sort_order" type="number" value="${z.sort_order ?? 10}"></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true });
-        m.el.onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(m.el));
-          const areas = f.areas.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); if (!areas.length) return app.toast('Ajoutez au moins un quartier.', true);
-          const row = { name: f.name.trim(), fee: Number(f.fee), color: f.color, delay: f.delay.trim() || null, sort_order: Number(f.sort_order || 0), neighborhoods: areas };
-          const { error } = z.id ? await app.sb.from('delivery_zones').update(row).eq('id', z.id) : await app.sb.from('delivery_zones').insert(row); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Zone enregistrée.'); load(); };
-      }
+
       host.querySelector('#dzAdd')?.addEventListener('click', () => form());
       load();
     }
