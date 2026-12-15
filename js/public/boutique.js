@@ -792,7 +792,7 @@
     const name = S.company.name || 'Les saveurs de Myra';
     $('#shopName').textContent = name; $('#footName').textContent = name;
     if (S.shop.headline) { const words = S.shop.headline.trim().split(/\s+/); const last = words.pop(); $('#heroTitle').innerHTML = `${esc(words.join(' '))} <span class="hl">${esc(last)}<svg viewBox="0 0 200 14" aria-hidden="true" preserveAspectRatio="none"><path d="M3 10 C 50 2, 120 2, 197 8" /></svg></span>`; }
-    if (S.shop.intro) { $('#heroIntro').textContent = S.shop.intro; $('#footIntro').textContent = S.shop.intro; }
+    if (S.shop.intro) $('#heroIntro').textContent = S.shop.intro;
     if (S.shop.announcement) $('#annonce').innerHTML = `<i class="fa-solid fa-bullhorn" aria-hidden="true"></i>${esc(S.shop.announcement)}`;
     paintTariffs();
     if (S.shop.delivery) $('#deliveryInfo').textContent = S.shop.delivery + (Number(S.shop.min_order) > 0 ? ` Minimum de commande : ${money(S.shop.min_order)}.` : '');
@@ -881,6 +881,12 @@
   $('#searchToggle').addEventListener('click', e => { const open = document.body.classList.toggle('search-open'); e.currentTarget.setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => $('#search').focus(), 50); });
   $('#cartBtn').onclick = openCart; $('#cartBar').onclick = openCart;
   $('#year').textContent = new Date().getFullYear();
+  /* V70 : un lien du pied de page vers une section masquée (pas encore d'avis, pas de questions) est masqué lui aussi */
+  document.querySelectorAll('.foot [data-sec]').forEach(a => {
+    const sec = document.getElementById(a.dataset.sec), li = a.closest('li'); if (!li) return;
+    const sync = () => { li.hidden = !sec || sec.hidden; }; sync();
+    if (sec) new MutationObserver(sync).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
+  });
   window.MyraShop = { addToCart: (id, qty = 1) => { addToCart(id, qty); toast(`${byId(id)?.name || 'Produit'} ajouté au panier`); }, openProduct, openCart, openCheckout, money: n => money(n), waLink, weightOf, isOpen: () => S.shop.open !== false,
     recipeImages: () => sb.rpc('get_public_recipe_images') }; // V52 : photos des recettes (page /marinade)
   load();

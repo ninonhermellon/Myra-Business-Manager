@@ -137,12 +137,14 @@
 
   <footer class="foot" id="contact"><div class="wrap">
     <div class="foot-grid">
-      <div><div class="foot-brand"><img src="assets/icons/public-112.webp" alt="" width="54" height="54"><b id="footName">Les saveurs de Myra</b></div><p id="footIntro">Le secret de nos marmites : la Marinade Universelle, une marinade naturelle qui révèle le goût de vos plats.</p><div class="socials" id="socials"></div></div>
-      <div><h2>La marque</h2><ul><li><a href="#marinade">La Marinade Universelle</a></li><li><a href="#pourquoi">Pourquoi la choisir</a></li><li><a href="#recettes">Nos recettes</a></li></ul></div>
-      <div><h2>Commander</h2><ul><li><a href="/boutique">La boutique en ligne</a></li><li><a href="/boutique#livraison">Livraison à Brazzaville</a></li><li><a href="commande.html">Suivre ma commande</a></li><li><a href="#" id="footWa" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a></li></ul></div>
-      <div><h2>Contact</h2><ul id="footContact"></ul></div>
+      <div class="foot-id"><a class="foot-brand" href="#top"><img src="assets/icons/public-112.webp" alt="" width="48" height="48"><b id="footName">Les saveurs de Myra</b></a><ul class="foot-coord" id="footContact"></ul></div>
+      <nav class="foot-c1" aria-labelledby="fBrandH"><h2 id="fBrandH">La marque</h2><ul><li><a href="#marinade">La Marinade Universelle</a></li><li><a href="#pourquoi">Pourquoi la choisir</a></li><li><a href="#recettes">Nos recettes</a></li><li><a href="/boutique">La boutique en ligne</a></li></ul></nav>
+      <nav class="foot-c2" aria-labelledby="fOrderH"><h2 id="fOrderH">Commander</h2><ul><li><a href="/boutique#livraison">Livraison à Brazzaville</a></li><li><a href="commande.html">Suivre ma commande</a></li><li><a href="#" id="footWa" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a></li></ul></nav>
+      <nav class="foot-c3" aria-labelledby="fInfoH"><h2 id="fInfoH">Informations</h2><ul><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/cgu">Conditions de vente</a></li><li><a href="/confidentialite">Confidentialité</a></li><li><a href="/confidentialite#mesure" data-consent>Cookies</a></li></ul></nav>
+      <div class="foot-news"><h2 id="newsEmailH">Lettre d’information</h2><p>Nos nouveautés, nos recettes et nos offres, de temps en temps. Votre adresse ne sert qu’à cela et vous pouvez vous désinscrire à tout moment.</p>
+      <form class="news-form" data-newsletter="marinade" aria-labelledby="newsEmailH" novalidate><div class="news-row"><label class="sr-only" for="newsEmail">Votre adresse mail</label><input type="email" id="newsEmail" name="email" placeholder="Votre adresse mail" autocomplete="email" inputmode="email" maxlength="254" required><button type="submit">S’inscrire</button></div><input type="text" name="site" class="news-hp" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="news-msg" role="status" aria-live="polite"></p></form></div>
     </div>
-    <div class="foot-bottom"><span>© <span id="year"></span> <a href="#top">Les Saveurs de Myra</a>, Tous droits réservés</span><span>Made in Congo <span class="flag" aria-hidden="true"></span>, Une cuillère suffit.</span><nav class="foot-legal" aria-label="Informations légales"><a href="/mentions-legales">Mentions légales</a><a href="/cgu">Conditions de vente</a><a href="/confidentialite">Confidentialité</a><a href="/confidentialite#mesure" data-consent>Cookies</a></nav></div>
+    <div class="foot-bottom"><span>© <span id="year"></span> Les saveurs de Myra. Tous droits réservés. Made in Congo <span class="flag" aria-hidden="true"></span></span><div class="socials" id="socials"></div></div>
   </div></footer>
 
   <aside aria-label="Contact WhatsApp"><a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener" aria-label="Nous écrire sur WhatsApp" hidden><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a></aside>
@@ -156,5 +158,6 @@
   <script src="js/public/marque.js"></script>
   <script src="js/public/modal.js"></script>
   <script src="js/public/boutique.js"></script>
+  <script src="js/public/newsletter.js"></script>
 </body>
 </html>

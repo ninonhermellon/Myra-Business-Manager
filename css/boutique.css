@@ -827,14 +827,6 @@ body.has-cartbar .wa-float{bottom:92px}
 @media (min-width:960px){.bq .faq-wrap{grid-template-columns:.75fr 1.25fr;gap:56px;align-items:start}.bq .faq-wrap .sec-head{position:sticky;top:170px}}
 
 /* Pied de page */
-.bq .foot{background:var(--bq-green-d);color:#C7D9CC;border-radius:32px 32px 0 0;margin-top:24px}
-.bq .foot-grid{padding:56px 0 30px;gap:30px}
-.bq .foot-brand b{font-size:23px;font-weight:800}
-.bq .foot h2{font:700 13px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#fff}
-.bq .foot-pay{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:18px 0;border-top:1px solid rgba(255,255,255,.12)}
-.bq .foot-pay>span{margin-right:6px;font-size:13px;font-weight:700;color:#fff}
-.bq .foot-pay em{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.08);font-style:normal;font-size:13px;color:#fff}
-.bq .foot-pay i{width:auto;color:var(--bq-lime)}
 
 /* Barre panier flottante (modèle « Total » + bouton) */
 .bq .cart-bar{min-height:64px;padding:8px 8px 8px 10px;border-radius:999px;background:#fff;color:var(--bq-ink);box-shadow:0 18px 44px rgba(8,49,8,.24),0 0 0 1px rgba(21,37,21,.05)}
