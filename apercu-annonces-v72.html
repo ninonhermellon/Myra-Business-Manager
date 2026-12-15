@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Aperçu V72, avis importants (données fictives)</title>
+<link rel="stylesheet" href="/css/fonts-public.css"><link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/public.min.css?v=748e869646">
+<link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="css/boutique.css"><link rel="stylesheet" href="css/avis.css">
+<style>.pv{max-width:760px;margin:30px auto;padding:0 18px;font-family:var(--body)}.pv button.btn{margin:4px}</style></head>
+<body class="bq">
+<header class="top" id="bar"><div class="wrap top-row"><a class="brand" href="#"><img src="assets/icons/public-112.webp" alt="" width="46" height="46"><span><b>Les saveurs de Myra</b><small>MARINADES NATURELLES, MADE IN CONGO</small></span></a>
+<div class="acts"><button type="button" class="act cart" id="cartBtn"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i><span class="lbl">Panier</span><em id="cartCount">3</em></button></div></div></header>
+<section class="pv" id="produits"><h1>Aperçu, données fictives</h1><p>Page d’essai, non publiée en production.</p>
+<button class="btn btn-green" id="p1">Avis promotion</button><button class="btn btn-green" id="p2">Avis événement</button><button class="btn btn-green" id="p3">Alerte</button><button class="btn btn-green" id="p4">Rappel de panier</button><button class="btn btn-green" id="p5">Liste des annonces</button></section>
+<script>
+const NOTICES=[{id:'a1',version:1,kind:'promo',title:'50 % sur toute la boutique pour Noël',body:'Pour les fêtes, profitez de **50 % de remise** sur toutes nos marinades.\n\nLivraison à domicile partout à **Brazzaville**.',button_label:null,button_target:'shop',starts_at:new Date(Date.now()-3*3600e3).toISOString(),promo:{name:'Noël 2026',code:'NOEL26',type:'percent',value:50,min_order:10000,ends_at:'2027-01-31T22:59:59Z'}},
+{id:'a2',version:1,kind:'event',title:'Dégustation gratuite samedi',body:'Venez goûter la **Marinade Universelle** samedi de 10 h à 14 h au centre ville.',button_target:'whatsapp',button_label:'Nous écrire sur WhatsApp',starts_at:new Date(Date.now()-26*3600e3).toISOString()},
+{id:'a3',version:1,kind:'alert',title:'Livraisons interrompues le 25 décembre',body:'Nos livreurs sont en congé le **25 décembre**. Les commandes passées ce jour seront livrées le **26 décembre**.',button_target:'none',starts_at:new Date(Date.now()-50*3600e3).toISOString()}];
+localStorage.setItem('myra_cart_since',String(Date.now()-35*60000));localStorage.removeItem('myra_cart_rem');localStorage.removeItem('myra_notices_seen');sessionStorage.removeItem('myra_avis_visit');
+window.MyraShop={sb:{rpc:async()=>({data:{notices:NOTICES,cart:{enabled:true,after:30,every:10,max:3}},error:null})},cartInfo:()=>({count:3,total:4500,lines:[{name:'Marinade Universelle 500 g',qty:2},{name:'Marinade Universelle 1 kg',qty:1}]}),busy:()=>false,isOpen:()=>true,openCart(){},openCheckout(){},waLink:()=>'https://wa.me/242069007022'};
+</script>
+<script src="js/public/avis-important.js"></script><script src="js/public/annonces.js"></script>
+<script>
+document.dispatchEvent(new CustomEvent('myra:catalog',{detail:{company:{phone:'+242069007022',email:'lessaveursdemyra@gmail.com'},wa:'242069007022'}}));
+const A=window.MyraAnnonces;const v=new URLSearchParams(location.search).get('vue');
+p1.onclick=()=>A.showNotice(NOTICES[0]);p2.onclick=()=>A.showNotice(NOTICES[1]);p3.onclick=()=>A.showNotice(NOTICES[2]);p4.onclick=()=>A.showCart();p5.onclick=()=>A.openList();
+setTimeout(()=>{if(v==='promo')A.showNotice(NOTICES[0]);if(v==='event')A.showNotice(NOTICES[1]);if(v==='alerte')A.showNotice(NOTICES[2]);if(v==='panier')A.showCart();if(v==='liste')A.openList();},300);
+</script></body></html>

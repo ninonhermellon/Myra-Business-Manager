@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Aperçu V72, gestion (données fictives)</title>
+<link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/all.min.css"><link rel="stylesheet" href="css/avis.css"><link rel="stylesheet" href="css/app.css">
+<style>body{background:#F3F5F2;padding:20px}.pvwrap{max-width:1100px;margin:auto}.pvtabs{display:flex;gap:8px;margin-bottom:16px}.pvcol{max-width:480px}</style></head>
+<body><div class="pvwrap"><div class="pvtabs"><a class="btn light" href="?vue=notifs">Notifications</a><a class="btn light" href="?vue=avis">Avis et annonces</a></div><div id="pageContent"></div></div><div id="modalRoot"></div><div id="toastRoot"></div>
+<script>
+const H=h=>new Date(Date.now()-h*3600e3).toISOString();
+const DATA={app_notifications:[
+{id:'n1',kind:'orders',title:'Nouvelle commande CMD 0042',body:'Grâce Mabiala, 2 articles, 4 500 FCFA. Livraison à Moungali, paiement à la livraison.',url:'#/commandes',created_at:H(0.4),app_notification_reads:[]},
+{id:'n2',kind:'payments',title:'Paiement reçu : 3 000 FCFA',body:'Facture FAC 2026 0023 réglée par MTN MoMo.',url:'#/payments',created_at:H(3),app_notification_reads:[]},
+{id:'n3',kind:'stock',title:'Stock bas : Marinade Universelle 1 kg',body:'Il reste 2 pots, sous le seuil d’alerte de 5.',url:'#/products',created_at:H(27),app_notification_reads:[{read_at:H(20)}]},
+{id:'n4',kind:'reviews',title:'Nouvel avis client : 5 étoiles',body:'« Très bonne marinade, mon poulet n’a jamais été aussi bon. »',url:'#/reviews',created_at:H(30),app_notification_reads:[{read_at:H(20)}]},
+{id:'n5',kind:'team',title:'Nouveau membre dans l’équipe',body:'Un compte vendeur a été créé.',url:'#/users',created_at:H(75),app_notification_reads:[{read_at:H(70)}]}],
+shop_notices:[{id:'s1',kind:'promo',title:'50 % sur toute la boutique pour Noël',body:'Pour les fêtes, profitez de **50 % de remise** sur toutes nos marinades.',promo_id:'p1',button_target:'shop',button_label:null,starts_at:null,ends_at:'2027-01-31T22:59:00Z',is_active:true,priority:5,created_at:H(5),updated_at:H(5)},
+{id:'s2',kind:'event',title:'Dégustation gratuite samedi',body:'Venez goûter la **Marinade Universelle** samedi de 10 h à 14 h.',promo_id:null,button_target:'whatsapp',button_label:null,starts_at:H(-48),ends_at:null,is_active:true,priority:0,created_at:H(2),updated_at:H(2)},
+{id:'s3',kind:'info',title:'Nouveaux horaires',body:'Du lundi au samedi, de 7 h à 17 h 30.',promo_id:null,button_target:'none',button_label:null,starts_at:null,ends_at:null,is_active:false,priority:0,created_at:H(100),updated_at:H(100)}],
+promo_campaigns:[{id:'p1',name:'Noël 2026',code:'NOEL26',discount_type:'percent',discount_value:50,min_order_amount:10000,starts_at:'2026-11-21T23:00:00Z',ends_at:'2027-01-31T22:59:59Z',is_active:true,max_uses:null,uses_count:0}],
+shop_settings:{whatsapp:'+242069007022',cart_reminder_enabled:true,cart_reminder_after_min:30,cart_reminder_every_min:10,cart_reminder_max:3},company_settings:{phone:'+242069007022',email:'lessaveursdemyra@gmail.com'}};
+const q=t=>{const b={_one:false};['select','order','limit','eq','in','is','range'].forEach(m=>b[m]=()=>b);b.maybeSingle=()=>{b._one=true;return b};b.update=()=>b;b.insert=()=>b;b.delete=()=>b;b.upsert=()=>b;b.then=(r,j)=>Promise.resolve({data:DATA[t],error:null}).then(r,j);return b};
+window.MyraApp={sb:{from:q,rpc:async()=>({data:null,error:null}),channel:()=>({on(){return this},subscribe(){}})},state:{user:{id:'u'},profile:{role:'owner'}},toast:m=>console.log(m),navigate(){},groups:[]};
+</script>
+<script src="js/ext/core.js"></script><script src="js/ui-kit.js"></script><script src="js/ext/notifcenter.js"></script><script src="js/public/avis-important.js"></script><script src="js/ext/annonces.js"></script>
+<script>
+const v=new URLSearchParams(location.search).get('vue')||'notifs';const host=document.getElementById('pageContent');
+if(v==='notifs'){host.innerHTML='<div class="pvcol"><section class="card nc-card" id="h"></section></div>';window.MyraNotif.load().then(()=>{window.MyraNotif.panel(document.getElementById('h'),null,'page');const o=new URLSearchParams(location.search).get('ouvrir');if(o)window.MyraNotif.openDetail(o)});}
+else window.MyraExt.pages.shop_notices.render(host,window.MyraApp).then(()=>{const p=new URLSearchParams(location.search).get('apercu');if(p)setTimeout(()=>document.querySelector('[data-id="'+p+'"] [data-prev]')?.click(),300);if(new URLSearchParams(location.search).has('form'))setTimeout(()=>document.querySelector('[data-id="s1"] [data-ed]')?.click(),300)});
+</script></body></html>
