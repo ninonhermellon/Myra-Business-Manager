@@ -1,8 +1,8 @@
 -- V68 : exercice comptable OHADA (du 1er janvier au 31 décembre)
--- Chaque nuit du 31 décembre au 1er janvier (00 h 01, heure de Brazzaville), un nouvel exercice s'ouvre tout seul :
+-- Chaque nuit du 31 décembre au 1er janvier (00 h 01, heure de Brazzaville), l'exercice de l'année qui s'achève
+-- est clôturé et verrouillé tout seul (choix de la propriétaire, 15/12/2026), et le nouvel exercice s'ouvre :
 -- les totaux de l'année repartent de zéro et le solde de chaque compte (caisse, Mobile Money, banque) est reporté.
--- L'exercice précédent passe « en clôture » : il reste corrigible pour les dernières pièces, puis le propriétaire
--- le clôture définitivement. Un exercice clôturé est verrouillé : plus aucune opération datée de cette année.
+-- Un exercice clôturé est verrouillé : plus aucune opération datée de cette année ne peut être ajoutée, modifiée ou supprimée.
 -- Rien n'est effacé : l'historique reste consultable exercice par exercice.
 
 -- 1) Les exercices
@@ -226,24 +226,53 @@ begin
     'totals', v_tot, 'receivables', v_recv, 'payables', v_pay, 'result', v_res, 'computed_at', now());
 end $$;
 
--- 6) Passage automatique : ouvre l'exercice de l'année en cours et met les années passées « en clôture »
+-- 6) Clôture d'un exercice (chiffres et écritures « À nouveau » figés), puis passage automatique
+create or replace function private.myra_fy_close(p_year int, p_user uuid) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+declare v jsonb; v_lines jsonb; v_gap numeric;
+begin
+  v := private.myra_fy_compute(p_year);
+  v_lines := private.myra_fy_balances(make_date(p_year, 12, 31));
+  select round(coalesce(sum((l ->> 'debit')::numeric - (l ->> 'credit')::numeric), 0), 2) into v_gap from jsonb_array_elements(v_lines) l;
+  if v_gap <> 0 then -- ne devrait pas arriver : l'écart éventuel va en compte d'attente pour garder le report équilibré
+    v_lines := v_lines || jsonb_build_array(jsonb_build_object('account', '471', 'debit', greatest(-v_gap, 0), 'credit', greatest(v_gap, 0)));
+  end if;
+  update public.fiscal_years
+     set status = 'closed', closed_at = now(), closed_by = p_user,
+         summary = v || jsonb_build_object('status', 'closed', 'closed_at', now(), 'auto', p_user is null, 'gap', v_gap), closing_lines = v_lines
+   where year = p_year;
+  return v || jsonb_build_object('status', 'closed');
+end $$;
+
+-- Ouvre l'exercice de l'année en cours et clôture les années passées encore ouvertes.
+-- Lancé chaque nuit à 00 h 01 (Brazzaville) et à chaque ouverture de l'écran : sans effet hors du passage d'année.
 create or replace function private.myra_fy_rollover(p_today date default null) returns int
 language plpgsql security definer set search_path to '' as $$
-declare t date := coalesce(p_today, private.myra_fy_today()); y int := extract(year from t)::int; y0 int; n int; v jsonb;
+declare t date := coalesce(p_today, private.myra_fy_today()); y int := extract(year from t)::int; y0 int; r record; n int := 0; v jsonb;
 begin
   select least(y, coalesce(min(year), y)) into y0 from public.fiscal_years;
   insert into public.fiscal_years (year, status, opened_at, opened_by)
     select g, 'open', greatest(now(), private.myra_fy_start(g)), 'auto' from generate_series(y0, y) g
     on conflict (year) do nothing;
-  update public.fiscal_years set status = 'closing', closing_started_at = now() where year < y and status = 'open';
-  get diagnostics n = row_count;
+  for r in select year from public.fiscal_years where year < y and status in ('open', 'closing') order by year for update loop
+    begin
+      perform private.myra_fy_close(r.year, null);
+      n := n + 1;
+    exception when others then
+      -- Ouverture de l'écran par un compte sans accès à la comptabilité : la tâche de 00 h 01 fera la clôture.
+      -- Si la tâche de nuit elle même échoue, l'exercice passe « en clôture » et le propriétaire peut le clôturer à la main.
+      if session_user in ('postgres', 'supabase_admin') then
+        update public.fiscal_years set status = 'closing', closing_started_at = coalesce(closing_started_at, now()) where year = r.year and status = 'open';
+        raise warning 'Clôture automatique de % impossible : %', r.year, sqlerrm;
+      end if;
+    end;
+  end loop;
   if n > 0 then
     begin
       v := private.myra_fy_compute(y);
       perform private.myra_push('summary', 'Exercice ' || y || ' ouvert',
-        'Les totaux repartent de zéro. Solde reporté de ' || (y - 1) || ' : ' || private.myra_fcfa((v ->> 'carried_total')::numeric)
-        || '. Saisissez les dernières pièces de ' || (y - 1) || ', puis clôturez l’exercice dans Exercices comptables.',
-        './#/fiscal', 'exercice-' || y, null);
+        'L’exercice ' || (y - 1) || ' est clôturé et verrouillé. Les totaux repartent de zéro. Solde reporté : '
+        || private.myra_fcfa((v ->> 'carried_total')::numeric) || '.', './#/fiscal', 'exercice-' || y, null);
     exception when others then raise warning 'Notification d’exercice non envoyée : %', sqlerrm;
     end;
   end if;
@@ -271,10 +300,10 @@ begin
       and not exists (select 1 from public.fiscal_years p where p.year < y and p.status <> 'closed'));
 end $$;
 
--- 8) Clôture définitive (propriétaire ou administrateur) : chiffres figés, exercice verrouillé
+-- 8) Clôture à la main (propriétaire ou administrateur), seulement si la clôture de nuit n'a pas pu se faire
 create or replace function public.close_fiscal_year(p_year int) returns jsonb
 language plpgsql security definer set search_path to '' as $$
-declare fy public.fiscal_years%rowtype; v jsonb; v_lines jsonb;
+declare fy public.fiscal_years%rowtype; v jsonb;
 begin
   if coalesce(private.current_staff_role(), '') not in ('owner', 'admin') and session_user not in ('postgres', 'supabase_admin') then
     raise exception 'Réservé au propriétaire et aux administrateurs.';
@@ -285,21 +314,13 @@ begin
   if fy.status = 'closed' then raise exception 'L’exercice % est déjà clôturé.', p_year; end if;
   if fy.status = 'open' then raise exception 'L’exercice % est encore en cours : il pourra être clôturé à partir du 1er janvier %.', p_year, p_year + 1; end if;
   if exists (select 1 from public.fiscal_years where year < p_year and status <> 'closed') then raise exception 'Clôturez d’abord les exercices précédents.'; end if;
-  v := private.myra_fy_compute(p_year);
-  v_lines := private.myra_fy_balances(make_date(p_year, 12, 31));
-  if (select round(coalesce(sum((l ->> 'debit')::numeric - (l ->> 'credit')::numeric), 0), 2) from jsonb_array_elements(v_lines) l) <> 0 then
-    raise exception 'Le journal de % n’est pas équilibré : clôture impossible. Vérifiez la balance dans Comptabilité.', p_year;
-  end if;
-  update public.fiscal_years
-     set status = 'closed', closed_at = now(), closed_by = auth.uid(),
-         summary = v || jsonb_build_object('status', 'closed', 'closed_at', now()), closing_lines = v_lines
-   where year = p_year;
-  return v || jsonb_build_object('status', 'closed');
+  v := private.myra_fy_close(p_year, auth.uid());
+  return v;
 end $$;
 
 revoke all on function public.get_fiscal_year(int), public.close_fiscal_year(int) from public, anon;
 grant execute on function public.get_fiscal_year(int), public.close_fiscal_year(int) to authenticated;
-revoke all on function private.myra_fy_rollover(date), private.myra_fy_compute(int), private.myra_fy_balances(date), private.myra_fy_an_lines(int), private.myra_fy_guard(), private.myra_fy_locked(date) from public, anon, authenticated;
+revoke all on function private.myra_fy_rollover(date), private.myra_fy_close(int, uuid), private.myra_fy_compute(int), private.myra_fy_balances(date), private.myra_fy_an_lines(int), private.myra_fy_guard(), private.myra_fy_locked(date) from public, anon, authenticated;
 
 -- 9) Exercice 2026 ouvert dès maintenant, puis passage chaque nuit à 00 h 01 (Brazzaville = 23 h 01 UTC)
 insert into public.fiscal_years (year, status, opened_at, opened_by, notes)

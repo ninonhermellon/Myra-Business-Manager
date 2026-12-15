@@ -8,9 +8,8 @@ Demande (15 décembre 2026) : l'exercice comptable va du 1er janvier au 31 déce
 | 1er janvier, 00 h 01 (Brazzaville) | L'exercice de la nouvelle année s'ouvre tout seul (tâche planifiée `myra-exercice-passage`, chaque nuit, sans effet les autres jours). |
 | Même moment | Les totaux de l'année repartent de zéro (Finances, Trésorerie, Comptabilité, Exercices comptables). |
 | Même moment | Le solde de chaque compte (caisse, MTN MoMo, Airtel Money, banque) au 31 décembre devient le solde reporté de la nouvelle année. Les soldes eux mêmes ne bougent pas : rien n'est remis à zéro dans la caisse. |
-| Même moment | L'année précédente passe « en clôture » et une notification est envoyée au propriétaire. |
-| Ensuite | Les dernières pièces de l'année précédente peuvent encore être saisies ; le report se recalcule tout seul. |
-| Clôture définitive | Le propriétaire ou un administrateur clique « Clôturer » dans Exercices comptables : chiffres figés, exercice verrouillé. |
+| Même moment | L'année qui s'achève est clôturée et verrouillée automatiquement (choix de la propriétaire le 15/12/2026) : chiffres et écritures « À nouveau » figés. Une notification est envoyée au propriétaire. |
+| Secours | Si la clôture de nuit échoue, l'année passe « en clôture » et le propriétaire ou un administrateur peut la clôturer avec le bouton « Clôturer » dans Exercices comptables. |
 
 ## Verrou d'un exercice clôturé
 Plus aucune opération datée de l'année clôturée ne peut être ajoutée, modifiée ou supprimée : mouvements de caisse, paiements, dépenses, ventes, retours, écritures manuelles, bulletins de paie, achats reçus. Une vente à crédit d'une année clôturée reste encaissable l'année suivante. Le message affiché : « L'exercice 2026 est clôturé : cette opération est datée du 28/12/2026. Enregistrez une correction sur l'exercice en cours. »
@@ -35,4 +34,4 @@ Plus aucune opération datée de l'année clôturée ne peut être ajoutée, mod
 | `sw.js` | Cache `v56`. |
 
 ## Essais
-Copie locale des données financières (PostgreSQL 16) : passage simulé au 1er janvier 2027, encaissement en 2027 d'une vente à crédit de 2026, dernière dépense 2026 saisie en janvier, clôture, verrou (7 refus attendus), droits par rôle, journal inchangé avant et après la migration, retour arrière puis réapplication.
+Copie locale des données financières (PostgreSQL 16) : passage simulé au 1er janvier 2027 avec clôture et verrou automatiques, ouverture de l'écran par un gérant avant la tâche de nuit (sans effet), encaissement en 2027 d'une vente à crédit de 2026, verrou (7 refus attendus), droits par rôle, journal inchangé avant et après la migration, retour arrière puis réapplication.

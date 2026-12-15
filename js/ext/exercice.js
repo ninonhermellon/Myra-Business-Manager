@@ -1,6 +1,6 @@
 /* LSM Business Manager V68, exercice comptable OHADA (du 1er janvier au 31 décembre).
-   Chaque 1er janvier à 00 h 01 (Brazzaville), la base ouvre le nouvel exercice : les totaux repartent de zéro,
-   le solde de chaque compte est reporté, et l'exercice précédent passe en clôture jusqu'à sa clôture définitive. */
+   Chaque 1er janvier à 00 h 01 (Brazzaville), la base clôture et verrouille l'exercice qui s'achève, puis ouvre le nouveau :
+   les totaux repartent de zéro et le solde de chaque compte est reporté. Le bouton « Clôturer » ne sert que si la clôture de nuit a échoué. */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, fdate } = X;
   const role = () => A()?.state?.profile?.role;
@@ -33,7 +33,7 @@
   EXT.pages.fiscal = {
     title: 'Exercices comptables',
     async render(host, app, st = { year: null }) {
-      host.innerHTML = X.head('Exercices comptables', 'Un exercice va du 1er janvier au 31 décembre (OHADA). Chaque 1er janvier, un nouvel exercice s’ouvre tout seul : les totaux repartent de zéro et le solde de chaque compte est reporté.',
+      host.innerHTML = X.head('Exercices comptables', 'Un exercice va du 1er janvier au 31 décembre (OHADA). Chaque 1er janvier à minuit, l’année écoulée est clôturée et verrouillée, puis le nouvel exercice s’ouvre : les totaux repartent de zéro et le solde de chaque compte est reporté.',
         '<select class="ext-month" id="fyYear" aria-label="Exercice"></select><button type="button" class="btn light" id="fyPdf"><i class="fa-solid fa-file-pdf"></i> PDF / Partager</button>') + '<div id="fyBody"></div>';
       const body = host.querySelector('#fyBody'); X.loading(body);
       let fy;
@@ -45,10 +45,10 @@
       const y = fy.year, s = ST[fy.status] || ST.open, accounts = fy.accounts || [], t = fy.totals || {};
       const endLabel = fy.status === 'open' ? 'aujourd’hui' : 'au ' + day(y);
       const notice = fy.status === 'open'
-        ? `<p class="ext-alert info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><b>Exercice ${y} en cours</b><small>Le 1er janvier ${y + 1} à minuit, l’exercice ${y + 1} s’ouvrira avec le solde de chaque compte au ${day(y)}. L’exercice ${y} restera modifiable le temps de saisir ses dernières pièces.</small></span></p>`
+        ? `<p class="ext-alert info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><b>Exercice ${y} en cours</b><small>Le 1er janvier ${y + 1} à minuit, l’exercice ${y} sera clôturé et verrouillé automatiquement, et l’exercice ${y + 1} s’ouvrira avec le solde de chaque compte au ${day(y)}. Saisissez toutes les pièces datées de ${y} avant cette heure là : ensuite, une correction se fera sur ${y + 1}.</small></span></p>`
         : fy.status === 'closing'
-          ? `<p class="ext-alert warn"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b>Exercice ${y} en clôture</b><small>Vous pouvez encore saisir les dernières pièces datées de ${y} (dépenses, factures, corrections) : le solde reporté sur ${y + 1} se met à jour tout seul. Une fois tout saisi, clôturez définitivement l’exercice.</small></span>${fy.can_close ? `<button type="button" class="btn primary sm" id="fyClose"><i class="fa-solid fa-lock"></i> Clôturer ${y}</button>` : ''}</p>`
-          : `<p class="ext-alert info"><i class="fa-solid fa-lock" aria-hidden="true"></i><span><b>Exercice ${y} clôturé${fy.closed_at ? ' le ' + fdate(fy.closed_at) : ''}${fy.closed_by ? ' par ' + esc(fy.closed_by) : ''}</b><small>Ses chiffres sont figés. Plus aucune opération datée de ${y} ne peut être ajoutée, modifiée ou supprimée ; une correction se fait sur l’exercice en cours.</small></span></p>`;
+          ? `<p class="ext-alert warn"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b>Exercice ${y} en clôture</b><small>La clôture automatique de minuit n’a pas pu se faire. Les opérations datées de ${y} restent modifiables jusqu’à ce que vous clôturiez l’exercice.</small></span>${fy.can_close ? `<button type="button" class="btn primary sm" id="fyClose"><i class="fa-solid fa-lock"></i> Clôturer ${y}</button>` : ''}</p>`
+          : `<p class="ext-alert info"><i class="fa-solid fa-lock" aria-hidden="true"></i><span><b>Exercice ${y} clôturé${fy.closed_at ? ' le ' + fdate(fy.closed_at) : ''}${fy.closed_by ? ' par ' + esc(fy.closed_by) : ' automatiquement'}</b><small>Ses chiffres sont figés. Plus aucune opération datée de ${y} ne peut être ajoutée, modifiée ou supprimée ; une correction se fait sur l’exercice en cours.</small></span></p>`;
 
       body.innerHTML = notice
         + X.kpis([['fa-arrow-right-to-bracket', 'Solde reporté au 1er janvier', sign(fy.carried_total), y > 2026 ? 'report à nouveau de ' + (y - 1) : 'premier exercice suivi', 'k-blue'],

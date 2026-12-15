@@ -13,6 +13,7 @@ drop function if exists public.get_fiscal_year(int);
 drop function if exists public.close_fiscal_year(int);
 drop function if exists private.myra_fy_rollover(date);
 drop function if exists private.myra_fy_compute(int);
+drop function if exists private.myra_fy_close(int, uuid);
 drop function if exists public.get_accounting_journal(date, date);
 drop function if exists private.myra_fy_an_lines(int);
 drop function if exists private.myra_fy_balances(date);

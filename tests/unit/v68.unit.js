@@ -32,6 +32,7 @@ const seen = []; const text = () => { const t = $('#page').textContent.replace(/
     const host = $('#page');
     await X.EXT.pages.fiscal.render(host, w.MyraApp); await tick();
     check('Exercice en cours affiché par défaut (2027)', /Exercice 2027 en cours/.test(text()), text().slice(0, 200));
+    check('Verrou automatique annoncé pour minuit', /sera clôturé et verrouillé automatiquement/.test(text()));
     check('Solde reporté de 2026 visible', /Solde reporté au 1er janvier/.test(text()) && /report à nouveau de 2026/.test(text()));
     check('Pas de bouton de clôture sur l’exercice en cours', !$('#fyClose'));
     check('Liste des exercices dans le sélecteur', [...$('#fyYear').options].map(o => o.value).join() === '2027,2026');
