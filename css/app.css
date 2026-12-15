@@ -4043,3 +4043,14 @@ html.is-offline #connectionDot{background:#DE7406!important}
 .sn-check input[type=checkbox]{flex:none;width:20px!important;height:20px!important;min-height:0!important;margin:0!important;padding:0!important;accent-color:#054D05;box-shadow:none!important}
 #snCartForm .field:has(>.btn){display:flex;flex-direction:column;justify-content:flex-end}
 #snCartForm .field>.btn{flex:none;height:auto!important;min-height:46px;align-self:flex-start;padding:0 26px}
+
+/* V73 : revue complète */
+/* Menu latéral : plus de barre de défilement horizontale */
+.navigation{overflow-x:hidden;overflow-y:auto}
+/* Fil d'Ariane et état de connexion sur une seule ligne */
+.topbar .crumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.topbar .crumb b{white-space:nowrap}
+#connectionStatus,.connection-status{white-space:nowrap}
+/* Commandes : libellé au dessus du chiffre dans les cartes de synthèse */
+.stats-grid .stat-card>span:first-child{display:block;color:#5F6E64;font-size:12px;font-weight:600}
+.stats-grid .stat-card>strong{display:block;margin-top:8px;color:#183C18;font:800 23px/1.2 "Manrope","DM Sans",sans-serif;letter-spacing:-.5px}

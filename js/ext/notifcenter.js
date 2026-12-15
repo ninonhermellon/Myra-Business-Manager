@@ -49,13 +49,19 @@
   }
   const rerender = () => { badge(); S.panels.forEach(p => p.host.isConnected ? render(p.host, p.opts) : S.panels.delete(p)); };
 
+  /* V73 : les titres créés par la base peuvent contenir des émojis et des « · » ; on les affiche proprement. */
+  const tidy = v => String(v == null ? '' : v)
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/[ \t]*·[ \t]*/g, ', ').replace(/ ✔| ✖/g, '').replace(/^[ \t,]+|[ \t,]+$/gm, '').replace(/ {2,}/g, ' ').trim();
+  const clean = n => ({ ...n, title: tidy(n.title), body: n.body ? tidy(n.body) : n.body });
+
   async function load() {
     const app = A(); if (!app?.sb || !app.state?.user) return;
     S.uid = app.state.user.id;
-    if (!navigator.onLine) { try { S.items = JSON.parse(localStorage.getItem(cacheKey()) || '[]'); } catch (_) {} S.ready = true; return rerender(); }
+    if (!navigator.onLine) { try { S.items = JSON.parse(localStorage.getItem(cacheKey()) || '[]').map(clean); } catch (_) {} S.ready = true; return rerender(); }
     const { data, error } = await app.sb.from('app_notifications').select('id,kind,title,body,url,tag,created_at,app_notification_reads(read_at)').order('created_at', { ascending: false }).limit(300);
     if (error) { S.missing = X.isMissing(error); S.ready = true; return rerender(); }
-    S.items = (data || []).map(n => ({ ...n, read: !!(n.app_notification_reads || []).length, app_notification_reads: undefined }));
+    S.items = (data || []).map(n => clean({ ...n, read: !!(n.app_notification_reads || []).length, app_notification_reads: undefined }));
     S.ready = true; S.missing = false;
     try { localStorage.setItem(cacheKey(), JSON.stringify(S.items.slice(0, 150))); } catch (_) {}
     rerender(); live();
