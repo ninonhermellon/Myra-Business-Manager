@@ -52,7 +52,7 @@
       html = hero('fa-user-check', 'Paiement reçu, vérification en cours', 'Votre paiement a bien été transmis, mais il doit être vérifié par notre équipe avant de valider la commande. Nous vous contactons très vite.', 'warn') + recap() + nextLinks();
     } else if (P.status === 'PENDING') {
       const waiting = polls < 36;
-      html = hero(waiting ? 'fa-hourglass-half' : 'fa-clock', 'Paiement en attente de confirmation', waiting ? 'Si vous avez validé le paiement, la confirmation arrive en général en quelques secondes. Cette page se met à jour toute seule.' : 'Nous n’avons pas encore la confirmation de SasPay. Si vous avez bien payé, votre commande passera « payée » automatiquement : inutile de payer une seconde fois.', 'warn')
+      html = hero(waiting ? 'fa-hourglass-half' : 'fa-clock', 'Paiement en attente de confirmation', waiting ? 'Si vous avez validé le paiement, la confirmation arrive en général en quelques secondes. Cette page se met à jour toute seule.' : 'Nous n’avons pas encore la confirmation de SasPay. Si vous avez bien payé, votre commande passera « payée » automatiquement : inutile de payer une seconde fois.', waiting ? 'warn wait' : 'warn')
         + recap()
         + `<section class="box"><div class="box-h">Vous n’avez pas encore payé ?</div><button type="button" class="btn btn-green full" data-m="${esc(P.method)}"><i class="fa-solid fa-lock" aria-hidden="true"></i> Reprendre le paiement de ${money(P.amount)}</button><p class="form-err" id="spErr" role="alert" hidden></p>
           ${waiting ? '' : '<button type="button" class="btn btn-ghost full" id="spAgain" style="margin-top:10px"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Vérifier à nouveau</button>'}</section>`

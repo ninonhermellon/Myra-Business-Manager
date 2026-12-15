@@ -129,7 +129,8 @@
   function openProduct(id) {
     const p = byId(id); if (!p) return;
     const open = S.shop.open !== false; let qty = 1;
-    const el = sheet(`${closeBtn}
+    const n = cartCount();
+    const el = sheet(`<div class="pd-top"><button type="button" class="x pd-back" data-close aria-label="Fermer la fiche produit"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><b>Détails du produit</b><button type="button" class="pd-cartbtn" id="pdCart" aria-label="Voir mon panier${n ? `, ${n} article${n > 1 ? 's' : ''}` : ''}"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>${n ? `<em>${n}</em>` : ''}</button></div>
       ${gallery(p)}
       <div class="pd-body">
         ${p.category ? `<small class="pd-cat">${esc(p.category)}</small>` : ''}
@@ -142,14 +143,16 @@
         ${p.description ? `<p class="pd-desc">${esc(p.description)}</p>` : ''}
         ${p.ingredients || p.allergens || p.storage ? `<div class="pd-info">${p.ingredients ? `<p><b>Composition :</b> ${esc(p.ingredients)}</p>` : ''}${p.allergens ? `<p class="pd-al"><b>Allergènes :</b> ${String(p.allergens).split(/\s*,\s*/).filter(Boolean).map(a => `<span>${esc(a)}</span>`).join('')}</p>` : ''}${p.storage ? `<p><b>Conservation :</b> ${esc(p.storage)}</p>` : ''}</div>` : ''}
         ${p.bundle ? `<div class="pd-bundle"><b><i class="fa-solid fa-gift" aria-hidden="true"></i> Dans ce coffret</b><ul>${p.bundle.map(i => `<li>${Number(i.quantity)} × ${esc(i.name)}</li>`).join('')}</ul>${Number(p.value) > p.price ? `<p class="pd-save">Valeur ${money(p.value)}, vous économisez <b>${money(Number(p.value) - p.price)}</b></p>` : ''}</div>` : ''}
-        ${open ? `<div class="pd-qty"><span>Quantité souhaitée</span>${stepper(1)}</div>
-        <div class="pd-actions">
-          <button type="button" class="btn btn-line" id="pdAdd"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>
-          <button type="button" class="btn btn-green" id="pdBuy">Commander, <b id="pdTotal">${money(p.price)}</b></button>
-        </div>` : `<a class="btn btn-green full" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a>`}
+        ${trustHtml()}
         <section class="pd-rev" id="pdReviews" aria-label="Avis clients"><div class="rv-head"><h3>Avis clients</h3><button type="button" class="btn btn-ghost btn-sm" id="pdRate"><i class="fa-regular fa-star" aria-hidden="true"></i> Donner mon avis</button></div><div id="rvBody"><p class="muted">Chargement des avis…</p></div></section>
+        ${open ? `<div class="pd-bar">
+          <div class="pd-bar-row"><span class="pd-tot"><small>Prix total</small><b id="pdTotal">${money(p.price)}</b></span><span class="pd-qty"><span class="sr">Quantité souhaitée</span>${stepper(1)}</span></div>
+          <div class="pd-actions">
+            <button type="button" class="btn btn-lime" id="pdAdd"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>
+            <button type="button" class="btn btn-green" id="pdBuy">Commander <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </div></div>` : `<div class="pd-bar"><a class="btn btn-green full" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a></div>`}
       </div>`, 'pd');
-    bindGallery(el);
+    bindGallery(el); el.querySelector('#pdCart').onclick = openCart;
     el.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { if (b.dataset.fmt !== p.id) openProduct(b.dataset.fmt); });
     loadReviews(p, el);
     if (!open) return;
@@ -561,8 +564,14 @@
     sheet(`${closeBtn}<div class="ok">
       <span class="ok-ico"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
       <h2>Merci ${esc(v.name.trim().split(' ')[0])}, commande reçue !</h2>
-      <p>Votre numéro de commande</p><p class="ok-num">${esc(r.order_number)}</p>
-      <p class="ok-total">Total à payer : <b>${money(r.total)}</b>${Number(r.discount) ? ` <small class="muted">(remise ${money(r.discount)} incluse)</small>` : ''}</p>
+      <p class="ok-sub">Votre commande est bien enregistrée. Gardez son numéro pour la suivre.</p>
+      <div class="ok-tab">
+        <div class="ok-row"><span>N° de commande</span><b class="ok-num">${esc(r.order_number)}</b><button type="button" class="ok-copy" id="okCopy" aria-label="Copier le numéro de commande"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></div>
+        <div class="ok-row ok-total"><span>Total à payer</span><b>${money(r.total)}</b></div>
+        ${Number(r.discount) ? `<div class="ok-row"><span>Remise incluse</span><b>− ${money(r.discount)}</b></div>` : ''}
+        <div class="ok-row"><span>Réception</span><b>${r.fulfillment === 'pickup' ? 'Retrait sur place' : 'Livraison à domicile'}</b></div>
+        <div class="ok-row"><span>Date</span><b>${esc(new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}</b></div>
+      </div>
       ${Number(r.delivery_fee) ? `<p class="ok-pay ship"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Livraison : <b>${money(r.delivery_fee)}</b> à régler directement au livreur à la réception.</p>` : ''}
       ${r.payment_status === 'paid' ? `<p class="ok-pay"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paiement ${r.payment_method === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo'} reçu. Merci !</p>` : ''}
       ${r.momo_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.momo_error)} Vous pouvez payer au code marchand <b>${esc(S.shop.momo_code || '')}</b> puis nous envoyer la référence sur WhatsApp.</p>` : ''}
@@ -577,6 +586,7 @@
       ${r.fulfillment !== 'pickup' && navigator.geolocation ? `<button type="button" class="btn btn-ghost full" id="okGeo"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Partager ma position pour faciliter la livraison</button>` : ''}
       <a class="btn btn-line full" href="commande.html?n=${encodeURIComponent(r.order_number)}"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Suivre ma commande</a>
       <button type="button" class="btn btn-ghost full" data-close>Continuer mes achats</button></div>`, 'side');
+    layer.querySelector('#okCopy')?.addEventListener('click', () => { const ok = () => toast('Numéro de commande copié'); try { navigator.clipboard.writeText(r.order_number).then(ok, () => toast(r.order_number)); } catch (_) { toast(r.order_number); } });
     layer.querySelector('#okGeo')?.addEventListener('click', e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Localisation…';
       navigator.geolocation.getCurrentPosition(async p => { const { data: saved, error } = await sb.rpc('set_order_location', { p_number: r.order_number, p_phone: v.phone, p_lat: p.coords.latitude, p_lng: p.coords.longitude });
           b.innerHTML = error || saved === false ? 'Position non envoyée : réessayez depuis « Suivre ma commande »' : '<i class="fa-solid fa-check" aria-hidden="true"></i> Position partagée : le livreur viendra directement chez vous'; },
@@ -697,14 +707,27 @@
   const PAYSHORT = { cash_on_delivery: 'Espèces', mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', card: 'Carte bancaire' };
   const cap = t => { t = String(t || '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
   // Bandeau de réassurance : frais dès le tarif le plus bas, livraison offerte, moyens de paiement, horaires
-  function paintAssure() {
+  /* V66 : mêmes informations réelles pour le bandeau de réassurance et la fiche produit (réglages de la boutique) */
+  function assureData() {
     const free = Number(S.shop.free_delivery_from || 0), fees = S.zones.map(z => Number(z.fee)).filter(n => n >= 0), pays = PAYS();
-    $('#asShip').textContent = fees.length ? `À Brazzaville, dès ${money(Math.min(...fees))} selon le quartier` : 'À Brazzaville, frais confirmés par téléphone';
-    $('#asFreeLi').hidden = !free; $('#asFree').textContent = free ? `Dès ${money(free)} d’achats` : '';
     const cod = pays.some(x => x[0] === 'cash_on_delivery'), others = pays.filter(x => x[0] !== 'cash_on_delivery').map(x => PAYSHORT[x[0]] || x[1]);
-    $('#asPayB').textContent = cod ? 'Paiement à la livraison' : 'Paiement sécurisé';
-    $('#asPay').textContent = others.length ? (cod ? 'Ou par ' : '') + others.join(', ') : 'Espèces ou Mobile Money au livreur';
+    return { free, ship: fees.length ? `À Brazzaville, dès ${money(Math.min(...fees))} selon le quartier` : 'À Brazzaville, frais confirmés par téléphone',
+      payB: cod ? 'Paiement à la livraison' : 'Paiement sécurisé', pay: others.length ? (cod ? 'Ou par ' : '') + others.join(', ') : 'Espèces ou Mobile Money au livreur' };
+  }
+  function paintAssure() {
+    const d = assureData();
+    $('#asShip').textContent = d.ship;
+    $('#asFreeLi').hidden = !d.free; $('#asFree').textContent = d.free ? `Dès ${money(d.free)} d’achats` : '';
+    $('#asPayB').textContent = d.payB; $('#asPay').textContent = d.pay;
     $('#asHours').textContent = S.shop.hours ? cap(S.shop.hours) : 'Par WhatsApp et par téléphone';
+  }
+  function trustHtml() {
+    const d = assureData();
+    const rows = [['fa-truck-fast', 'Livraison à domicile', d.ship],
+      canPickup() && ['fa-store', 'Retrait gratuit sur place', S.shop.pickup_address ? cap(S.shop.pickup_address) : 'Adresse confirmée par téléphone'],
+      d.free && ['fa-gift', 'Livraison offerte', `Dès ${money(d.free)} d’achats`],
+      ['fa-hand-holding-dollar', d.payB, d.pay]].filter(Boolean);
+    return `<ul class="pd-trust" aria-label="Livraison et paiement">${rows.map(([i, t, x]) => `<li><i class="fa-solid ${i}" aria-hidden="true"></i><span><b>${esc(t)}</b><small>${esc(x)}</small></span></li>`).join('')}</ul>`;
   }
   // Composition : liste lue dans la fiche produit (composition, allergènes, conservation), rien n'est écrit en dur
   function paintSavoir() {
