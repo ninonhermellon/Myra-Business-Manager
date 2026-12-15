@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Aperçu zones de livraison</title>
+<link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/all.min.css"><link rel="stylesheet" href="css/app.css"></head>
+<body><div class="app-shell"><main class="main"><section id="pageContent" class="content"></section></main></div><div id="modalRoot"></div><div id="toastRoot" class="toast-root"></div>
+<script>
+const DB={delivery_zones:[
+{id:'za',name:'Zone A',fee:1000,delay:'Le jour même',is_active:true,sort_order:1,color:'green',neighborhoods:["Bacongo","Batignolle","Bifouti","Centre-ville","Château d'eau Sud","La Poudrière","Makélékélé","Moungali","Ouenzé","Plateau","Poto-Poto","Rond-point Mouhoumi","Total"]},
+{id:'zb',name:'Zone B',fee:1500,delay:'Le jour même',is_active:true,sort_order:2,color:'orange',neighborhoods:["Kingouari","Kinsoundi","La Base","La Tiémé","Massina","Matour","Mazala","Mfilou","Mikalou","Moukondo","Mpila","Petit Chose","PK","Talangaï"]},
+{id:'zc',name:'Zone C',fee:2000,delay:'Le jour même',is_active:true,sort_order:3,color:'red',neighborhoods:["Massengo","Kombo","Manianga","Madibou","Makabandilou","Rage","Ngamakosso","Sadelmi","Château d'eau Nord","Lycée","Soprogie"]}],
+shop_settings:[{id:true,pickup_enabled:true,free_delivery_from:null,pickup_address:null}]};
+function from(t){const st={f:[],op:'s'};const run=()=>{const m=r=>st.f.every(([k,v])=>String(r[k])===String(v));
+if(st.op==='i'){const r={id:Math.random().toString(36).slice(2),is_active:true,neighborhoods:[],...st.b};DB[t].push(r);return{data:[{id:r.id}],error:null}}
+if(st.op==='u'){DB[t].filter(m).forEach(r=>Object.assign(r,st.b));return{data:[],error:null}}
+if(st.op==='d'){DB[t]=DB[t].filter(r=>!m(r));return{data:[],error:null}}
+const o=DB[t].filter(m).map(r=>JSON.parse(JSON.stringify(r))).sort((a,b)=>a.sort_order-b.sort_order);return{data:st.one?o[0]||null:o,error:null}};
+const b={select(){return b},eq(k,v){st.f.push([k,v]);return b},order(){return b},limit(){return b},maybeSingle(){st.one=1;return b},insert(x){st.op='i';st.b=x;return b},update(x){st.op='u';st.b=x;return b},delete(){st.op='d';return b},then(a,c){return Promise.resolve(run()).then(a,c)}};return b}
+window.MyraApp={sb:{from},toast:m=>window.MyraUI?.toast?.(m),state:{page:'delivery_zones',profile:{role:'owner'}},readOffline:()=>null,writeOffline:()=>{}};
+</script>
+<script src="js/ui-kit.js"></script><script src="js/ext/core.js"></script><script src="js/ext/livraisons.js"></script>
+<script>MyraX.EXT.pages.delivery_zones.render(document.getElementById('pageContent'),MyraApp);</script></body></html>
