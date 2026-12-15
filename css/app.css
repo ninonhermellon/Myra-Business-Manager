@@ -4039,3 +4039,5 @@ html.is-offline #connectionDot{background:#DE7406!important}
 .sn-prev{width:min(100%,520px)}.sn-prev .modal-body{background:#F3F4EF}.sn-prev-note{margin:0 0 14px;text-align:center}
 .sn-cart-sum{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#F4F8F4;color:#054D05!important;font-weight:600}
 @media (max-width:560px){.sn-list{grid-template-columns:1fr;gap:12px}.sn-card{padding:18px 16px 14px;gap:12px}.sn-av{width:42px;height:42px;font-size:16px}}
+.sn-check{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;cursor:pointer;font-weight:600;color:#182518}
+.sn-check input[type=checkbox]{flex:none;width:20px!important;height:20px!important;min-height:0!important;margin:0!important;padding:0!important;accent-color:#054D05;box-shadow:none!important}

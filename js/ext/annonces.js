@@ -98,7 +98,7 @@
           <label class="field">Début (vide = dès maintenant)<input name="starts_at" type="datetime-local" value="${local(n.starts_at)}"></label>
           <label class="field">Fin (vide = sans date de fin)<input name="ends_at" type="datetime-local" value="${local(n.ends_at)}"></label>
           <label class="field">Ordre d’affichage (le plus grand passe en premier)<input name="priority" type="number" min="0" max="100" value="${Number(n.priority || 0)}"></label>
-          <label class="field"><span><input type="checkbox" name="is_active" ${n.id ? (n.is_active ? 'checked' : '') : 'checked'}> Avis en ligne dans la boutique</span></label></div>`,
+          <label class="field sn-check"><input type="checkbox" name="is_active" ${n.id ? (n.is_active ? 'checked' : '') : 'checked'}><span>Avis en ligne dans la boutique</span></label></div>`,
           '<button type="button" class="btn light" data-prevform>Aperçu</button><button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true, wide: true });
         const f = m.el.elements;
         const read = () => ({ kind: f.kind.value, title: f.title.value.trim().replace(/\s+/g, ' '), body: f.body.value.trim(), promo_id: f.promo_id.value || null,
@@ -125,7 +125,7 @@
         host.querySelector('#snCart').innerHTML = `<div class="card-head"><h3><i class="fa-solid fa-basket-shopping"></i> Rappels de panier non validé</h3></div>
           <p class="muted">Quand un client laisse des produits dans son panier sans envoyer sa commande, la boutique lui affiche un avis important pour l’inviter à la finaliser. Le rappel s’affiche seulement dans la boutique, sur son téléphone ou son ordinateur, tant que la page est ouverte ou à sa visite suivante. Aucun SMS, mail ni message WhatsApp n’est envoyé. Le client peut fermer le rappel ou demander à ne plus être rappelé pour ce panier.</p>
           <form id="snCartForm" class="form-grid">
-            <label class="field full-span"><span><input type="checkbox" name="on" ${s.cart_reminder_enabled !== false ? 'checked' : ''} ${edit ? '' : 'disabled'}> Afficher les rappels de panier</span></label>
+            <label class="field full-span sn-check"><input type="checkbox" name="on" ${s.cart_reminder_enabled !== false ? 'checked' : ''} ${edit ? '' : 'disabled'}><span>Afficher les rappels de panier</span></label>
             <label class="field">Premier rappel après (minutes)<input name="after" type="number" min="5" max="1440" step="5" value="${Number(s.cart_reminder_after_min ?? 30)}" ${edit ? '' : 'disabled'}></label>
             <label class="field">Puis un rappel toutes les (minutes)<input name="every" type="number" min="5" max="1440" step="5" value="${Number(s.cart_reminder_every_min ?? 10)}" ${edit ? '' : 'disabled'}></label>
             <label class="field">Nombre de rappels par panier<select name="max" ${edit ? '' : 'disabled'}>${[[1, '1 rappel'], [2, '2 rappels'], [3, '3 rappels'], [5, '5 rappels'], [0, 'Sans limite']].map(([v, l]) => `<option value="${v}" ${max === v ? 'selected' : ''}>${l}</option>`).join('')}${[0, 1, 2, 3, 5].includes(max) ? '' : `<option value="${max}" selected>${max} rappels</option>`}</select></label>
