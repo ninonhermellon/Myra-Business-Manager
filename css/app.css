@@ -4158,7 +4158,7 @@ html.theme-dark .lbx-svg,html.theme-dark .lbx-paper{filter:invert(1) hue-rotate(
 body{background:#EEF2ED}
 @media (max-width:1100px){body{background:#EEF2ED}}
 /* Critère 4 et 18 : titres de groupes du menu en casse normale, sans espacement forcé */
-.nav-group,.nav-pins-head{text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:#6F7D73}
+.nav-section .nav-group,.nav-pins-head{text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:#6F7D73}
 .sidebar .brand small{letter-spacing:0;text-transform:none;font-size:11px}
 .eyebrow,.dash-kicker{letter-spacing:0;text-transform:none;font-size:12px}
 th,.pal-group,.pv-label,.qa-group,.v48-sub,.mp-pins h4,.mp-group h4,.po-sub,.rd-sub,.kv span,.nc-day,.table-card .cards-m td::before{text-transform:none;letter-spacing:0}
@@ -4188,3 +4188,5 @@ th{font-size:11.5px}
 /* Critère 19 : vignettes sans photo sur fond uni */
 .pv-img,.pc-img,.rd-img,.thumb.ph{background:#EAF2E9}
 .grp-row td{background:#F1F6F0!important}
+/* Responsive : à 1366 px le montant « Encaissé ce mois » était coupé (« 25 500 FC… ») ; il passe à la ligne au lieu d'être tronqué */
+.kpi b{white-space:normal;overflow:visible;text-overflow:clip}
