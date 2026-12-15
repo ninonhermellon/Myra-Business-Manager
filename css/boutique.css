@@ -1036,3 +1036,5 @@ body.has-cartbar .wa-float{bottom:92px}
 /* Critère 17 : le code promo garde une police à chasse fixe (c'est un code à recopier), sans cadre pointillé */
 .bq .promo-code,.bq .cd-card .promo-code{border-style:solid}
 .bq .sv-art{border-radius:18px}
+/* Critère 16 : boutons des cartes produit et des fenêtres alignés sur l'échelle (12 px) */
+.bq .card .add,.bq .card-wa,.bq .card .btn,.bq .card-acts a,.bq .md-foot .btn,.bq .pd-actions .btn,.bq .more .btn{border-radius:12px}
