@@ -6,13 +6,13 @@
 :root{
   --brand-green:#033102;--brand-gold:#054D05;--brand-natural:#054D05;--brand-light:#D1AD68;--brand-yellow:#E49B12;--brand-red:#CA1704;--brand-cream:#FAF7F2;
 
-  --green:#033102;--green-2:#054D05;--green-3:#054D05;--leaf:#054D05;--leaf-ink:#054D05;--leaf-2:#D1AD68;--lime:#F7F0E5;--yellow:#E49B12;--yellow-2:#F5820B;
+  --green:#033102;--green-2:#054D05;--green-3:#054D05;--leaf:#054D05;--leaf-ink:#054D05;--leaf-2:#054D05;--lime:#E6F0E5;--yellow:#E49B12;--yellow-2:#F5820B;
   --cream:var(--brand-cream);--cream-2:#FCFBF7;--paper:#fff;--ink:#102510;--ink-2:#34463B;--muted:#5F6F65;--line:#E6E9E1;
   --bad:#CA1704;--warn:#9F6700;--r:20px;--r-lg:28px;
   --shadow:0 1px 2px rgba(3,49,2,.05),0 14px 34px rgba(3,49,2,.09);
   --head:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--body:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* V55 — thème « modèle » : fonds clairs, cartes arrondies, bouton citron, fenêtres modales blanches */
-  --tile:#F3F4EF;--beige:#F4EBDA;--mint:#F4EDE1;--lime-btn:#E49B12;--lime-btn-2:#F5820B;--ring:rgba(5,77,5,.16);--md-r:16px;
+  --tile:#F3F4EF;--beige:#F4EBDA;--mint:#E6F0E5;--lime-btn:#054D05;--lime-btn-2:#033102;--ring:rgba(5,77,5,.16);--md-r:16px;
   --wrap:1200px;
 }
 *{box-sizing:border-box}
@@ -228,7 +228,7 @@ h1,h2,h3{font-family:var(--head);line-height:1.12;margin:0;letter-spacing:-.025e
 .rv-av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--lime);color:var(--green);display:grid;place-items:center;font-weight:800}
 .rv-item p{margin:8px 0 0;color:var(--ink-2);font-size:14.5px;white-space:pre-line}
 .rv-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rv-tags span{font-size:12px;background:var(--cream-2);border-radius:99px;padding:3px 9px;color:var(--ink-2)}
-.rv-reply{margin-top:10px;padding:10px 12px;border-left:3px solid var(--leaf);background:#FBF9F3;border-radius:0 12px 12px 0;font-size:13.5px;color:var(--ink-2)}.rv-reply b{display:block;color:var(--green);font-size:12.5px;margin-bottom:2px}
+.rv-reply{margin-top:10px;padding:10px 12px;border-left:3px solid var(--leaf);background:#F6FAF6;border-radius:0 12px 12px 0;font-size:13.5px;color:var(--ink-2)}.rv-reply b{display:block;color:var(--green);font-size:12.5px;margin-bottom:2px}
 .rv-empty{text-align:center;padding:18px;border-radius:16px;background:var(--cream-2)}.rv-empty b{display:block}.rv-empty span{color:var(--muted);font-size:14px}
 .rv-prod{display:flex;gap:12px;align-items:center;margin:0 0 14px;padding:10px;border-radius:16px;background:var(--cream-2)}.rv-prod .ln-img,.rv-prod .ph{width:54px;height:54px;border-radius:12px;object-fit:contain;background:#fff}.rv-prod span{display:flex;flex-direction:column}.rv-prod small{color:var(--muted)}
 .rv-crit{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -281,10 +281,10 @@ body.md-locked{overflow:hidden}
 .opt-pick{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #E1E4DC;border-radius:999px;font-size:13px;font-weight:700;color:var(--ink-2);background:#fff;white-space:nowrap}
 .opt-pick i{width:16px;height:16px;border-radius:50%;border:2px solid #C5CCBF;flex:none;transition:.15s}
 .opt-pick .pick-on{display:none}
-.opt>input:checked~.opt-pick{border-color:var(--leaf);color:var(--green);background:#FCFAF4}
+.opt>input:checked~.opt-pick{border-color:var(--leaf);color:var(--green);background:#F8FBF8}
 .opt>input:checked~.opt-pick i{border-color:var(--leaf);background:var(--leaf);box-shadow:inset 0 0 0 3px #fff}
 .opt>input:checked~.opt-pick .pick-on{display:inline}.opt>input:checked~.opt-pick .pick-off{display:none}
-.opt:has(>input:checked),.opt.on{border:2px solid var(--leaf);padding:13px;box-shadow:0 0 0 4px var(--ring);background:#FEFDFB}
+.opt:has(>input:checked),.opt.on{border:2px solid var(--leaf);padding:13px;box-shadow:0 0 0 4px var(--ring);background:#FCFEFC}
 .opt>input:focus-visible~.opt-pick{outline:3px solid var(--leaf);outline-offset:2px}
 .opt.off{opacity:.5;cursor:not-allowed}
 @media (max-width:420px){.opt{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:12px}.opt:has(>input:checked),.opt.on{padding:11px}.opt-ico{width:44px;height:44px;font-size:18px}.opt-pick{padding:7px}.opt-pick span{display:none!important}}
