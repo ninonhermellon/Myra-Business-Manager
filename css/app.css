@@ -4041,3 +4041,5 @@ html.is-offline #connectionDot{background:#DE7406!important}
 @media (max-width:560px){.sn-list{grid-template-columns:1fr;gap:12px}.sn-card{padding:18px 16px 14px;gap:12px}.sn-av{width:42px;height:42px;font-size:16px}}
 .sn-check{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;cursor:pointer;font-weight:600;color:#182518}
 .sn-check input[type=checkbox]{flex:none;width:20px!important;height:20px!important;min-height:0!important;margin:0!important;padding:0!important;accent-color:#054D05;box-shadow:none!important}
+#snCartForm .field:has(>.btn){display:flex;flex-direction:column;justify-content:flex-end}
+#snCartForm .field>.btn{flex:none;height:auto!important;min-height:46px;align-self:flex-start;padding:0 26px}
