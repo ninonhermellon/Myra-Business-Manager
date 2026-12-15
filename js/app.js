@@ -277,7 +277,7 @@
   let dashRefreshing=false;
   async function refreshDashboard(){if(dashRefreshing||!navigator.onLine)return;dashRefreshing=true;try{const dt=['sales','customers','products','payments','cash_accounts','customer_orders','cash_transactions'];const res=await Promise.all(dt.map(t=>fetchAll(()=>sb.from(t).select('*'))));if(res.some((r,i)=>r.error&&dt[i]!=='cash_transactions'))return;const data={};dt.forEach((t,i)=>{data[t]=res[i].data||[];writeOffline('dashboard:'+t,data[t]);state.cache[t]=data[t]});const same=dashSig(state.dashData)===dashSig(data);state.dashData=data;if(!same&&state.page==='dashboard'&&!document.querySelector('#modalRoot .modal'))await dashboard({fast:true})}finally{dashRefreshing=false}}
   /* V61 : empreinte des données du tableau de bord, pour ne pas reconstruire l'écran quand rien n'a changé */
-  function dashSig(d){if(!d)return '';let h=2166136261;const str=JSON.stringify(['sales','customers','products','payments','cash_accounts','customer_orders'].map(t=>d[t]||[]));for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return str.length+':'+(h>>>0)}
+  function dashSig(d){if(!d)return '';let h=2166136261;const str=JSON.stringify(['sales','customers','products','payments','cash_accounts','customer_orders','cash_transactions'].map(t=>d[t]||[]));for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return str.length+':'+(h>>>0)}
   /* V61 : alertes du tableau de bord (modules). Elles sont préparées hors écran puis posées d'un seul coup,
      dans une place réservée à la hauteur de la dernière fois : le contenu en dessous ne saute plus.
      Au rafraîchissement, les anciennes alertes restent affichées jusqu'à l'arrivée des nouvelles. */

@@ -666,7 +666,7 @@ begin
   insert into public.leave_requests (employee_id, kind, start_date, end_date, days, reason) values (p_employee, p_kind, p_start, p_end, v_days, nullif(trim(coalesce(p_reason, '')), ''))
   returning id into v_id;
   select full_name into v_name from public.employees where id = p_employee;
-  perform private.myra_push('team', 'Demande de congé', coalesce(v_name, '') || ', ' || to_char(p_start, 'DD/MM') || ' ' || to_char(p_end, 'DD/MM') || ' (' || v_days || ' j)', './#/leaves', 'leave-' || v_id, auth.uid());
+  perform private.myra_push('team', 'Demande de congé', coalesce(v_name, '') || ', ' || 'du ' || to_char(p_start, 'DD/MM') || ' au ' || to_char(p_end, 'DD/MM') || ' (' || v_days || ' j)', './#/leaves', 'leave-' || v_id, auth.uid());
   return v_id;
 end $function$;
 
