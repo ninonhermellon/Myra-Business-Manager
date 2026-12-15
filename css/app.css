@@ -3420,7 +3420,7 @@ body.perm-no-costs [data-k="cost_price"],body.perm-no-costs [data-k="average_cos
 .theme-dark .pos-p,.theme-dark .pos-pay button,.theme-dark .pos-step button{background:#18211b;color:inherit;border-color:#2c3a30}
 /* V42 — Zones de livraison A / B / C */
 /* V71 : zones de livraison en cartes (modèle « envoi de fichier ») */
-.dzc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-bottom:18px}
+.dzc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start;gap:16px;margin-bottom:18px}
 .dzc{--zc:#054D05;--zt:#e7f2e6;position:relative;display:flex;gap:16px;padding:22px 22px 18px;border-radius:18px;background:linear-gradient(120deg,var(--zt) 0%,#fff 58%);border:1px solid #e6ece7;box-shadow:0 10px 30px rgba(19,49,19,.07);overflow:hidden;isolation:isolate}
 .dzc::before{content:"";position:absolute;inset:0 auto auto 0;width:190px;height:150px;z-index:-1;background-image:linear-gradient(rgba(19,49,19,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(19,49,19,.05) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:radial-gradient(circle at 0 0,#000 0,transparent 75%);mask-image:radial-gradient(circle at 0 0,#000 0,transparent 75%)}
 .dzc-orange{--zc:#F5820B;--zt:#fff1e2}.dzc-red{--zc:#CA1704;--zt:#fdebe8}
