@@ -52,7 +52,7 @@
       const sub = await currentSub(); const perm = 'Notification' in window ? Notification.permission : 'unsupported';
       let mine = [], row = null;
       try { const { data, error } = await app.sb.from('push_subscriptions').select('id,endpoint,device,prefs,created_at,last_success_at').order('created_at', { ascending: false }); if (error) throw error; mine = data || []; }
-      catch (e) { if (X.isMissing(e)) { host.innerHTML = X.head('Notifications', 'Soyez prévenu(e) en temps réel, même application fermée.') + '<div class="panel ext-error"><h3><i class="fa-solid fa-puzzle-piece"></i> Notifications pas encore activées</h3><p class="muted">Exécutez une seule fois <code>supabase/myra_v33_notifications.sql</code> dans Supabase › SQL Editor.</p></div>'; return; } return X.errorPanel(host, e); }
+      catch (e) { if (X.isMissing(e)) { host.innerHTML = X.head('Notifications', 'Recevez les alertes en temps réel, même application fermée.') + '<div class="panel ext-error"><h3><i class="fa-solid fa-puzzle-piece"></i> Notifications pas encore activées</h3><p class="muted">Exécutez une seule fois <code>supabase/myra_v33_notifications.sql</code> dans Supabase › SQL Editor.</p></div>'; return; } return X.errorPanel(host, e); }
       if (sub) row = mine.find(m => m.endpoint === sub.endpoint) || null;
       const on = !!(sub && row && perm === 'granted');
       const prefs = { orders: true, sales: true, payments: true, reviews: true, stock: true, ...(row?.prefs || {}) };
@@ -126,7 +126,7 @@
     let later = 0; try { later = Number(localStorage.getItem(DISMISS) || 0); } catch (_) {}
     if (Date.now() - later < 14 * 864e5) return;
     const bar = document.createElement('div'); bar.id = 'ntAsk'; bar.className = 'notif-ask'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', 'Activer les notifications');
-    bar.innerHTML = `<span class="notif-ico"><i class="fa-solid fa-bell"></i></span><div><b>Être prévenu(e) des nouvelles commandes ?</b><small>Même quand Myra est fermée, sur cet appareil.</small></div><button type="button" class="btn primary sm" data-yes>Activer</button><button type="button" class="icon-action" data-no aria-label="Plus tard"><i class="fa-solid fa-xmark"></i></button>`;
+    bar.innerHTML = `<span class="notif-ico"><i class="fa-solid fa-bell"></i></span><div><b>Recevoir une alerte à chaque nouvelle commande ?</b><small>Même quand Myra est fermée, sur cet appareil.</small></div><button type="button" class="btn primary sm" data-yes>Activer</button><button type="button" class="icon-action" data-no aria-label="Plus tard"><i class="fa-solid fa-xmark"></i></button>`;
     document.body.appendChild(bar);
     bar.querySelector('[data-no]').onclick = () => { try { localStorage.setItem(DISMISS, String(Date.now())); } catch (_) {} bar.remove(); };
     bar.querySelector('[data-yes]').onclick = async () => {
