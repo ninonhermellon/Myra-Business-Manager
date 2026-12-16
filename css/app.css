@@ -2866,11 +2866,121 @@ tbody tr[data-id] .cell-user .av{box-shadow:0 0 0 3px #fff}
 }
 @media (max-width:760px){.stat-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.stat-card span{font-size:11.5px}}
 
-/* Écran de démarrage : affiché le temps de savoir si la session est déjà ouverte sur cet appareil */
-.boot-splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#021D02;color:rgba(237,244,237,.86);font:600 13.5px/1.4 'DM Sans',system-ui,sans-serif}
-/* V50 : logo compact, sur le même vert que l'écran de lancement Android (manifest) : pas de flash blanc */
-.boot-splash img{width:104px;height:104px;border-radius:26px;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
-@media (max-width:480px){.boot-splash img{width:96px;height:96px}}
+/* V76 : écran d'ouverture animé. Affiché le temps de savoir si la session est déjà ouverte sur cet appareil.
+   Fond identique à l'écran de lancement du manifeste (pas de saut de couleur). Durée mini 0,7 s, sans animation si l'appareil la refuse. */
+.boot-splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:24px;background:#021D0E;color:#EDF4ED;font:500 13px/1.4 'DM Sans',system-ui,sans-serif;transition:opacity .32s ease}
+.boot-splash .bs-mark{position:relative;width:132px;height:132px;display:grid;place-items:center;animation:bsIn .5s cubic-bezier(.2,.8,.2,1) both;transition:transform .32s ease}
+.boot-splash .bs-mark img{width:116px;height:116px;border-radius:50%;object-fit:cover;display:block}
+.boot-splash .bs-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.boot-splash .bs-ring circle{fill:none;stroke-width:2}
+.boot-splash .bs-ring-track{stroke:rgba(228,155,18,.16)}
+.boot-splash .bs-ring-arc{stroke:#E49B12;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:bsRing .9s .15s cubic-bezier(.45,.05,.25,1) forwards}
+.boot-splash .bs-name{margin:22px 0 0;font:700 17px/1.2 Manrope,'DM Sans',system-ui,sans-serif;letter-spacing:0;color:#EDF4ED;animation:bsUp .45s .35s ease-out both}
+.boot-splash .bs-bar{position:relative;width:88px;height:2px;margin-top:18px;border-radius:2px;overflow:hidden;background:rgba(237,244,237,.12);animation:bsFade .3s .6s ease-out both}
+.boot-splash .bs-bar span{position:absolute;top:0;bottom:0;left:0;width:36%;border-radius:2px;background:#E49B12;animation:bsSlide 1.15s .6s ease-in-out infinite}
+.boot-splash .bs-wait{margin:14px 0 0;color:rgba(237,244,237,.66);animation:bsFade .4s 1.8s ease-out both}
+.boot-splash.is-leaving{opacity:0;pointer-events:none}
+.boot-splash.is-leaving .bs-mark{transform:scale(1.05)}
+@keyframes bsIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes bsRing{to{stroke-dashoffset:0}}
+@keyframes bsUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes bsFade{from{opacity:0}to{opacity:1}}
+@keyframes bsSlide{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}
+@media (max-width:480px){.boot-splash .bs-mark{width:120px;height:120px}.boot-splash .bs-mark img{width:104px;height:104px}.boot-splash .bs-name{font-size:16px}}
+@media (min-width:1024px){.boot-splash .bs-mark{width:148px;height:148px}.boot-splash .bs-mark img{width:130px;height:130px}.boot-splash .bs-name{font-size:18px}}
+@media (prefers-reduced-motion:reduce){
+  .boot-splash,.boot-splash .bs-mark{transition-duration:.12s}
+  .boot-splash .bs-mark,.boot-splash .bs-name,.boot-splash .bs-bar{animation:none}
+  .boot-splash .bs-ring-arc{animation:none;stroke-dashoffset:0}
+  .boot-splash .bs-bar{display:none}
+  .boot-splash .bs-wait{animation-duration:.01s}
+  .boot-splash.is-leaving .bs-mark{transform:none}
+}
+/* V77 : présentation d'ouverture, trois écrans de 3 secondes (au dessus de l'écran de démarrage V76) */
+.boot-story{position:fixed;inset:0;z-index:52;overflow:hidden;background:#033102;font-family:'DM Sans',system-ui,sans-serif;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:opacity .42s ease,transform .42s ease}
+.boot-story.is-leaving{opacity:0;transform:scale(1.02);pointer-events:none}
+.bst-slide{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;padding:calc(env(safe-area-inset-top,0px) + 56px) 28px calc(env(safe-area-inset-bottom,0px) + 112px)}
+.bst-slide.is-active{opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s}
+.bst-s1{background:#033102;color:#F4EFE3}
+.bst-s2{background:#F4EFE3;color:#033102}
+.bst-s3{background:#E49B12;color:#021D0E}
+.bst-visual{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center}
+.bst-disc{position:absolute;width:min(78vw,340px);aspect-ratio:1;border-radius:50%}
+.bst-s1 .bst-disc{background:#054D05}
+.bst-s3 .bst-disc{background:#F5B23A}
+.bst-img{position:relative;display:block;max-width:min(72vw,330px);max-height:100%;height:auto;object-fit:contain}
+.bst-s1 .bst-img{filter:drop-shadow(0 18px 24px rgba(0,0,0,.35))}
+.bst-s3 .bst-img{max-width:min(66vw,300px);border-radius:50%;filter:drop-shadow(0 14px 22px rgba(80,40,0,.28))}
+.bst-card{position:relative;width:min(70vw,300px);aspect-ratio:1;border-radius:24px;overflow:hidden;box-shadow:0 22px 40px rgba(3,49,2,.22);transform:rotate(-3deg)}
+.bst-card .bst-img{max-width:none;width:100%;height:100%;object-fit:cover}
+.bst-copy{flex:0 0 auto;max-width:440px;width:100%;margin:0 auto;padding-top:20px}
+.bst-dots{display:flex;gap:6px;margin-bottom:18px}
+.bst-dots i{position:relative;display:block;width:8px;height:6px;border-radius:3px;overflow:hidden;background:currentColor;opacity:.28;transition:width .3s ease,opacity .3s ease}
+.bst-s1 .bst-dots i:nth-child(1),.bst-s2 .bst-dots i:nth-child(2),.bst-s3 .bst-dots i:nth-child(3){width:34px;opacity:1;background:rgba(127,127,127,.35)}
+.bst-s2 .bst-dots i:nth-child(1),.bst-s3 .bst-dots i:nth-child(-n+2){opacity:.7}
+.bst-s1 .bst-dots i:nth-child(1)::after,.bst-s2 .bst-dots i:nth-child(2)::after,.bst-s3 .bst-dots i:nth-child(3)::after{content:"";position:absolute;inset:0;background:currentColor;transform:scaleX(0);transform-origin:left}
+.bst-s1 .bst-dots i:nth-child(1)::after{background:#E49B12}
+.bst-s3 .bst-dots i:nth-child(3)::after{background:#033102}
+.bst-slide.is-active .bst-dots i::after{animation:bstFill 3s linear forwards}
+.bst-copy h2{margin:0;font:800 clamp(30px,8.4vw,40px)/1.08 Manrope,'DM Sans',system-ui,sans-serif;letter-spacing:-.01em;color:inherit}
+.bst-copy h2 span{display:inline-block}
+.bst-copy p{margin:12px 0 0;max-width:34ch;font-size:15.5px;line-height:1.5;opacity:.86}
+.bst-foot{position:absolute;left:0;right:0;bottom:0;padding:0 28px calc(env(safe-area-inset-bottom,0px) + 30px);display:flex;justify-content:center;pointer-events:none}
+.bst-next{pointer-events:auto;width:100%;max-width:440px;min-height:54px;border:0;border-radius:14px;font:700 15.5px 'DM Sans',system-ui,sans-serif;cursor:pointer;background:#fff;color:#033102;box-shadow:0 6px 18px rgba(0,0,0,.12);transition:background .35s ease,color .35s ease,transform .15s ease}
+.bst-next:active{transform:scale(.98)}
+.boot-story[data-slide="1"] .bst-next{background:#033102;color:#fff}
+.bst-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;min-height:40px;padding:0 14px;border:0;border-radius:20px;background:transparent;font:600 14px 'DM Sans',system-ui,sans-serif;cursor:pointer;color:rgba(244,239,227,.86)}
+.boot-story[data-slide="1"] .bst-skip{color:rgba(3,49,2,.75)}
+.boot-story[data-slide="2"] .bst-skip{color:rgba(2,29,14,.8)}
+.bst-next:focus-visible,.bst-skip:focus-visible{outline:3px solid #E49B12;outline-offset:3px}
+.boot-story[data-slide="2"] .bst-next:focus-visible,.boot-story[data-slide="2"] .bst-skip:focus-visible{outline-color:#033102}
+/* Animations de chaque écran */
+.bst-slide.is-active .bst-disc{animation:bstDisc .7s cubic-bezier(.2,.8,.2,1) both}
+.bst-s1.is-active .bst-img{animation:bstPop .7s .1s cubic-bezier(.2,.8,.2,1) both,bstFloat 2.6s .8s ease-in-out infinite alternate}
+.bst-s2.is-active .bst-card{animation:bstCard .75s cubic-bezier(.2,.8,.2,1) both}
+.bst-s2.is-active .bst-card .bst-img{animation:bstZoom 3.2s ease-out both}
+.bst-s3.is-active .bst-img{animation:bstSpin .9s .05s cubic-bezier(.2,.8,.2,1) both,bstTurn 3s .95s linear both}
+.bst-slide.is-active .bst-copy h2 span{animation:bstUp .55s cubic-bezier(.2,.8,.2,1) both}
+.bst-slide.is-active .bst-copy h2 span:nth-child(1){animation-delay:.18s}
+.bst-slide.is-active .bst-copy h2 span:nth-child(2){animation-delay:.3s}
+.bst-slide.is-active .bst-copy p{animation:bstUp .55s .45s cubic-bezier(.2,.8,.2,1) both}
+.bst-slide.is-past .bst-copy,.bst-slide.is-past .bst-visual{transform:translateX(-36px);transition:transform .45s ease}
+.boot-story.is-paused *{animation-play-state:paused!important}
+@keyframes bstFill{to{transform:scaleX(1)}}
+@keyframes bstDisc{from{transform:scale(.55);opacity:0}to{transform:none;opacity:1}}
+@keyframes bstPop{from{opacity:0;transform:translateY(28px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes bstFloat{to{transform:translateY(-8px)}}
+@keyframes bstCard{from{opacity:0;transform:translateY(30px) rotate(-9deg) scale(.94)}to{opacity:1;transform:rotate(-3deg)}}
+@keyframes bstZoom{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes bstSpin{from{opacity:0;transform:rotate(-70deg) scale(.8)}to{opacity:1;transform:none}}
+@keyframes bstTurn{to{transform:rotate(12deg)}}
+@keyframes bstUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+/* Téléphone bas (paysage ou petit écran) */
+@media (max-height:620px){.bst-slide{padding-top:calc(env(safe-area-inset-top,0px) + 44px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}.bst-copy h2{font-size:28px}.bst-copy p{font-size:14.5px;margin-top:8px}.bst-dots{margin-bottom:12px}.bst-foot{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}}
+/* Tablette et PC : image à gauche, texte à droite */
+@media (min-width:860px) and (min-height:560px){
+  .bst-slide{flex-direction:row;align-items:center;gap:56px;padding:64px max(48px,calc((100vw - 1080px)/2)) 64px}
+  .bst-visual{flex:1 1 50%;height:100%}
+  .bst-disc{width:min(36vw,440px)}
+  .bst-img{max-width:min(34vw,420px)}
+  .bst-s3 .bst-img{max-width:min(30vw,380px)}
+  .bst-card{width:min(32vw,400px)}
+  .bst-copy{flex:1 1 50%;padding:0 0 96px;margin:0}
+  .bst-copy h2{font-size:clamp(40px,4.2vw,54px)}
+  .bst-copy p{font-size:17px;max-width:36ch}
+  .bst-copy{max-width:440px}
+  .bst-foot{left:auto;right:max(48px,calc((100vw - 1080px)/2));width:min(440px,calc(50vw - 76px));bottom:calc(50% - 150px);padding:0;justify-content:flex-start}
+  .bst-next{max-width:300px}
+  .bst-skip{top:24px;right:32px}
+}
+@media (prefers-reduced-motion:reduce){
+  .boot-story,.bst-slide,.bst-dots i{transition-duration:.12s}
+  .bst-slide.is-active *,.bst-slide.is-active .bst-copy h2 span{animation:none!important}
+  .bst-slide.is-past .bst-copy,.bst-slide.is-past .bst-visual{transform:none}
+  .bst-slide.is-active .bst-dots i:is(:nth-child(1),:nth-child(2),:nth-child(3))::after{transform:scaleX(1)}
+  .boot-story.is-leaving{transform:none}
+}
+
 
 /* ==================== Couche v28 ==================== */
 /* ==========================================================================
@@ -3788,7 +3898,7 @@ html.is-offline #connectionDot{background:#DE7406!important}
   .auth-card{background:var(--m-card)!important;border:0!important;border-radius:var(--m-r-xl)!important;box-shadow:var(--m-sh)!important;padding:28px 20px!important;text-align:left!important}
   .auth-card .auth-logo{display:block;margin:0 0 6px!important;width:76px!important;height:76px!important;box-shadow:none!important}
   .auth-card .btn.primary{min-height:54px}
-  .boot-splash{background:#021D02}
+  .boot-splash{background:#021D0E}
 }
 
 /* Ajustements après relecture visuelle */

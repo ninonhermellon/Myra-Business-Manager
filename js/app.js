@@ -189,7 +189,7 @@
      l'espace s'ouvre tout de suite, en ligne comme hors ligne. La session Supabase est ensuite vérifiée
      en arrière-plan ; seul un refus définitif du serveur (session révoquée, profil désactivé) renvoie à
      l'écran de connexion. Un réseau absent, lent ou instable ne déconnecte jamais. */
-  function hideSplash(){const s=$('#bootSplash');if(!s||s.dataset.leaving)return;s.dataset.leaving='1';const go=()=>s.remove();const f=document.fonts?.ready;if(!f)return go();Promise.race([f,new Promise(r=>setTimeout(r,700))]).then(go,go)}
+  function hideSplash(){const s=$('#bootSplash');if(!s||s.dataset.leaving)return;s.dataset.leaving='1';/* V76 : écran visible 0,7 s au moins depuis l'ouverture (animation lisible), puis fondu ; immédiat si l'appareil refuse les animations */const calm=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;const wait=ms=>new Promise(r=>setTimeout(r,ms));const minShow=calm?0:Math.max(0,700-(window.performance?.now?.()||0));const f=document.fonts?.ready;const leave=()=>{s.classList.add('is-leaving');setTimeout(()=>s.remove(),calm?160:360)};Promise.all([wait(minShow),f?Promise.race([f,wait(700)]):null]).then(leave,leave)}
   function showAuth(msg='',isError=false){hideSplash();state.user=null;state.profile=null;$('#appView').classList.add('hidden');$('#authView').classList.remove('hidden');if(msg)setAuthMessage(msg,isError)}
   function forgetSession(){const id=state.user?.id;localStorage.removeItem(lastAuthKey);if(id)dropOffline('profile:'+id)}
   function rememberedLocal(){let r=null;try{r=JSON.parse(localStorage.getItem(lastAuthKey)||'null')}catch(_){}if(!r?.id)return null;const profile=readOffline('profile:'+r.id);return profile?.is_active?{user:{id:r.id,email:r.email||null},profile}:null}
