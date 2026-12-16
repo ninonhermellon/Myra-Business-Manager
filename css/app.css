@@ -2968,7 +2968,8 @@ tbody tr[data-id] .cell-user .av{box-shadow:0 0 0 3px #fff}
   .bst-copy{flex:1 1 50%;padding:0 0 96px;margin:0}
   .bst-copy h2{font-size:clamp(40px,4.2vw,54px)}
   .bst-copy p{font-size:17px;max-width:36ch}
-  .bst-foot{left:auto;right:max(48px,calc((100vw - 1080px)/2));width:calc(min(1080px,100vw - 96px)/2 - 28px);bottom:calc(50% - 150px);padding:0;justify-content:flex-start}
+  .bst-copy{max-width:440px}
+  .bst-foot{left:auto;right:max(48px,calc((100vw - 1080px)/2));width:min(440px,calc(50vw - 76px));bottom:calc(50% - 150px);padding:0;justify-content:flex-start}
   .bst-next{max-width:300px}
   .bst-skip{top:24px;right:32px}
 }
