@@ -60,33 +60,66 @@
     <div class="bs-bar" aria-hidden="true"><span></span></div>
     <p class="bs-wait">Ouverture de votre espace</p>
   </div>
-  <section id="bootStory" class="boot-story" aria-label="Présentation de Myra Business Manager" aria-roledescription="carrousel" data-slide="0">
-    <div class="bst-slide bst-s1 is-active" aria-roledescription="diapositive" aria-label="1 sur 3">
-      <div class="bst-visual"><span class="bst-disc" aria-hidden="true"></span><img class="bst-img" src="assets/ouverture/pot.webp" alt="" width="520" height="487" decoding="async" fetchpriority="high"></div>
-      <div class="bst-copy">
-        <div class="bst-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <h2><span>Vos ventes,</span> <span>au même endroit</span></h2>
-        <p>Encaissez, facturez et suivez chaque pot vendu, jour après jour.</p>
+  <section id="bootStory" class="boot-story" aria-label="Présentation de Myra Business Manager" aria-roledescription="carrousel">
+    <div class="ob-bg" aria-hidden="true"><div class="ob-orb one"></div><div class="ob-orb two"></div></div>
+    <div class="ob-stage">
+      <div class="ob-phone">
+        <div class="ob-screen" id="obSurface">
+        <section class="ob-slide ob-theme-1 is-active" data-index="0" aria-roledescription="diapositive" aria-label="1 sur 3">
+          <div class="ob-illu" aria-hidden="true">
+            <span class="ob-sparkle s1">✦</span><span class="ob-sparkle s2">✧</span><span class="ob-sparkle s3">✦</span>
+            <div class="ob-scene">
+              <div class="ob-glow"></div>
+              <div class="ob-platform"></div>
+              <div class="ob-badge left"><i class="fa-solid fa-cash-register"></i></div><div class="ob-badge right"><i class="fa-solid fa-receipt"></i></div><div class="ob-badge top"><i class="fa-solid fa-chart-line"></i></div>
+              <figure class="ob-photo"><img src="assets/ouverture/pot-cuisine.webp" alt="" width="560" height="560" decoding="async" fetchpriority="high"></figure>
+            </div>
+          </div>
+          <div class="ob-content">
+            <div class="ob-pills"><button class="ob-pill is-on" type="button" data-goto="0" aria-label="Écran 1"><span class="ob-pill-fill"></span></button><button class="ob-pill" type="button" data-goto="1" aria-label="Écran 2"><span class="ob-pill-fill"></span></button><button class="ob-pill" type="button" data-goto="2" aria-label="Écran 3"><span class="ob-pill-fill"></span></button></div>
+            <h2 class="ob-title">Vos ventes,<br>au même endroit</h2>
+            <p class="ob-desc">Encaissez, facturez et suivez chaque pot vendu, jour après jour.</p>
+            <button class="ob-cta" type="button" data-action="next"><span>Démarrer</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </div>
+        </section>
+        <section class="ob-slide ob-theme-2" data-index="1" aria-roledescription="diapositive" aria-label="2 sur 3" aria-hidden="true">
+          <div class="ob-illu" aria-hidden="true">
+            <span class="ob-sparkle s1">✦</span><span class="ob-sparkle s2">✧</span><span class="ob-sparkle s3">✦</span>
+            <div class="ob-scene">
+              <div class="ob-glow"></div>
+              <div class="ob-platform"></div>
+              <div class="ob-badge left"><i class="fa-solid fa-boxes-stacked"></i></div><div class="ob-badge right"><i class="fa-solid fa-barcode"></i></div><div class="ob-badge top"><i class="fa-solid fa-clipboard-check"></i></div>
+              <figure class="ob-photo"><img src="assets/ouverture/pot-studio.webp" alt="" width="560" height="560" decoding="async"></figure>
+            </div>
+          </div>
+          <div class="ob-content">
+            <div class="ob-pills"><button class="ob-pill" type="button" data-goto="0" aria-label="Écran 1"><span class="ob-pill-fill"></span></button><button class="ob-pill is-on" type="button" data-goto="1" aria-label="Écran 2"><span class="ob-pill-fill"></span></button><button class="ob-pill" type="button" data-goto="2" aria-label="Écran 3"><span class="ob-pill-fill"></span></button></div>
+            <h2 class="ob-title">Votre stock,<br>toujours juste</h2>
+            <p class="ob-desc">Fournées, pots et étiquettes : vous savez ce qui reste avant de promettre une livraison.</p>
+            <button class="ob-cta" type="button" data-action="next"><span>Continuer</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </div>
+        </section>
+        <section class="ob-slide ob-theme-3" data-index="2" aria-roledescription="diapositive" aria-label="3 sur 3" aria-hidden="true">
+          <div class="ob-illu" aria-hidden="true">
+            <span class="ob-sparkle s1">✦</span><span class="ob-sparkle s2">✧</span><span class="ob-sparkle s3">✦</span>
+            <div class="ob-scene">
+              <div class="ob-glow"></div>
+              <div class="ob-platform"></div>
+              <div class="ob-badge left"><i class="fa-solid fa-truck-fast"></i></div><div class="ob-badge right"><i class="fa-solid fa-heart"></i></div><div class="ob-badge top"><i class="fa-solid fa-location-dot"></i></div>
+              <figure class="ob-photo"><img src="assets/ouverture/pot-poulet.webp" alt="" width="560" height="560" decoding="async"></figure>
+            </div>
+          </div>
+          <div class="ob-content">
+            <div class="ob-pills"><button class="ob-pill" type="button" data-goto="0" aria-label="Écran 1"><span class="ob-pill-fill"></span></button><button class="ob-pill" type="button" data-goto="1" aria-label="Écran 2"><span class="ob-pill-fill"></span></button><button class="ob-pill is-on" type="button" data-goto="2" aria-label="Écran 3"><span class="ob-pill-fill"></span></button></div>
+            <h2 class="ob-title">Vos clients,<br>bien servis</h2>
+            <p class="ob-desc">Commande avant 13 h 30, livraison le lendemain : chaque client sait où en est sa marinade.</p>
+            <button class="ob-cta" type="button" data-action="finish"><span>Ouvrir mon espace</span><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+          </div>
+        </section>
+          <button class="ob-skip" type="button">Passer</button>
+        </div>
       </div>
     </div>
-    <div class="bst-slide bst-s2" aria-roledescription="diapositive" aria-label="2 sur 3" aria-hidden="true">
-      <div class="bst-visual"><div class="bst-card"><img class="bst-img" src="assets/marinade/pot-500g-cuisine-560.webp" alt="" width="560" height="560" decoding="async" loading="lazy"></div></div>
-      <div class="bst-copy">
-        <div class="bst-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <h2><span>Votre stock,</span> <span>toujours juste</span></h2>
-        <p>Fournées, pots et étiquettes : vous savez ce qui reste avant de promettre une livraison.</p>
-      </div>
-    </div>
-    <div class="bst-slide bst-s3" aria-roledescription="diapositive" aria-label="3 sur 3" aria-hidden="true">
-      <div class="bst-visual"><span class="bst-disc" aria-hidden="true"></span><img class="bst-img" src="assets/ouverture/couvercle.webp" alt="" width="480" height="480" decoding="async" loading="lazy"></div>
-      <div class="bst-copy">
-        <div class="bst-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <h2><span>Vos clients,</span> <span>bien servis</span></h2>
-        <p>Commande avant 13 h 30, livraison le lendemain : chaque client sait où en est sa marinade.</p>
-      </div>
-    </div>
-    <div class="bst-foot"><button class="bst-next" type="button">Continuer</button></div>
-    <button class="bst-skip" type="button">Passer</button>
   </section>
   <script src="js/ouverture.js"></script>
   <div id="authView" class="auth-shell hidden" role="main">
