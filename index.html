@@ -51,9 +51,14 @@
 </head>
 <body>
   <a class="skip-link" href="#pageContent">Aller au contenu</a>
-  <div id="bootSplash" class="boot-splash" role="status" aria-live="polite">
-    <img src="assets/logo-admin.webp" alt="" width="96" height="96">
-    <span><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Ouverture de votre espace…</span>
+  <div id="bootSplash" class="boot-splash" role="status" aria-live="polite" aria-label="Ouverture de votre espace">
+    <div class="bs-mark">
+      <svg class="bs-ring" viewBox="0 0 132 132" aria-hidden="true"><circle class="bs-ring-track" cx="66" cy="66" r="63"/><circle class="bs-ring-arc" cx="66" cy="66" r="63" pathLength="100"/></svg>
+      <img src="assets/logo-admin.webp" alt="" width="116" height="116" decoding="async" fetchpriority="high">
+    </div>
+    <p class="bs-name">Myra Business Manager</p>
+    <div class="bs-bar" aria-hidden="true"><span></span></div>
+    <p class="bs-wait">Ouverture de votre espace</p>
   </div>
   <div id="authView" class="auth-shell hidden" role="main">
     <div class="auth-card">
