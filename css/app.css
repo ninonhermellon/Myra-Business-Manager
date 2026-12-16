@@ -2992,7 +2992,7 @@ tbody tr[data-id] .cell-user .av{box-shadow:0 0 0 3px #fff}
 .ob-illu{flex:1 1 auto;height:auto;min-height:200px;margin-top:20px}
 .ob-scene{width:min(88vw,380px,52vh);height:auto;aspect-ratio:270/260}
 .ob-badge{width:15%;height:auto;aspect-ratio:1;font-size:clamp(20px,5.6vw,26px)}
-.ob-badge.top{width:12%;font-size:clamp(16px,4.4vw,20px)}
+.ob-badge.top{width:12%;height:auto;font-size:clamp(16px,4.4vw,20px)}
 .ob-content{padding-bottom:10px}
 @media (max-width:600px) and (max-height:700px){
   .ob-title{font-size:29px}
