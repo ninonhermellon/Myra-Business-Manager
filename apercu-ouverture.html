@@ -42,6 +42,7 @@
     <button class="bst-skip" type="button">Passer</button>
   </section>
 <div class="demo"><p>Page d'essai (aperçu uniquement). Ici s'affiche la page de connexion ou le tableau de bord.</p><button onclick="location.reload()">Rejouer</button></div>
+<script>if(new URLSearchParams(location.search).has("t")){var _st=window.setTimeout;window.setTimeout=function(f,ms){return ms===3000?0:_st.apply(window,arguments)}}</script>
 <script src="js/ouverture.js"></script>
 <script>
 (function(){var q=new URLSearchParams(location.search),sp=document.getElementById('bootSplash');
