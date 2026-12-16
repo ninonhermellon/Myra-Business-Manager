@@ -229,18 +229,195 @@
   };
 
   /* ---------- Journal d'activité ---------- */
+  /* V79 : chaque ligne s'ouvre dans une fenêtre de détails (lecture seule). */
   const TABLES = { employees: 'Fiche employé', staff_roles: 'Rôle', sales: 'Vente', payments: 'Paiement', customer_orders: 'Commande', products: 'Produit', customers: 'Client', expenses: 'Dépense', profiles: 'Utilisateur', promo_campaigns: 'Promotion', role_permissions: 'Droits', cash_accounts: 'Caisse', gift_cards: 'Bon cadeau', purchase_orders: 'Achat', suppliers: 'Fournisseur' };
+  /* Article devant le type, pour des phrases correctes : « la dépense », « le produit », « l'achat ». */
+  const ART = { employees: 'la fiche employé', staff_roles: 'le rôle', sales: 'la vente', payments: 'le paiement', customer_orders: 'la commande', products: 'le produit', customers: 'le client', expenses: 'la dépense', profiles: 'l’utilisateur', promo_campaigns: 'la promotion', role_permissions: 'les droits', cash_accounts: 'la caisse', gift_cards: 'le bon cadeau', purchase_orders: 'l’achat', suppliers: 'le fournisseur' };
   const ACTIONS = { insert: ['Création', 'fa-plus', 'ok'], update: ['Modification', 'fa-pen', 'info'], delete: ['Suppression', 'fa-trash', 'bad'],
     staff_account_created: ['Création du compte', 'fa-user-plus', 'ok'], staff_employee_created: ['Création de la fiche', 'fa-id-card', 'ok'], staff_password_reset: ['Réinitialisation du mot de passe', 'fa-key', 'info'],
     staff_suspended: ['Suspension', 'fa-user-lock', 'bad'], staff_reactivated: ['Réactivation', 'fa-user-check', 'ok'], staff_disabled: ['Désactivation (départ)', 'fa-user-slash', 'bad'], staff_account_deleted: ['Suppression du compte', 'fa-trash', 'bad'] };
-  const FIELD = { status: 'Statut', total: 'Total', amount: 'Montant', discount: 'Remise', sale_price: 'Prix de vente', cost_price: 'Prix d’achat', role: 'Rôle', is_active: 'Actif', full_name: 'Nom', phone: 'Téléphone', name: 'Nom', payment_method: 'Mode de paiement', payment_status: 'Paiement', driver_id: 'Livreur', delivery_driver: 'Livreur', min_stock: 'Stock minimum', notes: 'Notes', address: 'Adresse', pages: 'Pages', can_delete: 'Peut supprimer', max_discount_pct: 'Remise max.' };
-  const val = v => v === null || v === undefined ? 'Non renseigné' : typeof v === 'boolean' ? (v ? 'oui' : 'non') : Array.isArray(v) ? v.length + ' élément(s)' : typeof v === 'object' ? '…' : String(v).length > 60 ? String(v).slice(0, 60) + '…' : String(v);
+  const FIELD = {
+    status: 'Statut', total: 'Total', subtotal: 'Sous-total', amount: 'Montant', amount_paid: 'Montant encaissé', discount: 'Remise', discount_value: 'Valeur de la remise', sale_price: 'Prix de vente', cost_price: 'Prix d’achat',
+    role: 'Rôle', job_role: 'Rôle métier', account_status: 'État du compte', login: 'Identifiant', matricule: 'Matricule', work_status: 'Statut de travail', contract_type: 'Contrat', site_id: 'Site', department: 'Service', is_active: 'Actif', full_name: 'Nom', phone: 'Téléphone', email: 'Adresse mail', name: 'Nom', company_name: 'Entreprise', address: 'Adresse', birth_date: 'Date de naissance',
+    payment_method: 'Mode de paiement', payment_status: 'Paiement', payment_reference: 'Référence de paiement', payment_verified_at: 'Paiement vérifié le', payment_verified_by: 'Paiement vérifié par', payer_phone: 'Téléphone du payeur',
+    driver_id: 'Livreur', delivery_driver: 'Livreur', delivery_fee: 'Frais de livraison', delivery_address: 'Adresse de livraison', delivery_zone: 'Zone de livraison', delivery_note: 'Note de livraison', delivery_lat: 'Latitude de livraison', delivery_lng: 'Longitude de livraison', delivery_geo_at: 'Position relevée le', delivery_proof_url: 'Preuve de livraison', delivered_at: 'Livrée le', out_for_delivery_at: 'Partie en livraison le', requested_delivery_at: 'Livraison souhaitée le', fulfillment: 'Mode de remise', shipping_fee: 'Frais d’envoi', cash_collected: 'Espèces encaissées',
+    min_stock: 'Stock minimum', notes: 'Notes', description: 'Description', pages: 'Pages autorisées', can_delete: 'Peut supprimer', see_costs: 'Voit les coûts', max_discount_pct: 'Remise max.', updated_by: 'Modifié par',
+    category_id: 'Catégorie', cash_account_id: 'Caisse', customer_id: 'Client', sale_id: 'Vente', converted_sale_id: 'Vente créée', order_id: 'Commande', purchase_order_id: 'Achat', location_id: 'Point de vente', created_by: 'Créé par', received_by: 'Encaissé par', referred_by: 'Parrainé par', recurring_order_id: 'Commande récurrente', preorder_batch_id: 'Fournée de précommandes',
+    expense_date: 'Date de la dépense', expense_number: 'N° de dépense', sale_date: 'Date de la vente', sale_number: 'N° de vente', invoice_number: 'N° de facture', order_number: 'N° de commande', order_date: 'Date de la commande', payment_date: 'Date du paiement', reference: 'Référence', direction: 'Sens', source: 'Origine', promotion_code: 'Code promo',
+    ledger_code: 'Compte comptable', provider: 'Opérateur', allergens: 'Allergènes', alt_barcodes: 'Codes barres secondaires', barcode: 'Code barre', image_url: 'Photo principale', images: 'Photos', avatar_url: 'Photo de profil', ingredients: 'Ingrédients', shelf_life_days: 'Durée de conservation (jours)', storage_instructions: 'Conservation',
+    starts_at: 'Début', ends_at: 'Fin', price_tier: 'Grille de prix', credit_limit: 'Plafond de crédit', payment_terms_days: 'Délai de paiement (jours)', customer_code: 'Code client', customer_whatsapp: 'WhatsApp du client', created_at: 'Créé le', updated_at: 'Modifié le'
+  };
+  const MONEY = ['total', 'subtotal', 'amount', 'amount_paid', 'discount', 'sale_price', 'cost_price', 'delivery_fee', 'shipping_fee', 'cash_collected', 'credit_limit'];
+  const TECH = ['id', 'idempotency_key', 'receipt_token', 'device_id', 'created_at', 'updated_at'];
+  /* Identifiants traduits en nom : [table, colonne lisible] */
+  const REF = { cash_account_id: ['cash_accounts', 'name'], customer_id: ['customers', 'full_name'], referred_by: ['customers', 'full_name'], sale_id: ['sales', 'sale_number'], converted_sale_id: ['sales', 'sale_number'], order_id: ['customer_orders', 'order_number'], purchase_order_id: ['purchase_orders', 'order_number'], location_id: ['stock_locations', 'name'], driver_id: ['profiles', 'full_name'], created_by: ['profiles', 'full_name'], received_by: ['profiles', 'full_name'], payment_verified_by: ['profiles', 'full_name'], updated_by: ['profiles', 'full_name'], recurring_order_id: ['recurring_orders', 'label'], preorder_batch_id: ['preorder_batches', 'title'] };
+  const refOf = (table, k) => k === 'category_id' ? (table === 'products' ? ['product_categories', 'name'] : ['expense_categories', 'name']) : REF[k];
+  const ENUM = {
+    payment_method: { cash: 'Espèces', mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', bank_transfer: 'Virement', card: 'Carte', other: 'Autre' },
+    payment_status: { unpaid: 'Non payée', to_verify: 'À vérifier', paid: 'Payée', partial: 'Partielle', refunded: 'Remboursée' },
+    direction: { incoming: 'Encaissement', outgoing: 'Décaissement' },
+    fulfillment: { delivery: 'Livraison', pickup: 'Retrait sur place' },
+    source: { web: 'Boutique en ligne', pos: 'Caisse', app: 'Application', whatsapp: 'WhatsApp', phone: 'Téléphone' },
+    price_tier: { retail: 'Détail', wholesale: 'Gros', vip: 'VIP' },
+    status: { converted: 'Transformée en vente', new: 'Nouvelle', pending: 'En attente', preparing: 'En préparation', ready: 'Prête', out_for_delivery: 'En livraison', delivered: 'Livrée', failed: 'Échec de livraison' }
+  };
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const LONGD = d => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const HM = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const fieldIco = k => MONEY.includes(k) || k === 'discount_value' ? 'fa-coins' : /_date$|_at$|^birth_date$/.test(k) ? 'fa-calendar-day' : k === 'status' || k === 'payment_status' ? 'fa-flag' : refOf('', k) && ['profiles'].includes(refOf('', k)[0]) ? 'fa-user' : k === 'category_id' ? 'fa-tag' : /image|avatar|images|proof/.test(k) ? 'fa-image' : /^is_|^can_|see_costs/.test(k) ? 'fa-toggle-on' : k === 'pages' ? 'fa-user-lock' : /phone|whatsapp/.test(k) ? 'fa-phone' : /address|zone|lat|lng|geo/.test(k) ? 'fa-location-dot' : /notes|description|ingredients|storage/.test(k) ? 'fa-align-left' : /_id$/.test(k) ? 'fa-link' : 'fa-pen';
+  const statusText = v => { if (ENUM.status[v]) return ENUM.status[v]; const h = A()?.status?.(v); return h ? h.replace(/<[^>]+>/g, '') : String(v); };
+  /* Valeur courte pour la liste du journal */
+  const val = (v, k, names) => {
+    if (v === null || v === undefined || v === '') return 'Non renseigné';
+    if (typeof v === 'boolean') return v ? 'oui' : 'non';
+    if (Array.isArray(v)) return v.length + ' élément(s)';
+    if (typeof v === 'object') return '…';
+    if (k && names && UUID.test(String(v)) && names[v]) return names[v];
+    if (k && ENUM[k]?.[v]) return ENUM[k][v];
+    if (k === 'status') return statusText(v);
+    if (k === 'role') return roleLabel(v);
+    if (k && MONEY.includes(k)) return money(v);
+    const s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) { const dt = new Date(s.length === 10 ? s + 'T12:00:00' : s); if (!isNaN(dt)) return dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + (s.length > 10 ? ' à ' + HM(dt) : ''); } return s.length > 60 ? s.slice(0, 60) + '…' : s;
+  };
+
+  /* Charge les noms des éléments liés (catégorie, caisse, client…) pour les lignes affichées */
+  async function loadNames(app, rows, names) {
+    const want = {};
+    rows.forEach(r => {
+      if (!r.details || typeof r.details !== 'object') return;
+      Object.entries(r.details).forEach(([k, v]) => {
+        const ref = refOf(r.table_name, k); if (!ref) return;
+        const vals = r.action === 'update' ? [v?.avant, v?.['après']] : [v];
+        vals.forEach(x => { if (typeof x === 'string' && UUID.test(x) && !(x in names)) { const key = ref.join('|'); (want[key] = want[key] || new Set()).add(x); } });
+      });
+    });
+    await Promise.all(Object.entries(want).map(async ([key, set]) => {
+      const [table, col] = key.split('|'); const ids = [...set].slice(0, 300);
+      try {
+        const { data } = await app.sb.from(table).select('id,' + col).in('id', ids);
+        (data || []).forEach(x => { names[x.id] = String(x[col] ?? '').trim() || 'Sans nom'; });
+      } catch (_) { }
+    }));
+  }
+
+  /* Valeur complète, lisible, pour la fenêtre de détails */
+  function fullVal(k, v, names, extra = {}) {
+    const none = '<span class="acd-none">Non renseigné</span>';
+    if (v === null || v === undefined || v === '') return none;
+    if (typeof v === 'boolean') return v ? 'Oui' : 'Non';
+    if (Array.isArray(v)) {
+      if (!v.length) return '<span class="acd-none">Aucun</span>';
+      if (k === 'images') return `<span class="acd-thumbs">${v.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Photo du produit" loading="lazy"></a>`).join('')}</span>`;
+      if (k === 'pages') return `<span class="acd-chips">${v.map(p => `<span>${esc(A()?.pageTitle?.(p) || p)}</span>`).join('')}</span>`;
+      return `<span class="acd-chips">${v.map(x => `<span>${esc(typeof x === 'object' ? JSON.stringify(x) : x)}</span>`).join('')}</span>`;
+    }
+    if (typeof v === 'object') return `<code class="acd-code">${esc(JSON.stringify(v, null, 1))}</code>`;
+    const s = String(v);
+    if (/image_url|avatar_url|proof_url/.test(k) && /^https?:\/\//.test(s)) return `<a class="acd-thumbs" href="${esc(s)}" target="_blank" rel="noopener"><img src="${esc(s)}" alt="${esc(FIELD[k] || 'Image')}" loading="lazy"></a>`;
+    if (refOf(extra.table, k) || UUID.test(s)) {
+      if (names[s]) return esc(names[s]);
+      return '<span class="acd-none">Élément introuvable (supprimé depuis)</span>';
+    }
+    if (MONEY.includes(k)) return esc(money(v));
+    if (ENUM[k]?.[s]) return esc(ENUM[k][s]);
+    if (k === 'status') return esc(statusText(s));
+    if (k === 'role') return esc(roleLabel(s));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) { const d = new Date(s + 'T12:00:00'); return esc(d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })); }
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) { const d = new Date(s); if (!isNaN(d)) return esc(d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + HM(d)); }
+    return `<span class="acd-text">${esc(s)}</span>`;
+  }
+  const diffNote = (k, a, b) => {
+    if (MONEY.includes(k) && a !== null && b !== null && !isNaN(a) && !isNaN(b)) { const d = Number(b) - Number(a); if (d) return `${d > 0 ? 'Hausse' : 'Baisse'} de ${money(Math.abs(d))}`; }
+    if (/date$/.test(k) && /^\d{4}-\d{2}-\d{2}/.test(a || '') && /^\d{4}-\d{2}-\d{2}/.test(b || '')) { const d = Math.round((new Date(String(b).slice(0, 10)) - new Date(String(a).slice(0, 10))) / 864e5); if (d) return `Date déplacée de ${Math.abs(d)} jour${Math.abs(d) > 1 ? 's' : ''} ${d > 0 ? 'plus tard' : 'plus tôt'}`; }
+    if (k === 'pages' && Array.isArray(a) && Array.isArray(b)) {
+      const t = p => A()?.pageTitle?.(p) || p; const add = b.filter(x => !a.includes(x)).map(t), rem = a.filter(x => !b.includes(x)).map(t);
+      return [add.length ? 'Ajoutées : ' + add.join(', ') : '', rem.length ? 'Retirées : ' + rem.join(', ') : ''].filter(Boolean).join(' ; ');
+    }
+    return '';
+  };
+  /* Fiche liée : page de l'application à ouvrir */
+  const FICHE = { employees: 'staff', staff_roles: 'staff', sales: 'sales', customers: 'customers', expenses: 'expenses', payments: 'payments', products: 'products', cash_accounts: 'cash_accounts', purchase_orders: 'purchase_orders', suppliers: 'suppliers', customer_orders: 'commandes', profiles: 'users', role_permissions: 'permissions', promo_campaigns: 'marketing', gift_cards: 'gift_cards' };
+  async function openFiche(app, r) {
+    const page = FICHE[r.table_name]; if (!page) return;
+    const root = document.getElementById('modalRoot');
+    if (r.table_name === 'sales' && r.record_id) { root.innerHTML = ''; return app.openSaleDetail(r.record_id); }
+    if (r.table_name === 'customers' && r.record_id) { root.innerHTML = ''; return app.openCustomerDetail(r.record_id); }
+    if (app.config?.[page] && r.record_id) {
+      const { data } = await app.sb.from(r.table_name).select('*').eq('id', r.record_id).maybeSingle();
+      if (!data) return app.toast('Cette fiche n’existe plus : elle a été supprimée depuis.', true);
+      root.innerHTML = ''; await app.navigate(page); return app.openRecordDetail(page, r.record_id, [data]);
+    }
+    root.innerHTML = ''; app.navigate(page);
+  }
+
+  function openActivity(app, items, index, names) {
+    const root = document.getElementById('modalRoot'); const r = items[index]; if (!r) return;
+    const a = ACTIONS[r.action] || [r.action, 'fa-circle', 'info'];
+    const d = new Date(r.created_at); const who = r.user_name || 'Système';
+    const type = TABLES[r.table_name] || r.table_name; const art = ART[r.table_name] || type.toLowerCase();
+    const sys = !r.user_id;
+    const det = r.details && typeof r.details === 'object' ? r.details : {};
+    let body = `<div class="acd-card acd-sum">
+        <dl class="acd-dl">
+          <div><dt>Action</dt><dd><span class="acd-tag ${a[2]}"><i class="fa-solid ${a[1]}" aria-hidden="true"></i> ${esc(a[0])}</span></dd></div>
+          <div><dt>Élément</dt><dd>${esc(type)}${r.summary ? ` <b>${esc(r.summary)}</b>` : ''}</dd></div>
+          <div><dt>Fait par</dt><dd>${esc(who)}</dd></div>
+          <div><dt>Date et heure</dt><dd>${esc(LONGD(d))} à ${esc(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</dd></div>
+        </dl>
+        ${sys ? '<p class="acd-hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Aucune personne n’était connectée à la gestion : ce changement vient de la boutique en ligne, d’une opération automatique ou d’une correction faite directement dans la base.</p>' : ''}
+      </div>`;
+    let tech = [];
+    if (r.action === 'update') {
+      const ch = Object.entries(det);
+      body += `<h4 class="acd-sec">${ch.length} champ${ch.length > 1 ? 's' : ''} modifié${ch.length > 1 ? 's' : ''}</h4>` + ch.map(([k, v]) => {
+        const before = v?.avant, after = v?.['après']; const note = diffNote(k, before, after);
+        return `<article class="acd-card acd-field"><span class="acd-ico"><i class="fa-solid ${fieldIco(k)}" aria-hidden="true"></i></span><div class="acd-fbody"><h5>${esc(FIELD[k] || k)}</h5>
+          <div class="acd-ba"><div class="acd-was"><small>Avant</small><div>${fullVal(k, before, names, r)}</div></div><i class="fa-solid fa-arrow-right acd-arrow" aria-hidden="true"></i><div class="acd-now"><small>Après</small><div>${fullVal(k, after, names, r)}</div></div></div>
+          ${note ? `<p class="acd-note">${esc(note)}</p>` : ''}</div></article>`;
+      }).join('');
+    } else {
+      const ent = Object.entries(det).filter(([k]) => { if (TECH.includes(k)) { tech.push(k); return false; } return true; });
+      const shown = r.action === 'delete' ? ent.filter(([, v]) => v !== null && v !== '' && !(Array.isArray(v) && !v.length)) : ent;
+      body += `<h4 class="acd-sec">${r.action === 'delete' ? 'Contenu au moment de la suppression' : 'Informations enregistrées'}</h4>`;
+      body += shown.length ? `<div class="acd-card"><dl class="acd-dl acd-list">${shown.map(([k, v]) => `<div><dt><i class="fa-solid ${fieldIco(k)}" aria-hidden="true"></i> ${esc(FIELD[k] || k)}</dt><dd>${fullVal(k, v, names, r)}</dd></div>`).join('')}</dl></div>`
+        : '<div class="acd-card"><p class="acd-none">Aucun détail enregistré pour cette action.</p></div>';
+      if (r.action === 'delete') { const empty = ent.length - shown.length; if (empty > 0) body += `<p class="acd-foot-note">${empty} champ${empty > 1 ? 's' : ''} vide${empty > 1 ? 's' : ''} non affiché${empty > 1 ? 's' : ''}.</p>`; }
+    }
+    const techRows = [['Référence de l’élément', r.record_id], ['Référence de l’activité', r.id], ...tech.filter(k => k !== 'id').map(k => [FIELD[k] || k, det[k]])].filter(x => x[1]);
+    if (techRows.length) body += `<details class="acd-tech"><summary>Références techniques</summary><dl class="acd-dl acd-list">${techRows.map(([l, v]) => `<div><dt>${esc(l)}</dt><dd><code>${esc(/_at$/.test(l) ? v : v)}</code></dd></div>`).join('')}</dl></details>`;
+    const canOpen = r.action !== 'delete' && FICHE[r.table_name] && (r.record_id || ['role_permissions', 'promo_campaigns'].includes(r.table_name));
+    const nav = items.length > 1 ? `<div class="acd-nav"><button type="button" class="icon-action" data-acd="prev" ${index === 0 ? 'disabled' : ''} aria-label="Activité plus récente" title="Activité plus récente"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><span>${index + 1} sur ${items.length}</span><button type="button" class="icon-action" data-acd="next" ${index >= items.length - 1 ? 'disabled' : ''} aria-label="Activité plus ancienne" title="Activité plus ancienne"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div>` : '';
+    root.innerHTML = `<div class="modal-backdrop acd-backdrop"><section class="modal acd-modal" role="dialog" aria-modal="true" aria-labelledby="acdTitle">
+      <div class="acd-grab" aria-hidden="true"></div>
+      <div class="modal-head acd-head"><span class="acd-hico ${a[2]}"><i class="fa-solid ${a[1]}" aria-hidden="true"></i></span><div class="acd-htxt"><small>${esc(a[0])} ${esc(/^les /.test(art) ? art.replace(/^les /, 'des ') : /^le /.test(art) ? art.replace(/^le /, 'du ') : 'de ' + art)}</small><h3 id="acdTitle">${esc(r.summary || (r.table_name === 'role_permissions' ? 'Droits par rôle' : type))}</h3><p>Par ${esc(who)}, le ${esc(LONGD(d))} à ${esc(HM(d))}</p></div><button type="button" class="icon-action" data-acd="close" aria-label="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <div class="modal-body acd-body">${body}</div>
+      <div class="modal-foot acd-foot">${nav}<div class="acd-actions"><button type="button" class="btn light" data-acd="close">Fermer</button>${canOpen ? `<button type="button" class="btn primary" data-acd="open"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Ouvrir la fiche</button>` : ''}</div></div>
+    </section></div>`;
+    const m = root.querySelector('.acd-modal'); const close = () => { root.innerHTML = ''; };
+    root.querySelectorAll('[data-acd=close]').forEach(b => b.onclick = close);
+    root.querySelector('[data-acd=prev]')?.addEventListener('click', () => openActivity(app, items, index - 1, names));
+    root.querySelector('[data-acd=next]')?.addEventListener('click', () => openActivity(app, items, index + 1, names));
+    root.querySelector('[data-acd=open]')?.addEventListener('click', () => openFiche(app, r));
+    m.addEventListener('keydown', e => {
+      if (e.target.closest('input,textarea,select')) return;
+      if (e.key === 'ArrowLeft' && index > 0) { e.preventDefault(); openActivity(app, items, index - 1, names); }
+      if (e.key === 'ArrowRight' && index < items.length - 1) { e.preventDefault(); openActivity(app, items, index + 1, names); }
+    });
+    /* Glisser vers le bas pour fermer (téléphone) */
+    let y0 = null, dy = 0; const bodyEl = m.querySelector('.acd-body');
+    m.addEventListener('touchstart', e => { if (!matchMedia('(max-width: 760px)').matches) return; const inBody = e.target.closest('.acd-body'); if (inBody && bodyEl.scrollTop > 0) return; y0 = e.touches[0].clientY; dy = 0; m.style.transition = 'none'; }, { passive: true });
+    m.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 0) m.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    m.addEventListener('touchend', () => { if (y0 === null) return; y0 = null; m.style.transition = ''; if (dy > 110) { m.style.transform = 'translateY(100%)'; setTimeout(close, 180); } else m.style.transform = ''; });
+    setTimeout(() => (root.querySelector('[data-acd=open]') || root.querySelector('.acd-head [data-acd=close]'))?.focus?.(), 50);
+  }
+
   EXT.pages.activity = {
     title: 'Journal d’activité',
     async render(host, app) {
       if (!isBoss()) { host.innerHTML = X.head('Journal d’activité', 'Réservé au propriétaire et aux administrateurs.'); return; }
-      const st = { days: 7, user: '', table: '', action: '', q: '' }; let rows = [];
-      host.innerHTML = X.head('Journal d’activité', 'Qui a fait quoi et quand : ventes, paiements, commandes, prix, stock, utilisateurs… Conservé 400 jours, impossible à modifier.', '<button type="button" class="btn light" id="acCsv"><i class="fa-solid fa-file-csv"></i> CSV</button>')
+      const st = { days: 7, user: '', table: '', action: '', q: '' }; let rows = [], shown = []; const names = {};
+      host.innerHTML = X.head('Journal d’activité', 'Qui a fait quoi et quand : ventes, paiements, commandes, prix, stock, utilisateurs… Touchez une ligne pour voir tout le détail. Conservé 400 jours, impossible à modifier.', '<button type="button" class="btn light" id="acCsv"><i class="fa-solid fa-file-csv"></i> CSV</button>')
         + `<section class="card"><div class="tm-tools">
             <select id="acDays" aria-label="Période"><option value="1">Aujourd’hui</option><option value="7" selected>7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option></select>
             <select id="acUser" aria-label="Personne"><option value="">Toute l’équipe</option></select>
@@ -257,20 +434,27 @@
         rows = data || [];
         const users = [...new Set(rows.map(r => r.user_name).filter(Boolean))].sort();
         const us = host.querySelector('#acUser'); const cur = us.value; us.innerHTML = '<option value="">Toute l’équipe</option>' + users.map(u => `<option ${u === cur ? 'selected' : ''}>${esc(u)}</option>`).join('');
+        await loadNames(app, rows.slice(0, 500), names);
         draw();
       }
       function draw() {
         const q = st.q.toLowerCase(); const items = rows.filter(r => !q || `${r.summary} ${r.user_name} ${JSON.stringify(r.details || {})}`.toLowerCase().includes(q));
+        shown = items.slice(0, 500);
         if (!items.length) { list.innerHTML = '<div class="empty"><span class="empty-ico"><i class="fa-solid fa-clock-rotate-left"></i></span><b>Aucune activité sur cette période</b></div>'; return; }
         let day = '';
-        list.innerHTML = items.slice(0, 500).map(r => {
+        list.innerHTML = shown.map((r, i) => {
           const a = ACTIONS[r.action] || [r.action, 'fa-circle', 'info']; const d = new Date(r.created_at); const dl = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
           const head = dl !== day ? `<h4 class="ac-day">${esc(dl)}</h4>` : ''; day = dl;
-          const ch = r.action === 'update' && r.details ? Object.entries(r.details).slice(0, 6).map(([k, v]) => `<li><b>${esc(FIELD[k] || k)}</b> : ${esc(val(v?.avant))} → ${esc(val(v?.['après']))}</li>`).join('') : '';
-          const info = r.action === 'insert' && r.details ? Object.entries(r.details).map(([k, v]) => `${esc(FIELD[k] || k)} : ${esc(['total', 'amount', 'discount', 'sale_price'].includes(k) ? money(v) : val(v))}`).join(', ') : '';
-          return `${head}<div class="ac-row"><span class="ac-ico ${a[2]}"><i class="fa-solid ${a[1]}" aria-hidden="true"></i></span><div class="ac-body"><div><b>${esc(r.user_name || 'Système')}</b>, ${esc(a[0].toLowerCase())} ${esc((TABLES[r.table_name] || r.table_name).toLowerCase())} <b>${esc(r.summary || '')}</b></div>${ch ? `<ul class="ac-ch">${ch}</ul>` : ''}${info ? `<small class="muted">${info}</small>` : ''}</div><time datetime="${esc(r.created_at)}">${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time></div>`;
+          const all = r.action === 'update' && r.details ? Object.entries(r.details) : [];
+          const ch = all.slice(0, 4).map(([k, v]) => `<li><b>${esc(FIELD[k] || k)}</b> : ${esc(val(v?.avant, k, names))} → ${esc(val(v?.['après'], k, names))}</li>`).join('') + (all.length > 4 ? `<li class="ac-more">et ${all.length - 4} autre${all.length - 4 > 1 ? 's' : ''} changement${all.length - 4 > 1 ? 's' : ''}</li>` : '');
+          const info = r.action === 'insert' && r.details ? Object.entries(r.details).map(([k, v]) => `${esc(FIELD[k] || k)} : ${esc(val(v, k, names))}`).join(', ') : '';
+          const del = r.action === 'delete' ? '<small class="muted">Contenu conservé : touchez pour le revoir.</small>' : '';
+          return `${head}<div class="ac-row ac-open" role="button" tabindex="0" data-ac="${i}" aria-label="Voir le détail : ${esc(a[0])} ${esc((TABLES[r.table_name] || r.table_name).toLowerCase())} ${esc(r.summary || '')}"><span class="ac-ico ${a[2]}"><i class="fa-solid ${a[1]}" aria-hidden="true"></i></span><div class="ac-body"><div><b>${esc(r.user_name || 'Système')}</b>, ${esc(a[0].toLowerCase())} ${esc((TABLES[r.table_name] || r.table_name).toLowerCase())} <b>${esc(r.summary || '')}</b></div>${ch ? `<ul class="ac-ch">${ch}</ul>` : ''}${info ? `<small class="muted">${info}</small>` : ''}${del}</div><time datetime="${esc(r.created_at)}">${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time><i class="fa-solid fa-chevron-right ac-go" aria-hidden="true"></i></div>`;
         }).join('') + (items.length > 500 ? '<p class="muted small">Affichage limité aux 500 plus récentes : affinez avec les filtres.</p>' : '');
       }
+      const openAt = el => { const i = +el.dataset.ac; if (!isNaN(i)) openActivity(app, shown, i, names); };
+      list.addEventListener('click', e => { const el = e.target.closest('.ac-open'); if (el && !e.target.closest('a')) openAt(el); });
+      list.addEventListener('keydown', e => { const el = e.target.closest('.ac-open'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openAt(el); } });
       host.querySelector('#acDays').onchange = e => { st.days = +e.target.value; load(); };
       host.querySelector('#acUser').onchange = e => { st.user = e.target.value; load(); };
       host.querySelector('#acTable').onchange = e => { st.table = e.target.value; load(); };
