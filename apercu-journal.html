@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Aperçu journal d’activité</title>
+<link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/all.min.css"><link rel="stylesheet" href="css/app.css">
+<style>body{margin:0}.content{max-width:980px;margin:0 auto;padding:22px 16px 40px}</style></head>
+<body data-page="activity"><main class="content" id="pageContent"></main><div id="modalRoot"></div>
+<script>
+/* Page d'aperçu seulement (jamais en production) : données d'exemple, aucune connexion à la base. */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Number(n||0))+' FCFA';
+const T=(m)=>new Date(Date.now()-m*60000).toISOString();
+const ROWS=[
+ {id:'a1',created_at:T(35),user_id:null,user_name:'Système / boutique en ligne',action:'update',table_name:'expenses',record_id:'e1',summary:'DEP-202612-829B',details:{category_id:{avant:null,'après':'c-emb'}}},
+ {id:'a2',created_at:T(36),user_id:null,user_name:'Système / boutique en ligne',action:'update',table_name:'expenses',record_id:'e2',summary:'DEP-202612-A761',details:{notes:{avant:'Deux douzaines de pots 2 000 FCFA, impression des étiquettes 1 200 FCFA',"après":'Complément de la dépense 13122026-001 (impression 1 200 FCFA, reste 200 FCFA payé le 13 décembre)'},amount:{avant:3200,'après':200},description:{avant:'Achat de pots et impression des étiquettes','après':"Reste de l'impression des étiquettes"},expense_date:{avant:'2026-12-16','après':'2026-12-13'},cash_account_id:{avant:null,'après':'k-main'}}},
+ {id:'a3',created_at:T(37),user_id:null,user_name:'Système / boutique en ligne',action:'update',table_name:'expenses',record_id:'e3',summary:'DEP-202612-A762',details:{notes:{avant:null,'après':'Payé personnellement'},expense_date:{avant:'2026-12-16','après':'2026-12-13'}}},
+ {id:'a4',created_at:T(60*26),user_id:'u1',user_name:'Ninon Hermellon',action:'update',table_name:'products',record_id:'p1',summary:'Marinade Universelle 500 g',details:{allergens:{avant:'Gluten, Céleri','après':'Gluten, Céleri, Moutarde'},storage_instructions:{avant:null,'après':'À conserver au frais'},is_active:{avant:true,'après':true===false}}},
+ {id:'a5',created_at:T(60*27),user_id:'u1',user_name:'Ninon Hermellon',action:'insert',table_name:'expenses',record_id:'e4',summary:'DEP-202612-77C1',details:{amount:6000,payment_method:'cash'}},
+ {id:'a6',created_at:T(60*28),user_id:'u1',user_name:'Ninon Hermellon',action:'update',table_name:'role_permissions',record_id:null,summary:'',details:{pages:{avant:['dashboard','sales','commandes','customers'],'après':['dashboard','sales','commandes','customers','deliveries']}}},
+ {id:'a7',created_at:T(60*50),user_id:'u1',user_name:'Ninon Hermellon',action:'delete',table_name:'sales',record_id:'s9',summary:'VTE-20261129-10C2C2',details:{id:'4f4ff2b6-49c5-49ad-a912-367b794604e0',sale_number:'VTE-20261129-10C2C2',status:'confirmed',subtotal:1500,total:5500,discount:0,amount_paid:0,shipping_fee:0,customer_id:'cu-1',created_by:'u1',sale_date:'2026-12-03T13:03:00+00:00',notes:'Commande de test',promotion_code:null,invoice_number:'FAC-2026-00003',receipt_token:'340531ad5e4f4be7904df9aab7016065',created_at:'2026-12-03T13:04:40+00:00',updated_at:'2026-12-03T13:04:48+00:00'}}
+];
+const NAMES={'c-emb':'Emballages et étiquettes','k-main':'Caisse principale','cu-1':'Client de test','u1':'Ninon Hermellon'};
+function q(table){const st={table,rows:table==='audit_logs'?ROWS:[]};const o={select(){return o},gte(){return o},order(){return o},limit(){return o},eq(){return o},in(_c,ids){st.rows=ids.filter(i=>NAMES[i]).map(i=>({id:i,name:NAMES[i],full_name:NAMES[i]}));return o},maybeSingle(){return Promise.resolve({data:{id:'x'}})},then(r){return Promise.resolve({data:st.rows,error:null}).then(r)}};return o}
+const STAT={confirmed:'Confirmée',draft:'Brouillon',paid:'Payée'};
+const PAGES={dashboard:'Tableau de bord',sales:'Ventes',commandes:'Commandes',customers:'Clients',deliveries:'Livraisons'};
+window.MyraApp={sb:{from:q,rpc:async()=>({})},state:{profile:{role:'owner'}},status:v=>`<span class="pill">${esc(STAT[v]||v)}</span>`,pageTitle:p=>PAGES[p]||p,toast:m=>alert(m),navigate:()=>{},openSaleDetail(){},openCustomerDetail(){},openRecordDetail(){},config:{},exportCsv(){}};
+window.MyraX={EXT:{pages:{},statusLabels:{}},A:()=>window.MyraApp,esc,money,menu(){},explain:e=>e.message,head:(t,d,a='')=>`<div class="page-head"><div><h2>${esc(t)}</h2><p>${esc(d)}</p></div>${a?`<div class="actions">${a}</div>`:''}</div>`};
+</script>
+<script src="js/ext/admin.js"></script>
+<script>
+/* Reprend le comportement de js/shell.js : Échap et toucher hors de la fenêtre */
+const root=document.getElementById('modalRoot');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.firstElementChild)root.innerHTML=''});
+root.addEventListener('mousedown',e=>{if(e.target.classList.contains('modal-backdrop'))root.innerHTML=''});
+new MutationObserver(()=>document.body.classList.toggle('modal-open',!!root.firstElementChild)).observe(root,{childList:true});
+window.MyraX.EXT.pages.activity.render(document.getElementById('pageContent'),window.MyraApp).then(()=>{const p=new URLSearchParams(location.search).get('open');if(p!==null)setTimeout(()=>document.querySelector(`[data-ac="${p}"]`)?.click(),400)});
+</script></body></html>
