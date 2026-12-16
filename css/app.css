@@ -2919,15 +2919,14 @@ tbody tr[data-id] .cell-user .av{box-shadow:0 0 0 3px #fff}
 /* Illustration */
 .ob-illu{position:relative;width:100%;height:340px;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:12px;opacity:0;transform:translateY(25px) scale(.92);transition:opacity .7s ease,transform .8s cubic-bezier(.16,1,.3,1)}
 .ob-slide.is-active .ob-illu{opacity:1;transform:none}
-.ob-scene{position:relative;width:270px;height:260px;display:flex;align-items:center;justify-content:center;perspective:1000px}
-.ob-glow{position:absolute;width:230px;height:230px;border-radius:50%;background:rgba(255,255,255,.2);filter:blur(35px);animation:obGlow 4s ease-in-out infinite}
+.ob-scene{position:relative;width:270px;height:260px;flex-shrink:0;display:flex;align-items:center;justify-content:center;perspective:1000px}
+.ob-glow{position:absolute;width:85%;height:88%;border-radius:50%;background:rgba(255,255,255,.2);filter:blur(35px);animation:obGlow 4s ease-in-out infinite}
 .ob-theme-1 .ob-glow{background:rgba(245,178,58,.22)}
 @keyframes obGlow{50%{transform:scale(1.15);opacity:.65}}
-.ob-platform{position:absolute;bottom:14px;width:225px;height:80px;border-radius:25px;transform:rotateX(58deg) rotateZ(-5deg);box-shadow:0 25px 35px rgba(0,0,0,.15)}
-.ob-theme-1 .ob-platform{background:linear-gradient(135deg,#F5B23A,#0B6B0B)}
-.ob-theme-2 .ob-platform{background:linear-gradient(135deg,#fff,#5E9E5E)}
-.ob-theme-3 .ob-platform{background:linear-gradient(135deg,#FFF6E6,#C98A2B)}
-.ob-svg{position:absolute;z-index:3;width:245px;height:245px;overflow:visible;filter:drop-shadow(0 15px 12px rgba(0,0,0,.12))}
+.ob-platform{position:absolute;bottom:4%;left:12%;width:76%;height:16%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.28),rgba(0,0,0,0))}
+.ob-theme-2 .ob-platform{background:radial-gradient(closest-side,rgba(3,49,2,.22),rgba(3,49,2,0))}
+.ob-theme-3 .ob-platform{background:radial-gradient(closest-side,rgba(90,50,0,.24),rgba(90,50,0,0))}
+.ob-svg{position:absolute;z-index:3;width:91%;height:auto;aspect-ratio:300/290;overflow:visible;filter:drop-shadow(0 15px 12px rgba(0,0,0,.12))}
 .ob-float{animation:obSvgFloat 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes obSvgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 .ob-route{animation:obRoute 1.6s linear infinite}
@@ -2991,13 +2990,15 @@ tbody tr[data-id] .cell-user .av{box-shadow:0 0 0 3px #fff}
   .ob-phone{width:100%;height:100%;min-height:0;padding:0;border-radius:0;box-shadow:none}
   .ob-screen{border-radius:0}
   .ob-slide{padding:max(28px,env(safe-area-inset-top)) 27px max(30px,env(safe-area-inset-bottom))}
-  .ob-illu{height:40%;min-height:240px;max-height:340px}
-  .ob-scene{transform:scale(.92)}
+  .ob-illu{flex:1 1 auto;height:auto;min-height:240px;margin-top:20px}
+  .ob-scene{width:min(88vw,380px);height:auto;aspect-ratio:270/260}
+  .ob-badge{width:15%;height:auto;aspect-ratio:1;font-size:clamp(20px,5.6vw,26px)}
+  .ob-badge.top{width:12%;font-size:clamp(16px,4.4vw,20px)}
   .ob-content{padding-bottom:10px}
 }
 @media (max-height:700px){
-  .ob-illu{height:245px;min-height:220px}
-  .ob-scene{transform:scale(.82)}
+  .ob-illu{min-height:200px}
+  .ob-phone .ob-scene{transform:scale(.82)}
   .ob-title{font-size:29px}
   .ob-desc{margin-bottom:14px;font-size:12.5px}
   .ob-cta{height:48px}
