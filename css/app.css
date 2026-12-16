@@ -2926,13 +2926,13 @@ tbody tr[data-id] .cell-user .av{box-shadow:0 0 0 3px #fff}
 .ob-platform{position:absolute;bottom:4%;left:12%;width:76%;height:16%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.28),rgba(0,0,0,0))}
 .ob-theme-2 .ob-platform{background:radial-gradient(closest-side,rgba(3,49,2,.22),rgba(3,49,2,0))}
 .ob-theme-3 .ob-platform{background:radial-gradient(closest-side,rgba(90,50,0,.24),rgba(90,50,0,0))}
-.ob-svg{position:absolute;z-index:3;width:91%;height:auto;aspect-ratio:300/290;overflow:visible;filter:drop-shadow(0 15px 12px rgba(0,0,0,.12))}
-.ob-float{animation:obSvgFloat 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes obSvgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.ob-route{animation:obRoute 1.6s linear infinite}
-@keyframes obRoute{to{stroke-dashoffset:-18}}
-.ob-pin{animation:obPin 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
-@keyframes obPin{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+/* V78 : photos réelles du produit, posées en carte inclinée qui flotte */
+.ob-photo{position:relative;z-index:3;margin:0;width:72%;aspect-ratio:1;border-radius:30px;overflow:hidden;border:4px solid rgba(255,255,255,.6);box-shadow:0 25px 50px rgba(0,0,0,.28),0 8px 18px rgba(0,0,0,.14);transform:rotateY(-8deg) rotateX(5deg);animation:obMainFloat 4s ease-in-out infinite}
+.ob-theme-2 .ob-photo{border-color:#fff;box-shadow:0 25px 50px rgba(3,49,2,.22),0 8px 18px rgba(3,49,2,.12)}
+.ob-theme-3 .ob-photo{border-color:#FFF6E6;box-shadow:0 25px 50px rgba(90,50,0,.28),0 8px 18px rgba(90,50,0,.14)}
+.ob-photo img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 3.2s ease-out}
+.ob-slide.is-active .ob-photo img{transform:scale(1)}
+@keyframes obMainFloat{0%,100%{transform:translateY(0) rotateY(-8deg) rotateX(5deg)}50%{transform:translateY(-13px) rotateY(5deg) rotateX(0)}}
 /* Badges flottants */
 .ob-badge{position:absolute;z-index:4;width:53px;height:53px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:0 12px 25px rgba(0,0,0,.13);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);animation:obBadge 3.5s ease-in-out infinite alternate}
 .ob-badge.left{top:25px;left:2px}
