@@ -2923,7 +2923,7 @@ tbody tr[data-id] .cell-user .av{box-shadow:0 0 0 3px #fff}
 .ob-glow{position:absolute;width:230px;height:230px;border-radius:50%;background:rgba(255,255,255,.2);filter:blur(35px);animation:obGlow 4s ease-in-out infinite}
 .ob-theme-1 .ob-glow{background:rgba(245,178,58,.22)}
 @keyframes obGlow{50%{transform:scale(1.15);opacity:.65}}
-.ob-platform{position:absolute;bottom:17px;width:245px;height:80px;border-radius:25px;transform:rotateX(58deg) rotateZ(-5deg);box-shadow:0 25px 35px rgba(0,0,0,.15)}
+.ob-platform{position:absolute;bottom:14px;width:225px;height:80px;border-radius:25px;transform:rotateX(58deg) rotateZ(-5deg);box-shadow:0 25px 35px rgba(0,0,0,.15)}
 .ob-theme-1 .ob-platform{background:linear-gradient(135deg,#F5B23A,#0B6B0B)}
 .ob-theme-2 .ob-platform{background:linear-gradient(135deg,#fff,#5E9E5E)}
 .ob-theme-3 .ob-platform{background:linear-gradient(135deg,#FFF6E6,#C98A2B)}
