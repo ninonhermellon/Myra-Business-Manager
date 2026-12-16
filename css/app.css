@@ -4423,12 +4423,17 @@ th{font-size:11.5px}
   .acd-modal{transition:transform .2s ease;touch-action:pan-y}
   .acd-head{padding-top:12px!important}
   .acd-htxt h3{font-size:17px}
-  .acd-dl,.acd-list{grid-template-columns:1fr}
+  .acd-list{grid-template-columns:1fr}
+  .acd-sum .acd-dl{gap:10px 14px}
+  .acd-card{padding:14px 15px}
   .acd-ba{grid-template-columns:1fr}
   .acd-arrow{transform:rotate(90deg);justify-self:center}
-  .acd-foot{padding-bottom:calc(14px + env(safe-area-inset-bottom))!important}
-  .acd-actions{width:100%}
-  .acd-actions .btn{flex:1;justify-content:center}
-  .acd-nav{width:100%;justify-content:center}
+  .acd-foot{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px!important}
+  .acd-foot>div{display:flex!important;width:auto!important;min-height:0!important}
+  .acd-nav{gap:6px}
+  .acd-nav span{display:none}
+  .acd-nav .icon-action{width:44px;height:44px;min-height:44px}
+  .acd-actions{flex:1}
+  .acd-actions .btn{flex:1;order:0!important;grid-column:auto!important;justify-content:center;min-height:44px;width:auto!important}
   .ac-open{margin:0 -6px;padding:10px 6px}
 }
