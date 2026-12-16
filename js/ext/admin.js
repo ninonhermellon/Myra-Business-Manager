@@ -258,7 +258,8 @@
     if (k === 'status') return statusText(v);
     if (k === 'role') return roleLabel(v);
     if (k && MONEY.includes(k)) return money(v);
-    const s = String(v); return s.length > 60 ? s.slice(0, 60) + '…' : s;
+    const s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) { const dt = new Date(s.length === 10 ? s + 'T12:00:00' : s); if (!isNaN(dt)) return dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + (s.length > 10 ? ' à ' + HM(dt) : ''); } return s.length > 60 ? s.slice(0, 60) + '…' : s;
   };
 
   /* Charge les noms des éléments liés (catégorie, caisse, client…) pour les lignes affichées */
