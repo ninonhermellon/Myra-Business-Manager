@@ -4929,6 +4929,7 @@ th{font-size:11.5px}
 
 /* Anneau de répartition des charges */
 .acx-split{margin-bottom:16px}
+.acx .ext-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
 .acx-split-body{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
 .acx-donut{position:relative;flex:none;width:168px;height:168px;border-radius:50%}
 .acx-donut>span{position:absolute;inset:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:#fff;text-align:center}
