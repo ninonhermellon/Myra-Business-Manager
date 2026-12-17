@@ -4632,7 +4632,8 @@ th{font-size:11.5px}
 .fn-rc-acts .btn.light{background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
 .fn-rc-acts .btn.primary{background:#E49B12;color:#033102;border-color:#E49B12}
 @media (max-width:1100px){
-  .fn-grid{display:flex;flex-direction:column;gap:18px}
+  .fn-grid{display:flex;flex-direction:column;align-items:stretch;gap:18px}
+  .fn-grid>*,.fn-main>*,.fn-side>*{min-width:0;max-width:100%}
   .fn-main,.fn-side{display:contents}
   .fn-hero{order:1}#finFy{order:2}.fn-sec-acc{order:3}.fn-pills{order:4}.fn-activity{order:5}.fn-chart{order:6}.fn-sec-cat{order:7}.fn-sec-ind{order:8}
 }
