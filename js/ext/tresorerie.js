@@ -102,6 +102,9 @@
       let scrollT = 0;
       host.querySelector('#trAccounts').addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => {
         const box = host.querySelector('#trAccounts'); if (box.scrollWidth <= box.clientWidth + 2) return;
+        /* Le compte choisi reste affiché tant que sa carte est bien visible (clic sur ordinateur, dernière carte). */
+        const cur = box.querySelector(`[data-id="${st.sel}"]`);
+        if (cur) { const vis = Math.min(cur.offsetLeft + cur.offsetWidth, box.scrollLeft + box.clientWidth) - Math.max(cur.offsetLeft, box.scrollLeft); if (vis >= cur.offsetWidth * 0.6) return; }
         const mid = box.scrollLeft + box.clientWidth / 2; let best = null, bd = 1e9;
         box.querySelectorAll('.tc-card').forEach(el => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = el; } });
         if (best && best.dataset.id !== st.sel) { st.sel = best.dataset.id; st.account = st.sel; host.querySelector('#trAcc').value = st.sel;
@@ -109,6 +112,12 @@
           host.querySelectorAll('#tcDots i').forEach((d, i) => d.classList.toggle('on', ordered()[i]?.id === st.sel));
           drawDetail(); loadTx(); }
       }, 140); }, { passive: true });
+      /* Quel compte du même opérateur ou du même type reçoit les paiements. */
+      function recv(a) {
+        const grp = accounts.filter(x => x.is_active && groupOf(x) === groupOf(a));
+        const first = grp.find(x => x.is_default) || grp.slice().sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)))[0];
+        return first && first.id === a.id ? 'Oui, compte par défaut' : `Non, ils vont sur ${cleanTxt(first?.name || '')}`;
+      }
       function drawDetail() {
         const box = host.querySelector('#tcDetail'), a = accounts.find(x => x.id === st.sel);
         if (!a) { box.innerHTML = ''; return; }
@@ -122,7 +131,7 @@
           a.account_type === 'prepaid_card' ? ['Carte', `${(NETWORK[a.card_network] || NETWORK.other)[0]}${a.account_last4 ? ', se termine par ' + a.account_last4 : ''}`] : null,
           a.account_type === 'bank' && a.account_last4 ? ['Numéro de compte', 'Se termine par ' + a.account_last4] : null,
           ['prepaid_card', 'bank'].includes(a.account_type) && prov ? [a.account_type === 'bank' ? 'Banque' : 'Émetteur', prov] : null,
-          twins ? ['Paiements reçus', a.is_default ? 'Compte par défaut' : 'Seulement si vous le choisissez'] : null
+          twins ? ['Reçoit les paiements', recv(a)] : null
         ].filter(Boolean);
         box.innerHTML = `<div class="tc-d-head"><span class="tc-chip tc-${b}${b === 'prepaid' ? ' tc-net-' + (a.card_network || 'other') : ''}">${logoFor(a, b)}</span><div><h3>${esc(cleanTxt(a.name))}</h3><p>${esc(t[0])}${prov && !main && a.account_type === 'mobile_money' ? ', ' + esc(prov) : ''}${main ? ', compte par défaut des ventes' : ''}</p></div>${a.is_active ? '<span class="tc-state on">Actif</span>' : '<span class="tc-state">Inactif</span>'}</div>
           ${infos.length ? `<dl class="tc-d-ids">${infos.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>` : ''}
@@ -208,13 +217,13 @@
         const m = X.modal(edit ? 'Modifier le compte' : 'Nouveau compte', `<div class="form-grid tc-form">
             <label class="field full-span">Type de compte<select name="type"${lockType ? ' disabled' : ''}>${typeOpts.map(([k, l]) => `<option value="${k}"${(edit ? a.account_type : 'mobile_money') === k ? ' selected' : ''}>${l}</option>`).join('')}</select>${lockType ? `<small class="muted">${main ? 'La Caisse principale reste un compte espèces.' : 'Le type ne change plus une fois que le compte a des mouvements.'}</small>` : ''}</label>
             <label class="field" data-for="mobile_money">Opérateur<select name="op"><option value="mtn"${op === 'mtn' ? ' selected' : ''}>MTN MoMo</option><option value="airtel"${op === 'airtel' ? ' selected' : ''}>Airtel Money</option><option value="other"${op === 'other' ? ' selected' : ''}>Autre opérateur</option></select></label>
-            <label class="field" data-for="mobile_money">Numéro de téléphone<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="06 900 70 22" value="${esc(edit ? a.phone_number || '' : '')}"></label>
+            <label class="field" data-for="mobile_money">Numéro de téléphone<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="Ex. : 06 123 45 67" value="${esc(edit ? a.phone_number || '' : '')}"></label>
             <label class="field" data-for="mobile_money" data-op="other">Nom de l’opérateur<input name="opname" maxlength="60" value="${esc(edit && op === 'other' ? cleanTxt(a.provider) : '')}"></label>
             <label class="field" data-for="prepaid_card">Réseau de la carte<select name="network"><option value="visa"${edit && a.card_network === 'visa' ? ' selected' : ''}>Visa</option><option value="mastercard"${edit && a.card_network === 'mastercard' ? ' selected' : ''}>Mastercard</option><option value="other"${edit && a.card_network === 'other' ? ' selected' : ''}>Autre réseau</option></select></label>
             <label class="field" data-for="prepaid_card bank"><span data-lbl4>4 derniers chiffres</span><input name="last4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" value="${esc(edit ? a.account_last4 || '' : '')}"></label>
             <label class="field" data-for="prepaid_card bank cash"><span data-lblprov>Émetteur</span><input name="provider" maxlength="60" value="${esc(edit && a.account_type !== 'mobile_money' ? cleanTxt(a.provider) : '')}"></label>
             <p class="muted small full-span" data-for="prepaid_card bank">Pour votre sécurité, seuls les 4 derniers chiffres sont gardés. Ne saisissez jamais le numéro complet ni le code de la carte.</p>
-            <label class="field full-span">Nom du compte<input name="name" maxlength="80" ${main ? 'readonly' : ''} value="${esc(edit ? cleanTxt(a.name) : '')}" placeholder="Ex. : MTN MoMo boutique"></label>
+            <label class="field full-span">Nom du compte<input name="name" maxlength="80" ${main ? 'readonly' : ''} value="${esc(edit ? cleanTxt(a.name) : '')}" placeholder="Laissez vide pour un nom automatique"></label>
             <label class="tc-check-line full-span" data-for="mobile_money prepaid_card bank"><input type="checkbox" name="def"${edit && a.is_default ? ' checked' : ''}> <span>Compte par défaut pour recevoir les paiements de ce type</span></label>
           </div>`, `<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">${edit ? 'Enregistrer' : 'Créer le compte'}</button>`, { form: true });
         const f = m.el.elements;
@@ -224,6 +233,7 @@
           m.el.querySelector('[data-op]').hidden = t !== 'mobile_money' || f.op.value !== 'other';
           f.phone.required = t === 'mobile_money'; f.last4.required = t === 'prepaid_card';
           m.el.querySelector('[data-lbl4]').textContent = t === 'bank' ? '4 derniers chiffres du compte (facultatif)' : '4 derniers chiffres de la carte';
+          if (!main) f.name.placeholder = { mobile_money: 'Ex. : MTN MoMo boutique', prepaid_card: 'Ex. : Carte Visa achats', bank: 'Ex. : Compte courant', cash: 'Ex. : Caisse du marché' }[t] + ', ou laissez vide';
           m.el.querySelector('[data-lblprov]').textContent = t === 'bank' ? 'Banque' : t === 'cash' ? 'Lieu (facultatif)' : 'Émetteur de la carte (facultatif)';
         };
         f.type.onchange = sync; f.op.onchange = sync; sync();
@@ -232,7 +242,7 @@
           e.preventDefault();
           const t = f.type.value, opv = f.op.value;
           const phone = f.phone.value.trim().replace(/\s+/g, ' ');
-          if (t === 'mobile_money' && !/^[+0-9 ]{6,20}$/.test(phone)) return app.toast('Saisissez un numéro de téléphone valide, par exemple 06 900 70 22.', true);
+          if (t === 'mobile_money' && !/^[+0-9 ]{6,20}$/.test(phone)) return app.toast('Saisissez un numéro de téléphone valide, par exemple 06 123 45 67.', true);
           if (t === 'prepaid_card' && !/^\d{4}$/.test(f.last4.value)) return app.toast('Saisissez les 4 derniers chiffres de la carte.', true);
           if (t === 'bank' && f.last4.value && !/^\d{4}$/.test(f.last4.value)) return app.toast('Saisissez 4 chiffres pour le numéro de compte, ou laissez vide.', true);
           if (t === 'mobile_money' && opv === 'other' && !f.opname.value.trim()) return app.toast('Indiquez le nom de l’opérateur.', true);
