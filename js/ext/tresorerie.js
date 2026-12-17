@@ -12,44 +12,140 @@
   X.menu('SUIVI FINANCIER', [['treasury', 'Trésorerie', 'fa-vault'], ['profit', 'Bénéfice réel', 'fa-chart-pie']]);
   X.menu('ADMINISTRATION', [['backups', 'Sauvegardes', 'fa-cloud-arrow-up']]);
 
-  /* ---------- Trésorerie ---------- */
+  /* ---------- Trésorerie (V82 : une carte par compte) ----------
+     Chaque compte a sa carte avec son solde. La Caisse principale est affichée par défaut,
+     aux couleurs des Saveurs de Myra ; MTN MoMo en noir, jaune et bleu ; Airtel Money en rouge et blanc.
+     Toucher une carte affiche son détail (chiffres de l'exercice, actions, mouvements du compte).
+     Seuls les chiffres enregistrés sont affichés : rien n'est estimé. */
+  const HIDE_KEY = 'myra_fin_hide';
+  const hiddenAmt = () => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch (_) { return false; } };
+  const cleanTxt = s => String(s || '').replace(/\s*&\s*/g, ' et ').replace(/\s+/g, ' ').trim();
+  const brandOf = a => {
+    const k = (cleanTxt(a.name) + ' ' + cleanTxt(a.provider)).toLowerCase();
+    if (/mtn|momo/.test(k)) return 'mtn';
+    if (/airtel/.test(k)) return 'airtel';
+    if (a.account_type === 'bank') return 'bank';
+    return 'cash';
+  };
+  const isMain = (a, list) => a.account_type === 'cash' && (/princip/i.test(a.name || '') || list.filter(x => x.account_type === 'cash')[0]?.id === a.id);
+  const LOGO = {
+    main: '<img class="tc-logo tc-logo-myra" src="assets/brand/logo-blanc.png" alt="Les Saveurs de Myra" width="56" height="56" decoding="async">',
+    mtn: '<img class="tc-logo tc-logo-momo" src="assets/comptes/momo-mtn.png" alt="MoMo de MTN" width="48" height="48" decoding="async">',
+    airtel: '<img class="tc-logo tc-logo-airtel" src="assets/comptes/airtel-money-blanc.png" alt="Airtel Money" width="36" height="48" decoding="async">',
+    bank: '<span class="tc-logo tc-logo-ico"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>',
+    cash: '<span class="tc-logo tc-logo-ico"><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i></span>'
+  };
+  const shortDate = d => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
   EXT.pages.treasury = {
     title: 'Trésorerie',
     async render(host, app) {
-      const st = { account: '', days: 30, type: '' };
-      host.innerHTML = X.head('Trésorerie', 'Vos comptes (espèces, MTN MoMo, banque), les apports, retraits, transferts et le rapprochement avec l’argent réellement présent.',
+      const st = { account: '', days: 30, type: '', sel: '', init: false };
+      host.innerHTML = X.head('Trésorerie', 'Une carte par compte avec son solde. Touchez une carte pour voir son détail, ses mouvements et faire un apport, un retrait, un transfert ou un rapprochement.',
         (canMove() ? '<button type="button" class="btn light" id="trMove"><i class="fa-solid fa-right-left"></i> Apport, retrait, transfert</button>' : '') + (isBoss() ? '<button type="button" class="btn primary" id="trNew"><i class="fa-solid fa-plus"></i> Nouveau compte</button>' : ''))
-        + '<div id="trKpis"></div><div id="trFy"></div><div class="tr-accounts" id="trAccounts"></div>'
-        + `<section class="card"><div class="card-head"><h3><i class="fa-solid fa-list"></i> Mouvements</h3><button type="button" class="btn light sm" id="trCsv"><i class="fa-solid fa-file-csv"></i> CSV</button></div>
-            <div class="tm-tools"><select id="trAcc" aria-label="Compte"><option value="">Tous les comptes</option></select>
-            <select id="trDays" aria-label="Période"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option><option value="365">12 mois</option></select>
-            <select id="trType" aria-label="Type"><option value="">Tous les types</option>${Object.entries(SRC).filter(([k]) => k !== 'sale').map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
-            <div id="trList"></div></section>`;
-      let accounts = [], tx = [], fy = null;
+        + `<div class="tc-root${hiddenAmt() ? ' is-hidden' : ''}" id="tcRoot">
+            <div id="trFy"></div>
+            <section class="tc-wallet" aria-labelledby="tcWalletT">
+              <div class="tc-wallet-head"><div><h3 id="tcWalletT">Vos comptes</h3><p id="tcTotal" class="tc-total"></p></div>
+                <button type="button" class="tc-eye" id="tcEye"></button></div>
+              <div class="tc-cards" id="trAccounts" role="group" aria-label="Cartes des comptes"></div>
+              <div class="tc-dots" id="tcDots" aria-hidden="true"></div>
+            </section>
+            <section class="tc-detail" id="tcDetail" aria-live="polite" tabindex="-1"></section>
+            <section class="card tc-moves"><div class="card-head"><h3 id="tcMovesT"><i class="fa-solid fa-list"></i> Mouvements</h3><button type="button" class="btn light sm" id="trCsv"><i class="fa-solid fa-file-csv"></i> CSV</button></div>
+              <div class="tm-tools"><select id="trAcc" aria-label="Compte"><option value="">Tous les comptes</option></select>
+              <select id="trDays" aria-label="Période"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option><option value="365">12 mois</option></select>
+              <select id="trType" aria-label="Type"><option value="">Tous les types</option>${Object.entries(SRC).filter(([k]) => k !== 'sale').map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
+              <div id="trList"></div></section>
+          </div>`;
+      const root = host.querySelector('#tcRoot');
+      let accounts = [], tx = [], fy = null, yearTx = [];
       /* V68 : exercice en cours (solde reporté, entrées et sorties depuis le 1er janvier) */
       async function loadFy() { try { fy = await X.fiscalYear(app); host.querySelector('#trFy').innerHTML = X.fiscalStrip(fy); } catch (_) { fy = null; } }
+      const year = new Date().getFullYear();
+      const eye = () => { const h = hiddenAmt(); const b = host.querySelector('#tcEye'); root.classList.toggle('is-hidden', h); b.setAttribute('aria-pressed', String(h)); b.title = h ? 'Afficher les montants' : 'Masquer les montants'; b.setAttribute('aria-label', b.title); b.innerHTML = `<i class="fa-solid ${h ? 'fa-eye' : 'fa-eye-slash'}" aria-hidden="true"></i>`; };
+      host.querySelector('#tcEye').onclick = () => { try { localStorage.setItem(HIDE_KEY, hiddenAmt() ? '0' : '1'); } catch (_) { } eye(); };
+      eye();
+      const ordered = () => { const main = accounts.find(a => isMain(a, accounts)); const rank = a => a === main ? 0 : !a.is_active ? 9 : brandOf(a) === 'mtn' ? 1 : brandOf(a) === 'airtel' ? 2 : 3; return accounts.slice().sort((a, b) => rank(a) - rank(b)); };
+      function card(a) {
+        const main = isMain(a, accounts), b = main ? 'main' : brandOf(a), t = TYPE[a.account_type] || TYPE.cash, bal = Number(a.current_balance || 0);
+        const sub = main ? 'Compte principal' : b === 'mtn' ? 'MTN MoMo' : b === 'airtel' ? 'Airtel Money' : (cleanTxt(a.provider) || t[0]);
+        return `<button type="button" class="tc-card tc-${b}${a.is_active ? '' : ' off'}" data-id="${a.id}" aria-pressed="${a.id === st.sel}" aria-label="${esc(cleanTxt(a.name))}, solde ${esc(sign(bal))}">
+          <span class="tc-deco" aria-hidden="true"></span>
+          <span class="tc-top"><span class="tc-kind">${esc(t[0])}</span>${LOGO[b]}</span>
+          <span class="tc-mid"><span class="tc-lbl">Solde disponible</span><b class="tc-bal tc-amt">${sign(bal)}</b></span>
+          <span class="tc-bot"><span class="tc-acc"><small>Compte</small><span>${esc(cleanTxt(a.name))}</span></span><span class="tc-sub">${a.is_active ? esc(sub) : 'Inactif'}</span></span>
+          ${a.id === st.sel ? '<span class="tc-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>' : ''}
+        </button>`;
+      }
+      function drawCards() {
+        const box = host.querySelector('#trAccounts'), list = ordered();
+        box.innerHTML = list.length ? list.map(card).join('') : '<p class="muted">Aucun compte enregistré.</p>';
+        const dots = host.querySelector('#tcDots'); dots.innerHTML = list.length > 1 ? list.map(a => `<i class="${a.id === st.sel ? 'on' : ''}"></i>`).join('') : '';
+        box.querySelectorAll('.tc-card').forEach(el => el.onclick = () => { if (el.dataset.id === st.sel) { host.querySelector('#tcDetail').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } select(el.dataset.id, true); });
+      }
+      function center(id, smooth) { const box = host.querySelector('#trAccounts'), el = box.querySelector(`[data-id="${id}"]`); if (!el || box.scrollWidth <= box.clientWidth + 2) return; box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' }); }
+      function select(id, smooth) {
+        st.sel = id; st.account = id; host.querySelector('#trAcc').value = id;
+        drawCards(); center(id, smooth); drawDetail(); loadTx();
+      }
+      /* Sur téléphone, faire glisser les cartes change le compte affiché. */
+      let scrollT = 0;
+      host.querySelector('#trAccounts').addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(() => {
+        const box = host.querySelector('#trAccounts'); if (box.scrollWidth <= box.clientWidth + 2) return;
+        const mid = box.scrollLeft + box.clientWidth / 2; let best = null, bd = 1e9;
+        box.querySelectorAll('.tc-card').forEach(el => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = el; } });
+        if (best && best.dataset.id !== st.sel) { st.sel = best.dataset.id; st.account = st.sel; host.querySelector('#trAcc').value = st.sel;
+          box.querySelectorAll('.tc-card').forEach(el => { const on = el.dataset.id === st.sel; el.setAttribute('aria-pressed', String(on)); el.querySelector('.tc-check')?.remove(); if (on) el.insertAdjacentHTML('beforeend', '<span class="tc-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>'); });
+          host.querySelectorAll('#tcDots i').forEach((d, i) => d.classList.toggle('on', ordered()[i]?.id === st.sel));
+          drawDetail(); loadTx(); }
+      }, 140); }, { passive: true });
+      function drawDetail() {
+        const box = host.querySelector('#tcDetail'), a = accounts.find(x => x.id === st.sel);
+        if (!a) { box.innerHTML = ''; return; }
+        const main = isMain(a, accounts), b = main ? 'main' : brandOf(a), t = TYPE[a.account_type] || TYPE.cash, bal = Number(a.current_balance || 0);
+        const mine = yearTx.filter(x => x.cash_account_id === a.id);
+        const inn = mine.filter(x => x.direction === 'in').reduce((n, x) => n + Number(x.amount), 0), out = mine.filter(x => x.direction === 'out').reduce((n, x) => n + Number(x.amount), 0);
+        const last = mine[0], lastRec = mine.find(x => x.source_type === 'adjustment');
+        const prov = cleanTxt(a.provider);
+        box.innerHTML = `<div class="tc-d-head"><span class="tc-chip tc-${b}">${LOGO[b]}</span><div><h3>${esc(cleanTxt(a.name))}</h3><p>${esc(t[0])}${prov && !main ? ', ' + esc(prov) : ''}${main ? ', compte par défaut des ventes' : ''}</p></div>${a.is_active ? '<span class="tc-state on">Actif</span>' : '<span class="tc-state">Inactif</span>'}</div>
+          <div class="tc-d-bal"><span>Solde actuel</span><b class="tc-amt${bal < 0 ? ' neg' : ''}">${sign(bal)}</b></div>
+          ${bal < 0 ? '<p class="tc-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Solde négatif : enregistrez un apport ou faites un rapprochement.</p>' : ''}
+          <div class="tc-d-stats">
+            <div><span>Entrées ${year}</span><b class="tc-amt in">${money(inn)}</b></div>
+            <div><span>Sorties ${year}</span><b class="tc-amt out">${money(out)}</b></div>
+            <div><span>Mouvements ${year}</span><b>${mine.length}</b></div>
+            <div><span>Solde de départ</span><b class="tc-amt">${sign(Number(a.opening_balance || 0))}</b></div>
+          </div>
+          <dl class="tc-d-info">
+            <div><dt>Dernier mouvement</dt><dd>${last ? esc(shortDate(last.transaction_date)) : 'Aucun en ' + year}</dd></div>
+            <div><dt>Dernier rapprochement</dt><dd>${lastRec ? esc(shortDate(lastRec.transaction_date)) : 'Aucun en ' + year}</dd></div>
+            <div><dt>Compte ouvert le</dt><dd>${esc(shortDate(a.created_at))}</dd></div>
+          </dl>
+          <div class="tc-d-acts">${a.is_active && canMove() ? `<button type="button" class="tc-act" data-act="contribution"><span><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span>Apport</button><button type="button" class="tc-act" data-act="withdrawal"><span><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></span>Retrait</button><button type="button" class="tc-act" data-act="transfer"><span><i class="fa-solid fa-right-left" aria-hidden="true"></i></span>Transfert</button><button type="button" class="tc-act main" data-act="reconcile"><span><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>Rapprocher</button>` : ''}${isBoss() ? `<button type="button" class="tc-act" data-toggle><span><i class="fa-solid ${a.is_active ? 'fa-power-off' : 'fa-circle-check'}" aria-hidden="true"></i></span>${a.is_active ? 'Désactiver' : 'Activer'}</button>` : ''}</div>`;
+        box.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => btn.dataset.act === 'reconcile' ? reconcile(a) : move(btn.dataset.act, a));
+        box.querySelector('[data-toggle]')?.addEventListener('click', async () => { const { error } = await app.sb.from('cash_accounts').update({ is_active: !a.is_active }).eq('id', a.id); if (error) return app.toast(X.explain(error), true); app.toast(a.is_active ? 'Compte désactivé.' : 'Compte activé : les paiements de ce type y arriveront désormais.'); refresh(); });
+      }
       async function loadAccounts() {
-        const { data, error } = await app.sb.from('cash_accounts').select('*').order('created_at');
-        if (error) return X.errorPanel(host.querySelector('#trAccounts'), error);
-        accounts = data || []; const act = accounts.filter(a => a.is_active);
-        const total = act.reduce((n, a) => n + Number(a.current_balance || 0), 0);
-        host.querySelector('#trKpis').innerHTML = X.kpis([['fa-vault', 'Trésorerie totale', sign(total), act.length + ' compte(s) actif(s)', total < 0 ? 'k-pink' : 'k-green'],
-          ...act.slice(0, 3).map(a => [(TYPE[a.account_type] || TYPE.cash)[1], a.name, sign(Number(a.current_balance)), (TYPE[a.account_type] || TYPE.cash)[0], Number(a.current_balance) < 0 ? 'k-pink' : 'k-blue'])]);
-        host.querySelector('#trAccounts').innerHTML = accounts.map(a => { const t = TYPE[a.account_type] || TYPE.cash; const bal = Number(a.current_balance || 0);
-          return `<article class="card tr-acc ${a.is_active ? '' : 'off'}" data-id="${a.id}"><div class="tr-acc-h"><span class="m-ico ${t[2]}"><i class="fa-solid ${t[1]}"></i></span><span><b>${esc(a.name)}</b><small>${esc(t[0])}${a.provider ? ', ' + esc(a.provider) : ''}</small></span>${a.is_active ? '' : '<span class="tm-state off">Inactif</span>'}</div>
-            <p class="tr-bal ${bal < 0 ? 'neg' : ''}">${sign(bal)}</p>${bal < 0 ? '<p class="muted small">Solde négatif : enregistrez un apport ou faites un rapprochement.</p>' : ''}
-            <div class="actions">${a.is_active && canMove() ? `<button type="button" class="btn light sm" data-act="contribution">Apport</button><button type="button" class="btn light sm" data-act="withdrawal">Retrait</button><button type="button" class="btn light sm" data-act="transfer">Transfert</button><button type="button" class="btn primary sm" data-act="reconcile">Rapprocher</button>` : ''}${isBoss() ? `<button type="button" class="btn light sm" data-toggle>${a.is_active ? 'Désactiver' : 'Activer'}</button>` : ''}</div></article>`; }).join('');
-        const sel = host.querySelector('#trAcc'); const cur = sel.value; sel.innerHTML = '<option value="">Tous les comptes</option>' + accounts.map(a => `<option value="${a.id}" ${a.id === cur ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
-        host.querySelectorAll('.tr-acc').forEach(el => { const a = accounts.find(x => x.id === el.dataset.id);
-          el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => b.dataset.act === 'reconcile' ? reconcile(a) : move(b.dataset.act, a));
-          el.querySelector('[data-toggle]')?.addEventListener('click', async () => { const { error } = await app.sb.from('cash_accounts').update({ is_active: !a.is_active }).eq('id', a.id); if (error) return app.toast(X.explain(error), true); app.toast(a.is_active ? 'Compte désactivé.' : 'Compte activé : les paiements de ce type y arriveront désormais.'); loadAccounts(); });
-        });
+        const [r1, r2] = await Promise.all([app.sb.from('cash_accounts').select('*').order('created_at'),
+          app.sb.from('cash_transactions').select('cash_account_id,direction,amount,source_type,transaction_date').gte('transaction_date', new Date(year, 0, 1).toISOString()).order('transaction_date', { ascending: false }).limit(5000)]);
+        if (r1.error) return X.errorPanel(host.querySelector('#trAccounts'), r1.error);
+        accounts = r1.data || []; yearTx = r2.error ? [] : (r2.data || []);
+        const act = accounts.filter(a => a.is_active), total = act.reduce((n, a) => n + Number(a.current_balance || 0), 0);
+        host.querySelector('#tcTotal').innerHTML = `Total <b class="tc-amt${total < 0 ? ' neg' : ''}">${sign(total)}</b>, ${act.length} compte${act.length > 1 ? 's' : ''} actif${act.length > 1 ? 's' : ''}`;
+        const sel = host.querySelector('#trAcc'); sel.innerHTML = '<option value="">Tous les comptes</option>' + accounts.map(a => `<option value="${a.id}">${esc(cleanTxt(a.name))}</option>`).join('');
+        if (!accounts.some(a => a.id === st.sel)) st.sel = (accounts.find(a => isMain(a, accounts)) || ordered()[0])?.id || '';
+        if (!st.init) { st.account = st.sel; st.init = true; } else if (st.account && !accounts.some(a => a.id === st.account)) st.account = st.sel;
+        sel.value = st.account;
+        drawCards(); requestAnimationFrame(() => center(st.sel, false)); drawDetail();
       }
       async function loadTx() {
         const box = host.querySelector('#trList'); X.loading(box);
         let q = app.sb.from('cash_transactions').select('*').gte('transaction_date', new Date(Date.now() - st.days * 864e5).toISOString()).order('transaction_date', { ascending: false }).limit(500);
         if (st.account) q = q.eq('cash_account_id', st.account); if (st.type) q = q.eq('source_type', st.type);
-        const { data, error } = await q; if (error) return X.errorPanel(box, error);
+        const seq = (loadTx.seq = (loadTx.seq || 0) + 1);
+        const { data, error } = await q; if (seq !== loadTx.seq) return; if (error) return X.errorPanel(box, error);
+        const accT = accounts.find(a => a.id === st.account); host.querySelector('#tcMovesT').innerHTML = `<i class="fa-solid fa-list"></i> Mouvements, ${accT ? esc(cleanTxt(accT.name)) : 'tous les comptes'}`;
         tx = data || []; const inn = tx.filter(t => t.direction === 'in').reduce((n, t) => n + Number(t.amount), 0), out = tx.filter(t => t.direction === 'out').reduce((n, t) => n + Number(t.amount), 0);
         box.innerHTML = `<div class="tr-sum"><span class="txt-ok">Entrées ${money(inn)}</span><span class="txt-bad">Sorties ${money(out)}</span><b>Solde de la période ${sign(inn - out)}</b></div>`
           + (tx.length ? tx.map(t => { const a = accounts.find(x => x.id === t.cash_account_id); const cancel = isBoss() && ['contribution', 'withdrawal', 'transfer', 'adjustment'].includes(t.source_type);
@@ -82,8 +178,8 @@
         const m = X.modal('Nouveau compte', `<div class="form-grid"><label class="field full-span">Nom<input name="name" required maxlength="80" placeholder="Ex. : Caisse marché Total"></label><label class="field">Type<select name="type"><option value="cash">Espèces</option><option value="mobile_money">Mobile Money</option><option value="bank">Banque</option></select></label><label class="field">Opérateur / banque<input name="provider" maxlength="60" placeholder="MTN, Airtel, BGFI…"></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Créer</button>', { form: true });
         m.el.onsubmit = async e => { e.preventDefault(); const f = m.el.elements; const { error } = await app.sb.from('cash_accounts').insert({ name: f.name.value.trim(), account_type: f.type.value, provider: f.provider.value.trim() || null, opening_balance: 0, current_balance: 0, is_active: true }); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Compte créé. Utilisez « Apport » pour y mettre son solde de départ.'); refresh(); };
       });
-      host.querySelector('#trMove')?.addEventListener('click', () => move('contribution', accounts.find(a => a.is_active)));
-      host.querySelector('#trAcc').onchange = e => { st.account = e.target.value; loadTx(); };
+      host.querySelector('#trMove')?.addEventListener('click', () => move('contribution', accounts.find(a => a.id === st.sel && a.is_active) || accounts.find(a => a.is_active)));
+      host.querySelector('#trAcc').onchange = e => { st.account = e.target.value; if (st.account && st.account !== st.sel) return select(st.account, true); loadTx(); };
       host.querySelector('#trDays').onchange = e => { st.days = +e.target.value; loadTx(); };
       host.querySelector('#trType').onchange = e => { st.type = e.target.value; loadTx(); };
       host.querySelector('#trCsv').onclick = () => app.exportCsv('tresorerie', tx.map(t => ({ date: t.transaction_date, compte: accounts.find(a => a.id === t.cash_account_id)?.name, sens: t.direction === 'in' ? 'entrée' : 'sortie', montant: t.amount, type: SRC[t.source_type] || t.source_type, libelle: t.description })));
