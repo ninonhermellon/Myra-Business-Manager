@@ -4896,8 +4896,10 @@ th{font-size:11.5px}
 .acx tr.acx-foot td{padding:16px 14px;font-size:14px}
 .acx tr.acx-foot td b{font-family:Manrope,sans-serif;font-weight:800}
 .acx td.acx-ico{width:58px;padding-right:0}
-.acx .acx-acc{display:inline-flex;align-items:center;gap:10px}
-.acx td.acx-acc small{margin-left:2px}
+.acx span.acx-acc{display:inline-flex;align-items:center;gap:10px}
+.acx td.acx-acc{min-width:180px;max-width:300px;white-space:normal}
+.acx td.acx-acc small{margin-left:2px;line-height:1.35}
+.acx td.acx-date,.acx td.acx-pc{white-space:nowrap}
 .acx tr.acx-grp td{padding:18px 14px 8px;border-bottom:0;background:#fff;color:var(--ax-ink);font:800 14px Manrope,sans-serif;letter-spacing:-.1px}
 .acx tr.acx-grp:first-child td{padding-top:14px}
 
