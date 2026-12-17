@@ -4984,7 +4984,7 @@ th{font-size:11.5px}
   .acx select.ext-month{flex:1}
   .acx .v48-tabs{width:100%;margin-bottom:16px}
   .acx .v48-tabs button{padding:9px 15px!important}
-  .acx .ext-kpis{display:flex!important;gap:12px!important;margin:0 -16px 14px;padding:2px 16px 10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .acx .ext-kpis{display:flex!important;gap:12px!important;margin:0 0 14px;padding:2px 2px 10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
   .acx .ext-kpis::-webkit-scrollbar{display:none}
   .acx .kpi{flex:0 0 74%!important;padding:16px!important;gap:12px!important;scroll-snap-align:start}
   .acx .kpi b{font-size:21px!important}
