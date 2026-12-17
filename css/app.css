@@ -4879,6 +4879,7 @@ th{font-size:11.5px}
 .acx .v48-actions+.muted{margin:-6px 0 14px}
 .acx .card-head .btn.light,.acx .btn.light.sm{min-height:36px;padding:0 14px;border:1.5px solid #cfe0cf!important;border-radius:999px!important;background:#fff!important;color:var(--ax-brand)!important;font-weight:700;box-shadow:none!important}
 .acx .card-head .btn.light:hover{border-color:var(--ax-brand2)!important;background:#f3f9f3!important}
+.acx .field>.btn{flex:none;height:auto!important;min-height:46px;align-self:flex-start;justify-self:start;width:auto!important}
 .acx form .btn.primary{min-height:46px;padding:0 24px;border:0;border-radius:999px!important;background:linear-gradient(180deg,#0d7a0d,#054D05)!important;color:#fff!important;box-shadow:0 6px 16px rgba(5,77,5,.25)!important}
 
 /* Cartes et tableaux */
@@ -4955,7 +4956,7 @@ th{font-size:11.5px}
 .acx .field textarea{padding:12px 14px;min-height:76px}
 .acx .field input:not([type=checkbox]):focus,.acx .field select:focus,.acx .field textarea:focus{border-color:var(--ax-brand2)!important;box-shadow:0 0 0 4px rgba(10,107,10,.12)!important;outline:0}
 .acx .field>span{display:inline-flex;align-items:center;gap:10px}
-.acx .field input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:44px;height:26px;margin:0;border:0;border-radius:999px;background:#d6ddd8;cursor:pointer;transition:background .2s}
+.acx .field input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:44px!important;height:26px!important;min-width:44px!important;min-height:0!important;max-height:26px;margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;box-shadow:none!important;background:#d6ddd8;cursor:pointer;transition:background .2s}
 .acx .field input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
 .acx .field input[type=checkbox]:checked{background:var(--ax-brand)}.acx .field input[type=checkbox]:checked::after{transform:translateX(18px)}
 .acx .field input[type=checkbox]:focus-visible{outline:2px solid var(--ax-gold);outline-offset:2px}
