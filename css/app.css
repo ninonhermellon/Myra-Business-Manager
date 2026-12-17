@@ -4441,10 +4441,8 @@ th{font-size:11.5px}
 /* ===== V80 : avis clients, cartes et formulaire (style carte superposée, avatar cerclé d'or) ===== */
 .av-list-head{flex-wrap:wrap;gap:10px}.av-list-head h3 small{font-weight:700;margin-left:4px}
 .av-list-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.av-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:22px 18px;padding:4px 2px 10px}
-.avc{position:relative;z-index:0;display:flex;flex-direction:column;gap:10px;padding:18px 18px 14px;border-radius:22px;background:#fff;border:1px solid #edf1ec;box-shadow:0 10px 26px rgba(3,49,2,.08)}
-.avc::before,.avc::after{content:"";position:absolute;z-index:-1;left:14px;right:14px;bottom:-7px;height:30px;border-radius:0 0 20px 20px;background:#F4F1E8;border:1px solid #ece7d8;border-top:0}
-.avc::after{left:30px;right:30px;bottom:-13px;background:#ebe6d6;z-index:-2}
+.av-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));align-items:start;gap:30px 18px;padding:4px 2px 14px}
+.avc{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px 18px 14px;border-radius:22px;background:#fff;border:1px solid #edf1ec;box-shadow:0 8px 0 -4px #F4F1E8,0 8px 0 -3px #e6e0cd,0 15px 0 -8px #E9E3D1,0 18px 30px rgba(3,49,2,.09)}
 .avc-top{display:flex;gap:12px;align-items:center}
 .avc-av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:800 17px "Manrope",sans-serif;color:#033102;background:#EBF4EB;box-shadow:0 0 0 3px #fff,0 0 0 5px #E49B12}
 .avc-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
