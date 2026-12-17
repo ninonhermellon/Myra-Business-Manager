@@ -4825,3 +4825,15 @@ th{font-size:11.5px}
 .tc-mv:focus-visible{outline:2px solid #E49B12;outline-offset:2px}
 .tc-mv-go{flex:none;color:#9aa89e;font-size:12px;margin-left:6px}
 @media (max-width:760px){.tc-d-ids{grid-template-columns:1fr}.tc-d-manage .btn{flex:1;justify-content:center}}
+
+/* V84 : plan comptable SYSCOHADA révisé (recherche et classes) */
+.v84-search{margin:6px 0 10px}.v84-search input{width:100%}
+.v84-class{border:1px solid rgba(3,49,2,.12);border-radius:12px;margin:6px 0;background:#fff}
+.v84-class>summary{cursor:pointer;padding:10px 14px;display:flex;gap:8px;align-items:center;list-style:none}.v84-class>summary::-webkit-details-marker{display:none}
+.v84-class>summary::before{content:'\f054';font-family:'Font Awesome 6 Free';font-weight:900;font-size:11px;color:#033102;transition:transform .15s}.v84-class[open]>summary::before{transform:rotate(90deg)}
+.v84-class>summary b{color:#033102}.v84-class>summary .muted{margin-left:auto;font-size:12px}
+.v84-list{padding:0 14px 10px;max-height:420px;overflow:auto}
+.v84-acc{display:grid;grid-template-columns:72px 1fr auto;gap:10px;padding:5px 0;border-top:1px solid rgba(3,49,2,.06);font-size:13px;align-items:baseline}
+.v84-acc b{color:#033102;font-variant-numeric:tabular-nums}.v84-acc.lv2{font-weight:700;padding-top:9px}.v84-acc.lv3 span{font-weight:600}.v84-acc.lv4 b,.v84-acc.lv5 b{padding-left:10px;font-weight:500}
+.v84-acc em{font-style:normal;font-size:11px;background:#fff4d6;color:#7a5600;border-radius:8px;padding:1px 7px}
+.v84-acc[hidden],.v84-class[hidden]{display:none}

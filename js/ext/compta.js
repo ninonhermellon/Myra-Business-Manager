@@ -1,4 +1,4 @@
-/* LSM Business Manager V48, Comptabilité simplifiée (SYSCOHADA) et rapprochement des relevés MoMo / Airtel / banque.
+/* LSM Business Manager V48 (V84 : plan comptable SYSCOHADA révisé complet), Comptabilité (SYSCOHADA) et rapprochement des relevés MoMo / Airtel / banque.
    Les écritures sont calculées automatiquement à partir des ventes, encaissements, dépenses, achats, paie et mouvements de caisse. */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money, num, fdate, iso, today, monthStart } = X;
@@ -29,12 +29,19 @@
       ['lastyear', 'Exercice ' + (y - 1), ...s(new Date(y - 1, 0, 1), new Date(y - 1, 11, 31))]];
   }
   const classOf = a => Number(String(a)[0]);
+  // V84 : intitulés des 9 classes du SYSCOHADA révisé
+  const CLASSES = { 1: 'Comptes de ressources durables', 2: 'Comptes d’actif immobilisé', 3: 'Comptes de stocks', 4: 'Comptes de tiers', 5: 'Comptes de trésorerie', 6: 'Comptes de charges des activités ordinaires', 7: 'Comptes de produits des activités ordinaires', 8: 'Comptes des autres charges et des autres produits', 9: 'Engagements hors bilan et comptabilité analytique de gestion' };
+  const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // Liste déroulante groupée par compte à deux chiffres (les comptes à deux chiffres servent de titres, on ne saisit pas dessus)
+  const accOptions = (accs, v, filter) => { const list = (accs || []).filter(a => a.code.length > 2 && (a.is_active || a.code === v) && (!filter || filter(a.code))); const head = Object.fromEntries((accs || []).filter(a => a.code.length === 2).map(a => [a.code, a.name]));
+    const groups = {}; list.forEach(a => (groups[a.code.slice(0, 2)] = groups[a.code.slice(0, 2)] || []).push(a));
+    return Object.keys(groups).sort().map(g => `<optgroup label="${g}, ${esc(head[g] || '')}">${groups[g].map(a => `<option value="${a.code}" ${a.code === v ? 'selected' : ''}>${a.code}, ${esc(a.name)}</option>`).join('')}</optgroup>`).join(''); };
 
   EXT.pages.accounting = {
     title: 'Comptabilité',
     async render(host, app, st = { tab: 'journal', p: 'month', from: null, to: null, acc: '' }) {
       const P = periods(); const cur = P.find(x => x[0] === st.p) || P[0]; const from = st.from || cur[2], to = st.to || cur[3];
-      host.innerHTML = X.head('Comptabilité', 'Écritures calculées automatiquement à partir de vos ventes, encaissements, dépenses, achats, paie et caisse (plan SYSCOHADA simplifié). À transmettre à votre comptable.',
+      host.innerHTML = X.head('Comptabilité', 'Écritures calculées automatiquement à partir de vos ventes, encaissements, dépenses, achats, paie et caisse (plan comptable SYSCOHADA révisé). À transmettre à votre comptable.',
         `<select class="ext-month" id="acP" aria-label="Période">${P.map(p => `<option value="${p[0]}" ${p[0] === st.p && !st.from ? 'selected' : ''}>${p[1]}</option>`).join('')}<option value="custom" ${st.from ? 'selected' : ''}>Autre période…</option></select>
          <span class="v48-dates" ${st.from ? '' : 'hidden'}><input class="ext-month" type="date" id="acFrom" value="${from}" aria-label="Du"><input class="ext-month" type="date" id="acTo" value="${to}" aria-label="Au"></span>`)
         + `<div class="v48-tabs" role="tablist">${[['journal', 'Journal'], ['ledger', 'Grand livre'], ['balance', 'Balance'], ['result', 'Résultat et bilan'], ['vat', 'TVA'], ['entries', 'Écritures manuelles'], ['settings', 'Réglages']].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" class="${k === st.tab ? 'on' : ''}" aria-selected="${k === st.tab}">${l}</button>`).join('')}</div><div id="acBody"></div>`;
@@ -118,15 +125,19 @@
           + X.table(['Date', 'Journal', 'Libellé', 'Lignes', ''], (list || []).map(e => `<tr><td data-label="Date">${fdate(e.entry_date)}</td><td data-label="Journal">${esc(e.journal)}</td><td data-role="title">${esc(e.label)}</td><td data-label="Lignes">${e.lines.map(l => `${esc(l.account)} ${Number(l.debit) ? 'D ' + fmt(l.debit) : 'C ' + fmt(l.credit)}`).join(', ')}</td><td><button type="button" class="icon-action" data-del="${e.id}" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button></td></tr>`));
         body.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Supprimer cette écriture ?')) return; const { error: e } = await app.sb.from('accounting_entries').delete().eq('id', b.dataset.del); if (e) return app.toast(X.explain(e), true); go({}); });
         body.querySelector('#acNew').onclick = () => {
-          const opts = (accs || []).filter(a => a.is_active).map(a => `<option value="${a.code}">${a.code}, ${esc(a.name)}</option>`).join('');
-          const lineHtml = () => `<div class="v48-line"><select data-a aria-label="Compte">${opts}</select><input data-d type="number" min="0" step="1" placeholder="Débit" aria-label="Débit"><input data-c type="number" min="0" step="1" placeholder="Crédit" aria-label="Crédit"></div>`;
+          const usable = (accs || []).filter(a => a.is_active && a.code.length > 2); const known = new Set(usable.map(a => a.code));
+          const dl = `<datalist id="acDl">${usable.map(a => `<option value="${a.code}">${a.code}, ${esc(a.name)}</option>`).join('')}</datalist>`;
+          const lineHtml = () => `<div class="v48-line"><input data-a list="acDl" inputmode="numeric" autocomplete="off" placeholder="Compte (numéro ou intitulé)" aria-label="Compte"><input data-d type="number" min="0" step="1" placeholder="Débit" aria-label="Débit"><input data-c type="number" min="0" step="1" placeholder="Crédit" aria-label="Crédit"></div>`;
           const m = X.modal('Écriture manuelle', `<div class="form-grid"><label class="field">Date<input name="d" type="date" value="${today()}" required></label><label class="field">Journal<select name="j">${Object.entries(JOURNALS).map(([k, v]) => `<option value="${k}" ${k === 'OD' ? 'selected' : ''}>${k}, ${v}</option>`).join('')}</select></label><label class="field full-span">Libellé<input name="l" required maxlength="200" placeholder="Ex. Achat d’un congélateur"></label></div>
-            <div id="acLines">${lineHtml()}${lineHtml()}</div><button type="button" class="btn light sm" id="acAdd"><i class="fa-solid fa-plus"></i> Ligne</button><p id="acBal" class="muted"></p>`,
+            ${dl}<div id="acLines">${lineHtml()}${lineHtml()}</div><button type="button" class="btn light sm" id="acAdd"><i class="fa-solid fa-plus"></i> Ligne</button><p id="acBal" class="muted"></p>`,
             '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Enregistrer</button>', { form: true, wide: true });
           const check = () => { let d = 0, c = 0; m.el.querySelectorAll('.v48-line').forEach(r => { d += Number(r.querySelector('[data-d]').value || 0); c += Number(r.querySelector('[data-c]').value || 0); }); m.el.querySelector('#acBal').textContent = `Débit ${fmt(d)}, Crédit ${fmt(c)}${Math.abs(d - c) < 0.5 && d > 0 ? ', équilibrée' : ', doit être équilibrée'}`; return Math.abs(d - c) < 0.5 && d > 0; };
           m.el.addEventListener('input', check); m.el.querySelector('#acAdd').onclick = () => { m.el.querySelector('#acLines').insertAdjacentHTML('beforeend', lineHtml()); };
           m.el.onsubmit = async e => { e.preventDefault(); if (!check()) return app.toast('L’écriture doit être équilibrée (débit = crédit).', true);
-            const lines = [...m.el.querySelectorAll('.v48-line')].map(r => ({ account: r.querySelector('[data-a]').value, debit: Number(r.querySelector('[data-d]').value || 0), credit: Number(r.querySelector('[data-c]').value || 0) })).filter(l => l.debit || l.credit);
+            const codeOf = r => (String(r.querySelector('[data-a]').value).match(/^\s*(\d{3,8})/) || [])[1] || '';
+            const bad = [...m.el.querySelectorAll('.v48-line')].filter(r => (Number(r.querySelector('[data-d]').value || 0) || Number(r.querySelector('[data-c]').value || 0)) && !known.has(codeOf(r)));
+            if (bad.length) { bad[0].querySelector('[data-a]').focus(); return app.toast('Choisissez un compte du plan comptable pour chaque ligne.', true); }
+            const lines = [...m.el.querySelectorAll('.v48-line')].map(r => ({ account: codeOf(r), debit: Number(r.querySelector('[data-d]').value || 0), credit: Number(r.querySelector('[data-c]').value || 0) })).filter(l => l.debit || l.credit);
             const f = m.el.elements; const { error: er } = await app.sb.from('accounting_entries').insert({ entry_date: f.d.value, journal: f.j.value, label: f.l.value.trim(), lines }); if (er) return app.toast(X.explain(er), true);
             m.close(); app.toast('Écriture enregistrée.'); go({}); };
         };
@@ -134,8 +145,9 @@
       }
       // Réglages
       const [{ data: cash }, { data: cats }] = await Promise.all([app.sb.from('cash_accounts').select('id,name,account_type,ledger_code').order('name'), app.sb.from('expense_categories').select('id,name,ledger_code').order('sort_order')]);
-      const sel = (v, filter) => `<option value="">Choisir</option>${(accs || []).filter(a => !filter || filter(a.code)).map(a => `<option value="${a.code}" ${a.code === v ? 'selected' : ''}>${a.code}, ${esc(a.name)}</option>`).join('')}`;
-      body.innerHTML = `<p class="ext-alert warn"><i class="fa-solid fa-user-tie"></i><span><b>À valider avec votre comptable</b><small>Plan comptable SYSCOHADA simplifié, correspondances et taux de TVA pré-remplis : votre comptable peut les ajuster ici.</small></span></p>
+      const sel = (v, filter) => `<option value="">Choisir</option>${accOptions(accs, v, filter)}`;
+      const official = (accs || []).filter(a => a.official).length, perso = (accs || []).length - official;
+      body.innerHTML = `<p class="ext-alert warn"><i class="fa-solid fa-user-tie"></i><span><b>À valider avec votre comptable</b><small>Plan comptable SYSCOHADA révisé (Acte uniforme relatif au droit comptable, applicable depuis le 1er janvier 2018). Correspondances et taux de TVA pré-remplis : votre comptable peut les ajuster ici.</small></span></p>
         <section class="card"><div class="card-head"><h3><i class="fa-solid fa-landmark"></i> Identité fiscale et TVA</h3></div><form id="acTax" class="form-grid">
           <label class="field">NIU<input name="tax_id" value="${esc(company.tax_id || '')}" maxlength="40"></label><label class="field">RCCM<input name="rccm" value="${esc(company.rccm || '')}" maxlength="60"></label>
           <label class="field"><span><input type="checkbox" name="vat_registered" ${company.vat_registered ? 'checked' : ''}> Entreprise assujettie à la TVA</span></label>
@@ -148,8 +160,14 @@
           <div class="field"><button class="btn primary" type="submit">Enregistrer</button></div></form></section>
         <div class="ext-cards"><section class="card"><div class="card-head"><h3>Comptes de trésorerie</h3></div>${(cash || []).map(c => `<label class="field">${esc(c.name)}<select data-cash="${c.id}">${sel(c.ledger_code, x => x.startsWith('5'))}</select></label>`).join('')}</section>
           <section class="card"><div class="card-head"><h3>Catégories de dépenses</h3></div>${(cats || []).map(c => `<label class="field">${esc(c.name)}<select data-cat="${c.id}">${sel(c.ledger_code, x => x.startsWith('6'))}</select></label>`).join('')}</section></div>
-        <section class="card"><div class="card-head"><h3>Plan comptable (${(accs || []).length} comptes)</h3><button type="button" class="btn light sm" id="acAccAdd"><i class="fa-solid fa-plus"></i> Compte</button></div>
-          <div class="v48-accs">${(accs || []).map(a => `<span><b>${a.code}</b> ${esc(a.name)}</span>`).join('')}</div></section>`;
+        <section class="card v84-plan"><div class="card-head"><h3>Plan comptable SYSCOHADA révisé</h3><button type="button" class="btn light sm" id="acAccAdd"><i class="fa-solid fa-plus"></i> Compte</button></div>
+          <p class="muted small">${num(official)} comptes officiels${perso ? ', ' + num(perso) + ' compte' + (perso > 1 ? 's' : '') + ' ajouté' + (perso > 1 ? 's' : '') + ' par vous' : ''}. Comptes en vigueur en République du Congo et dans les 17 États de l’OHADA.</p>
+          <label class="field v84-search"><input type="search" id="acPlanQ" aria-label="Rechercher un compte" placeholder="Rechercher un numéro ou un intitulé, par exemple 5711 ou caisse" autocomplete="off"></label>
+          <div id="acPlan">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => { const l = (accs || []).filter(a => classOf(a.code) === k); return `<details class="v84-class" data-k="${k}"><summary><b>Classe ${k}</b> ${esc(CLASSES[k])}<span class="muted">${num(l.length)}</span></summary><div class="v84-list">${l.map(a => `<div class="v84-acc lv${Math.min(a.code.length, 5)}" data-q="${esc(norm(a.code + ' ' + a.name))}"><b>${a.code}</b><span>${esc(a.name)}</span>${a.official ? '' : '<em>ajouté</em>'}</div>`).join('')}</div></details>`; }).join('')}</div>
+          <p class="muted small" id="acPlanNone" hidden>Aucun compte ne correspond.</p></section>`;
+      const planQ = body.querySelector('#acPlanQ'); planQ.oninput = () => { const t = norm(planQ.value.trim()); let any = 0;
+        body.querySelectorAll('.v84-class').forEach(d => { let n = 0; d.querySelectorAll('.v84-acc').forEach(r => { const ok = !t || r.dataset.q.includes(t); r.hidden = !ok; if (ok) n++; }); d.hidden = t && !n; if (t) d.open = !!n; any += n; });
+        body.querySelector('#acPlanNone').hidden = !t || any > 0; };
       body.querySelector('#acTax').onsubmit = async e => { e.preventDefault(); const f = e.target.elements;
         const { error: er } = await app.sb.from('company_settings').update({ tax_id: f.tax_id.value.trim() || null, rccm: f.rccm.value.trim() || null, legal_form: f.legal_form.value.trim() || null, share_capital: f.share_capital.value.trim() || null, publication_director: f.publication_director.value.trim() || null, vat_registered: f.vat_registered.checked, vat_rate: Number(f.vat_rate.value || 0), vat_extra_rate: Number(f.vat_extra_rate.value || 0), legal_mentions: f.legal_mentions.value.trim() || null, updated_at: new Date().toISOString() }).eq('id', company.id);
         if (er) return app.toast(X.explain(er), true); app.toast('Identité fiscale enregistrée : elle apparaît sur vos factures.'); };
