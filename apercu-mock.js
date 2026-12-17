@@ -58,7 +58,7 @@
     auth:{storageKey:'apercu-auth',getSession:function(){return Promise.resolve({data:{session:session},error:null})},getUser:function(){return Promise.resolve({data:{user:session.user},error:null})},
       onAuthStateChange:function(){return {data:{subscription:{unsubscribe:function(){}}}}},signOut:function(){return Promise.resolve({error:null})},
       signInWithPassword:function(){return Promise.resolve({data:{session:session,user:session.user},error:null})},updateUser:function(){return Promise.resolve({data:{},error:null})},refreshSession:function(){return Promise.resolve({data:{session:session},error:null})},
-      mfa:{getAuthenticatorAssuranceLevel:function(){return Promise.resolve({data:{currentLevel:'aal1',nextLevel:'aal1'},error:null})},listFactors:function(){return Promise.resolve({data:{all:[],totp:[]},error:null})}}},
+      mfa:{getAuthenticatorAssuranceLevel:function(){return Promise.resolve({data:{currentLevel:'aal2',nextLevel:'aal2'},error:null})},listFactors:function(){var f=[{id:'apercu',status:'verified',factor_type:'totp'}];return Promise.resolve({data:{all:f,totp:f},error:null})}}},
     channel:chan,removeChannel:function(){return Promise.resolve()},removeAllChannels:function(){},
     storage:{from:function(){return {getPublicUrl:function(){return {data:{publicUrl:''}}},list:function(){return Promise.resolve({data:[],error:null})},upload:function(){return Promise.resolve({data:null,error:null})},remove:function(){return Promise.resolve({data:null,error:null})},createSignedUrl:function(){return Promise.resolve({data:{signedUrl:''},error:null})}}}},
     functions:{invoke:function(){return Promise.resolve({data:null,error:null})}}
@@ -66,5 +66,6 @@
   if(window.supabase)window.supabase.createClient=function(){return client};
   try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.resolve({})};navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}}catch(_){}
   try{Object.keys(localStorage).filter(function(k){return /myra_bm_last_authenticated|myra_bm_offline/.test(k)}).forEach(function(k){localStorage.removeItem(k)})}catch(_){}
+  try{localStorage.setItem('myra_push_ask_later',String(Date.now()))}catch(_){}
   window.APERCU=true;
 })();
