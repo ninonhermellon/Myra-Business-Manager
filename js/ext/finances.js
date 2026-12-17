@@ -115,7 +115,8 @@
     else if (range === 'mois') for (let i = 29; i >= 0; i--) { const s = addDays(today, -i); out.push({ s, e: addDays(s, 1), lab: `${s.getDate()} ${MONTHS[s.getMonth()]}`, full: longDate(s) }); }
     else if (range === 'trimestre') { const mon = addDays(today, -((today.getDay() + 6) % 7)); for (let i = 12; i >= 0; i--) { const s = addDays(mon, -7 * i); out.push({ s, e: addDays(s, 7), lab: `${s.getDate()} ${MONTHS[s.getMonth()]}`, full: `Semaine du ${s.getDate()} ${MONTHS[s.getMonth()]} ${s.getFullYear()}` }); } }
     else for (let k = 0; k <= m.now.getMonth(); k++) { const s = new Date(m.fy, k, 1); out.push({ s, e: new Date(m.fy, k + 1, 1), lab: MONTHS[k], full: s.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()) }); }
-    out.forEach(b => { const f = m.flow.filter(x => x.d >= b.s && x.d < b.e); b.in = f.filter(x => x.dir === 'in').reduce((a, x) => a + x.amount, 0); b.out = f.filter(x => x.dir === 'out').reduce((a, x) => a + x.amount, 0); });
+    let ci = 0, co = 0;
+    out.forEach(b => { const f = m.flow.filter(x => x.d >= b.s && x.d < b.e); b.in = f.filter(x => x.dir === 'in').reduce((a, x) => a + x.amount, 0); b.out = f.filter(x => x.dir === 'out').reduce((a, x) => a + x.amount, 0); ci += b.in; co += b.out; b.cin = ci; b.cout = co; });
     return out;
   }
   /* Courbe lissée qui ne dépasse pas les points (monotone). */
@@ -131,16 +132,16 @@
   }
   function chartSvg(bs) {
     const W = 640, H = 200, L = 6, R = 6, T = 14, B = 2;
-    const max = Math.max(1, ...bs.map(b => Math.max(b.in, b.out)));
+    const max = Math.max(1, ...bs.map(b => Math.max(b.cin, b.cout)));
     const step = bs.length > 1 ? (W - L - R) / (bs.length - 1) : 0;
     const x = i => L + i * step, y = v => T + (H - T - B) * (1 - v / max);
-    const pIn = bs.map((b, i) => [x(i), y(b.in)]), pOut = bs.map((b, i) => [x(i), y(b.out)]);
+    const pIn = bs.map((b, i) => [x(i), y(b.cin)]), pOut = bs.map((b, i) => [x(i), y(b.cout)]);
     const lineIn = smooth(pIn), lineOut = smooth(pOut);
     const area = lineIn + ` L${x(bs.length - 1)},${H - B} L${x(0)},${H - B} Z`;
     const every = bs.length > 14 ? Math.ceil(bs.length / 6) : 1;
     const labels = bs.map((b, i) => (i % every === 0 || i === bs.length - 1) && !(i !== bs.length - 1 && bs.length - 1 - i < every / 2) ? `<span class="${i === 0 ? 'first' : i === bs.length - 1 ? 'last' : ''}" style="left:${(x(i) / W * 100).toFixed(3)}%">${b.lab}</span>` : '').join('');
     const grid = [0.25, 0.5, 0.75, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${y(max * f)}" y2="${y(max * f)}"/>`).join('');
-    return `<svg class="fn-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Évolution des entrées et des sorties d'argent">
+    return `<svg class="fn-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Entrées et sorties cumulées sur la période">
       <defs><linearGradient id="fnGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C_IN}" stop-opacity=".28"/><stop offset="1" stop-color="${C_IN}" stop-opacity="0"/></linearGradient></defs>
       <g class="fn-gl">${grid}<line class="base" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/></g>
       <path d="${area}" fill="url(#fnGrad)"/>
@@ -218,7 +219,7 @@
           </div>
 
           <section class="fn-sec fn-chart" aria-labelledby="fnChT">
-            <div class="fn-sec-head"><h3 id="fnChT">Évolution</h3></div>
+            <div class="fn-sec-head"><h3 id="fnChT">Évolution</h3><small class="fn-sec-note">Cumul sur la période</small></div>
             <div class="fn-seg" role="tablist" aria-label="Période">${Object.entries(RANGES).map(([k, v]) => `<button type="button" role="tab" data-fn-range="${k}" aria-selected="${k === state.range}">${v}</button>`).join('')}</div>
             <div class="fn-chart-sum" id="fnChSum"></div>
             <div class="fn-chart-box" id="fnCh"></div>
@@ -268,14 +269,14 @@
       const box = host.querySelector('#fnCh');
       box.innerHTML = (tin || tout ? '' : '<p class="fn-chart-none">Aucun mouvement sur cette période.</p>') + chartSvg(bs) + '<div class="fn-cross" hidden></div><div class="fn-tip" hidden></div>';
       host.querySelectorAll('[data-fn-range]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.fnRange === state.range)));
-      host.querySelector('#fnTable').innerHTML = `<table><thead><tr><th scope="col">Période</th><th scope="col">Entrées</th><th scope="col">Sorties</th></tr></thead><tbody>${bs.map(b => `<tr><th scope="row">${esc(b.full)}</th><td class="fn-amt">${fcfa(b.in)}</td><td class="fn-amt">${fcfa(b.out)}</td></tr>`).join('')}</tbody></table>`;
+      host.querySelector('#fnTable').innerHTML = `<table><thead><tr><th scope="col">Période</th><th scope="col">Entrées</th><th scope="col">Sorties</th><th scope="col">Cumul entrées</th><th scope="col">Cumul sorties</th></tr></thead><tbody>${bs.map(b => `<tr><th scope="row">${esc(b.full)}</th><td class="fn-amt">${fcfa(b.in)}</td><td class="fn-amt">${fcfa(b.out)}</td><td class="fn-amt">${fcfa(b.cin)}</td><td class="fn-amt">${fcfa(b.cout)}</td></tr>`).join('')}</tbody></table>`;
       /* Survol ou toucher : ligne verticale et bulle avec les montants de la tranche. */
       const tip = box.querySelector('.fn-tip'), cross = box.querySelector('.fn-cross');
       const show = clientX => {
         const r = box.getBoundingClientRect(); const rel = Math.max(0, Math.min(1, (clientX - r.left - r.width * 6 / 640) / (r.width * 628 / 640)));
         const i = Math.round(rel * (bs.length - 1)); const b = bs[i]; const px = (6 + i * (bs.length > 1 ? 628 / (bs.length - 1) : 0)) / 640 * r.width;
         cross.hidden = false; cross.style.left = px + 'px';
-        tip.hidden = false; tip.innerHTML = `<small>${esc(b.full)}</small><span><i class="in"></i>Entrées <b class="fn-amt">${fcfa(b.in)}</b></span><span><i class="out"></i>Sorties <b class="fn-amt">${fcfa(b.out)}</b></span>`;
+        tip.hidden = false; tip.innerHTML = `<small>${esc(b.full)}</small><span><i class="in"></i>Entrées <b class="fn-amt">${fcfa(b.in)}</b></span><span><i class="out"></i>Sorties <b class="fn-amt">${fcfa(b.out)}</b></span><em>Cumul : ${fcfa(b.cin)} entrés, ${fcfa(b.cout)} sortis</em>`;
         const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(r.width - tw, px - tw / 2)) + 'px';
       };
       box.onpointermove = e => show(e.clientX); box.onpointerdown = e => show(e.clientX);

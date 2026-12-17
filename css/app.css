@@ -4531,7 +4531,8 @@ th{font-size:11.5px}
 .fn-empty{margin:4px 0;color:var(--muted);font-size:13px}
 /* Comptes en défilement */
 .fn-sec-acc{background:none;border:0;box-shadow:none;padding:0}
-.fn-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:thin}
+.fn-scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:none}
+.fn-scroll::-webkit-scrollbar{display:none}
 .fn-acc{flex:0 0 172px;scroll-snap-align:start;text-align:left;display:flex;flex-direction:column;gap:2px;padding:15px;border-radius:20px;border:1px solid #e8eee9;background:#fff;cursor:pointer;box-shadow:0 4px 18px rgba(19,49,19,.04);transition:transform .18s ease,box-shadow .18s ease}
 .fn-acc:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(19,49,19,.08)}
 .fn-acc-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#eef5ee;color:#054D05;font-size:15px;margin-bottom:14px}
@@ -4565,6 +4566,8 @@ th{font-size:11.5px}
 .fn-tip small{display:block;margin-bottom:4px;font-weight:700;color:#102b10}
 .fn-tip span{display:flex;align-items:center;gap:6px;justify-content:space-between}
 .fn-tip span b{margin-left:auto;color:#102b10}
+.fn-tip em{display:block;margin-top:5px;padding-top:5px;border-top:1px solid #eef2ef;font-style:normal;font-size:11px;color:#6c7a70}
+.fn-sec-note{font-size:12px;color:var(--muted)}
 .fn-tip i,.fn-legend i{display:inline-block;width:14px;height:0;border-top:3px solid var(--fn-in);border-radius:2px}
 .fn-tip i.out,.fn-legend i.out{border-top:3px dashed var(--fn-gold)}
 .fn-legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:12.5px;color:#4c5a50;margin-top:4px}
@@ -4649,6 +4652,8 @@ th{font-size:11.5px}
   .fn-chart-sum b{font-size:13.5px}
   .fn-chart-box{height:210px}.fn-svg,.fn-cross{height:180px}
   .fn-legend .fn-link{margin-left:0}
+  .fn-act-amt small{display:none}
+  .fn-act{padding:11px 2px}
   .modal-backdrop.fn-rc-backdrop{align-items:end;padding:0}
   .modal.fn-rc{width:100%;max-height:94vh;border-radius:26px 26px 0 0;transition:transform .2s ease;touch-action:pan-y;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
   .fn-rc-foot .acd-nav span{display:none}
