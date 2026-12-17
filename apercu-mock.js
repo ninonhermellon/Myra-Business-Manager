@@ -49,7 +49,8 @@
   };
   P.then=function(ok,ko){var r=this.run();return Promise.resolve(r).then(ok,ko)};
   P.catch=function(fn){return Promise.resolve(this.run()).catch(fn)};
-  var RPC={get_team_members:function(){return DATA.profiles}};
+  var FY={"end":"2026-12-31","year":2026,"start":"2026-01-01","years":[{"year":2026,"status":"open"}],"result":-2200,"status":"open","totals":{"sales":57000,"returns":0,"expenses":56200,"collected":57000,"sales_count":17,"expenses_count":9},"accounts":[],"in_total":59200,"payables":0,"can_close":false,"out_total":59200,"receivables":0,"current_year":2026,"balance_total":0,"carried_total":0};FY.accounts=(DATA.cash_accounts||[]).map(function(a){return {id:a.id,name:a.name,type:a.account_type,in:0,out:0,balance:Number(a.current_balance||0),carried:0,opening:0,is_active:a.is_active}});
+  var RPC={get_team_members:function(){return DATA.profiles},get_fiscal_year:function(){return FY}};
   function chan(){var c={on:function(){return c},subscribe:function(cb){try{cb&&cb('SUBSCRIBED')}catch(_){}return c},unsubscribe:function(){},send:function(){return Promise.resolve()}};return c}
   var session={access_token:'apercu',user:{id:OWNER.id,email:OWNER.email,user_metadata:{full_name:OWNER.full_name}}};
   var client={
