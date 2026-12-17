@@ -4679,7 +4679,7 @@ th{font-size:11.5px}
 .tc-card{position:relative;overflow:hidden;flex:0 0 clamp(270px,31%,350px);aspect-ratio:1.586;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:space-between;padding:18px 20px;border:0;border-radius:var(--tc-r);color:#fff;text-align:left;cursor:pointer;font-family:inherit;box-shadow:0 8px 16px rgba(16,32,16,.16);transition:transform .22s ease,box-shadow .22s ease;isolation:isolate}
 .tc-card[aria-pressed=false]:hover{transform:translateY(-3px)}
 .tc-card[aria-pressed=true]{transform:translateY(-4px);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--tc-ring,#054D05),0 12px 18px rgba(16,32,16,.2)}
-.tc-mtn{--tc-ring:#FFCC01}.tc-airtel{--tc-ring:#ED1B24}.tc-bank,.tc-cash{--tc-ring:#3E4B42}
+.tc-mtn{--tc-ring:#FDCA0C}.tc-airtel{--tc-ring:#EE1B24}.tc-bank,.tc-cash{--tc-ring:#3E4B42}
 .tc-card:focus-visible{outline:3px solid #E49B12;outline-offset:3px}
 .tc-card.off{filter:grayscale(.85);opacity:.6}
 .tc-deco{position:absolute;inset:0;z-index:-1;pointer-events:none}
@@ -4705,16 +4705,16 @@ th{font-size:11.5px}
 .tc-main .tc-deco::before{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#E49B12,rgba(228,155,18,0))}
 .tc-main .tc-sub{background:#E49B12;color:#033102}
 /* MTN MoMo : noir, jaune et bleu */
-.tc-mtn{background:#0B0B0B}
-.tc-mtn .tc-deco{background:radial-gradient(90% 120% at 100% 0%,rgba(255,204,1,.95) 0,rgba(255,204,1,.95) 26%,rgba(255,204,1,0) 26.4%),radial-gradient(70% 95% at 100% 0%,rgba(5,66,104,1) 0,rgba(5,66,104,1) 40%,rgba(5,66,104,0) 40.4%),linear-gradient(160deg,#1B1B1B 0%,#0B0B0B 70%)}
-.tc-mtn .tc-deco::after{content:"";position:absolute;left:-30px;bottom:-70px;width:200px;height:120px;border-radius:50%;border:2px solid rgba(255,204,1,.35)}
-.tc-mtn .tc-kind{color:#FFCC01}
-.tc-mtn .tc-sub{background:#FFCC01;color:#0B0B0B}
+.tc-mtn{background:#000000}
+.tc-mtn .tc-deco{background:radial-gradient(95% 125% at 100% 0%,#FDCA0C 0,#FDCA0C 30%,rgba(253,202,12,0) 30.4%),radial-gradient(95% 125% at 100% 0%,#054669 0,#054669 39%,rgba(5,70,105,0) 39.4%),#000000}
+.tc-mtn .tc-deco::after{content:"";position:absolute;left:-40px;bottom:-78px;width:220px;height:130px;border-radius:50%;border:10px solid #054669}
+.tc-mtn .tc-kind{color:#FDCA0C}
+.tc-mtn .tc-sub{background:#FDCA0C;color:#000000}
 /* Airtel Money : rouge et blanc */
-.tc-airtel{background:#ED1B24}
-.tc-airtel .tc-deco{background:radial-gradient(110% 130% at 100% 0%,rgba(255,255,255,.18) 0,rgba(255,255,255,0) 45%),linear-gradient(150deg,#F2333B 0%,#ED1B24 45%,#C4121A 100%)}
+.tc-airtel{background:#EE1B24}
+.tc-airtel .tc-deco{background:#EE1B24}
 .tc-airtel .tc-deco::after{content:"";position:absolute;right:-60px;bottom:-90px;width:230px;height:230px;border-radius:50%;border:26px solid rgba(255,255,255,.10)}
-.tc-airtel .tc-sub{background:#fff;color:#ED1B24}
+.tc-airtel .tc-sub{background:#FFFFFF;color:#EE1B24}
 /* Autres comptes */
 .tc-bank{background:linear-gradient(150deg,#22313F 0%,#121C26 100%)}
 .tc-cash{background:linear-gradient(150deg,#3E4B42 0%,#1F2A22 100%)}
@@ -4730,8 +4730,8 @@ th{font-size:11.5px}
 .tc-d-head p{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .tc-chip{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;overflow:hidden;color:#fff}
 .tc-chip.tc-main{background:linear-gradient(150deg,#054D05,#033102)}
-.tc-chip.tc-mtn{background:#FFCC01}
-.tc-chip.tc-airtel{background:#ED1B24}
+.tc-chip.tc-mtn{background:#FDCA0C}
+.tc-chip.tc-airtel{background:#EE1B24}
 .tc-chip .tc-logo-myra{width:44px;height:44px;margin:0}
 .tc-chip .tc-logo-momo{width:48px;height:48px;border-radius:0;box-shadow:none}
 .tc-chip .tc-logo-airtel{height:32px}
