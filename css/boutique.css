@@ -1128,7 +1128,8 @@ button.tz:focus-visible{outline:2px solid var(--tz-pill);outline-offset:3px}
 @media (min-width:760px){
   .tz-list:not(.tz-full){grid-template-columns:repeat(3,minmax(0,1fr))}
   .tz-list:not(.tz-full) .tz-info,.tz-list:not(.tz-full) .tz-pickup{grid-column:1/-1}
-  .tz-list:not(.tz-full) .tz-info .tz-body{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:18px}
+  .tz-list:not(.tz-full) .tz-info{align-items:center}
+  .tz-list:not(.tz-full) .tz-info .tz-body{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:18px;row-gap:2px}
   .tz-list:not(.tz-full) .tz-info .tz-head{flex:1 1 100%}
   .tz-list:not(.tz-full) .tz-info .tz-txt{flex:1 1 280px}
   .tz-list:not(.tz-full) .tz-info .tz-acts{margin-top:0}
