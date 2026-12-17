@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Aperçu avis clients, gestion</title>
+<link rel="stylesheet" href="vendor/fontawesome-6.5.2/css/all.min.css"><link rel="stylesheet" href="css/app.css">
+<style>body{margin:0;background:#F4F6F2}.content{max-width:1100px;margin:0 auto;padding:22px 16px 40px}.demo{max-width:1100px;margin:12px auto 0;padding:10px 16px;border-radius:12px;background:#FFF6E4;color:#7a5200;font-size:13px}</style></head>
+<body data-page="reviews"><p class="demo"><b>Aperçu.</b> Les avis affichés ici sont des exemples ; rien n’est lu ni écrit dans votre base.</p><main class="content" id="pageContent"></main><div id="modalRoot"></div>
+<script>
+/* Page d'aperçu seulement (jamais en production) : données d'exemple en mémoire, aucune connexion à la base. */
+const D=d=>new Date(Date.now()-d*864e5).toISOString();
+const P1='f399056f-7041-4409-911e-74918b9fa324',P2='038c1927-210a-43df-b7bc-74f791975920';
+const DB={
+ products:[{id:P1,name:'Marinade Universelle 500g',is_active:true},{id:P2,name:'Marinade Universelle 1Kg',is_active:false}],
+ customers:[{id:'c1',full_name:'Grâce Mabiala',phone:'242061234567'},{id:'c2',full_name:'Jordan Okemba',phone:'242055551212'},{id:'c3',full_name:'Merveille Bouanga',phone:'242044443333'}],
+ product_reviews:[
+  {id:'r1',product_id:P1,customer_id:'c1',author_name:'Grâce Mabiala',phone_digits:'242061234567',verified:true,rating:5,rating_product:5,rating_delivery:5,comment:'Je l’ai essayée sur du poulet braisé : la viande était tendre et pleine de goût. Toute la famille a adoré.',status:'published',reply:'Merci Grâce ! Ravis que la marinade ait plu à toute la famille.',replied_at:D(2),created_at:D(3),created_by:null,edited_at:null},
+  {id:'r2',product_id:P1,customer_id:null,author_name:'Rodrigue N.',verified:false,rating:4,rating_product:4,comment:'Très bon produit, un peu relevé pour les enfants.',status:'published',reply:null,created_at:D(12),created_by:'u1',edited_at:null},
+  {id:'r3',product_id:P1,customer_id:null,author_name:'Test boutique',verified:false,rating:2,comment:'essai',status:'hidden',reply:null,created_at:D(21),created_by:null,edited_at:null}],
+ order_reviews:[{id:'o1',sale_id:'s1',order_id:null,customer_id:'c2',token:'t1',rating:5,rating_product:5,rating_service:5,rating_delivery:4,comment:'Livraison rapide et pot bien emballé. Je recommande.',requested_at:D(9),submitted_at:D(8),status:'published',reply:null,edited_at:null,reminder_count:0},
+  {id:'o2',sale_id:'s2',order_id:null,customer_id:'c3',token:'t2',rating:null,requested_at:D(4),submitted_at:null,status:'published',reminder_count:0}],
+ product_ratings:[{product_id:P1,name:'Marinade Universelle 500g',average:4.7,reviews:3}],
+ sales:[{id:'s1',sale_number:'VTE-20261208-4F21A0',sale_date:D(9),total:6000,customer_id:'c2',status:'paid'},{id:'s2',sale_number:'VTE-20261213-77B3C1',sale_date:D(4),total:3000,customer_id:'c3',status:'paid'}],
+ customer_orders:[]
+};
+let uid=100;
+function q(table){const st={op:'select',f:[],patch:null,rows:null,single:false};
+ const run=()=>{let t=DB[table]||[];let res=t.filter(r=>st.f.every(fn=>fn(r)));
+  if(st.op==='insert'){const rows=[].concat(st.patch).map(x=>({id:'n'+(uid++),status:'published',created_at:new Date().toISOString(),created_by:'u1',token:'tk'+uid,...x}));t.push(...rows);res=rows}
+  else if(st.op==='update'){res.forEach(r=>Object.assign(r,st.patch))}
+  else if(st.op==='delete'){DB[table]=t.filter(r=>!res.includes(r))}
+  return {data:st.single?res[0]:res.map(r=>({...r})),error:null}};
+ const o={select(){return o},order(){return o},limit(){return o},gte(){return o},
+  eq(c,v){st.f.push(r=>r[c]===v);return o},in(c,v){st.f.push(r=>v.includes(r[c]));return o},
+  insert(p){st.op='insert';st.patch=p;return o},update(p){st.op='update';st.patch=p;return o},delete(){st.op='delete';return o},
+  single(){st.single=true;return o},then(ok,ko){return Promise.resolve(run()).then(ok,ko)}};return o}
+window.MyraApp={sb:{from:q,rpc:async()=>({data:null})},fetchAll:async fn=>await fn(),readOffline:()=>null,writeOffline(){},state:{profile:{role:'owner'}},
+ toast(m,bad){const t=document.createElement('div');t.textContent=m;t.style.cssText=`position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;padding:12px 18px;border-radius:12px;font:600 13px sans-serif;color:#fff;background:${bad?'#B23A2E':'#033102'}`;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)},can:()=>true,navigate(){}};
+</script>
+<script src="js/ext/core.js"></script>
+<script src="js/ext/relation.js"></script>
+<script>
+const root=document.getElementById('modalRoot');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.firstElementChild)root.innerHTML=''});
+new MutationObserver(()=>document.body.classList.toggle('modal-open',!!root.firstElementChild)).observe(root,{childList:true});
+window.MyraX.EXT.pages.reviews.render(document.getElementById('pageContent'),window.MyraApp);
+</script></body></html>
