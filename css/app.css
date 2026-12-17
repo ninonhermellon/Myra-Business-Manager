@@ -4659,5 +4659,5 @@ th{font-size:11.5px}
   .fn-rc-foot .acd-nav span{display:none}
   .fn-rc-acts{flex:1}.fn-rc-acts .btn{flex:1;justify-content:center;min-height:44px}
 }
-.modal-backdrop .modal.fn-rc{background:#033102!important;display:block!important;overflow:auto!important;border:0!important}
-.modal-backdrop .modal.fn-rc::before{background:rgba(255,255,255,.35)}
+.fn-rc-acts .btn.light{background:rgba(255,255,255,.12)!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important}
+.fn-rc-acts .btn.primary{background:#E49B12!important;color:#033102!important;border-color:#E49B12!important}
