@@ -4811,6 +4811,8 @@ th{font-size:11.5px}
 .tc-d-manage .tc-del:hover{background:#fdecea;border-color:#f6d3cf;color:#9a1d15}
 /* Formulaire du compte */
 .tc-form [hidden]{display:none!important}
+.tc-form .full-span{grid-column:1/-1}
+@media(max-width:430px){.tc-form .full-span{grid-column:auto}}
 .tc-check-line{display:flex;align-items:center;gap:10px;font-size:13.5px;color:#3f4d43;cursor:pointer}
 .tc-check-line input{width:18px;height:18px;accent-color:#054D05}
 /* Mouvements cliquables */
