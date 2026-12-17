@@ -75,7 +75,6 @@
           <span class="tc-top"><span class="tc-kind">${esc(t[0])}</span>${LOGO[b]}</span>
           <span class="tc-mid"><span class="tc-lbl">Solde disponible</span><b class="tc-bal tc-amt">${sign(bal)}</b></span>
           <span class="tc-bot"><span class="tc-acc"><small>Compte</small><span>${esc(cleanTxt(a.name))}</span></span><span class="tc-sub">${a.is_active ? esc(sub) : 'Inactif'}</span></span>
-          ${a.id === st.sel ? '<span class="tc-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>' : ''}
         </button>`;
       }
       function drawCards() {
@@ -96,7 +95,7 @@
         const mid = box.scrollLeft + box.clientWidth / 2; let best = null, bd = 1e9;
         box.querySelectorAll('.tc-card').forEach(el => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = el; } });
         if (best && best.dataset.id !== st.sel) { st.sel = best.dataset.id; st.account = st.sel; host.querySelector('#trAcc').value = st.sel;
-          box.querySelectorAll('.tc-card').forEach(el => { const on = el.dataset.id === st.sel; el.setAttribute('aria-pressed', String(on)); el.querySelector('.tc-check')?.remove(); if (on) el.insertAdjacentHTML('beforeend', '<span class="tc-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>'); });
+          box.querySelectorAll('.tc-card').forEach(el => { const on = el.dataset.id === st.sel; el.setAttribute('aria-pressed', String(on)); });
           host.querySelectorAll('#tcDots i').forEach((d, i) => d.classList.toggle('on', ordered()[i]?.id === st.sel));
           drawDetail(); loadTx(); }
       }, 140); }, { passive: true });
@@ -122,7 +121,7 @@
             <div><dt>Dernier rapprochement</dt><dd>${lastRec ? esc(shortDate(lastRec.transaction_date)) : 'Aucun en ' + year}</dd></div>
             <div><dt>Compte ouvert le</dt><dd>${esc(shortDate(a.created_at))}</dd></div>
           </dl>
-          <div class="tc-d-acts">${a.is_active && canMove() ? `<button type="button" class="tc-act" data-act="contribution"><span><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span>Apport</button><button type="button" class="tc-act" data-act="withdrawal"><span><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></span>Retrait</button><button type="button" class="tc-act" data-act="transfer"><span><i class="fa-solid fa-right-left" aria-hidden="true"></i></span>Transfert</button><button type="button" class="tc-act main" data-act="reconcile"><span><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>Rapprocher</button>` : ''}${isBoss() ? `<button type="button" class="tc-act" data-toggle><span><i class="fa-solid ${a.is_active ? 'fa-power-off' : 'fa-circle-check'}" aria-hidden="true"></i></span>${a.is_active ? 'Désactiver' : 'Activer'}</button>` : ''}</div>`;
+          <div class="tc-d-acts">${a.is_active && canMove() ? `<button type="button" class="tc-act" data-act="contribution"><span><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span>Apport</button><button type="button" class="tc-act" data-act="withdrawal"><span><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></span>Retrait</button><button type="button" class="tc-act" data-act="transfer"><span><i class="fa-solid fa-right-left" aria-hidden="true"></i></span>Transfert</button><button type="button" class="tc-act tc-act-main" data-act="reconcile"><span><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>Rapprocher</button>` : ''}${isBoss() ? `<button type="button" class="tc-act" data-toggle><span><i class="fa-solid ${a.is_active ? 'fa-power-off' : 'fa-circle-check'}" aria-hidden="true"></i></span>${a.is_active ? 'Désactiver' : 'Activer'}</button>` : ''}</div>`;
         box.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => btn.dataset.act === 'reconcile' ? reconcile(a) : move(btn.dataset.act, a));
         box.querySelector('[data-toggle]')?.addEventListener('click', async () => { const { error } = await app.sb.from('cash_accounts').update({ is_active: !a.is_active }).eq('id', a.id); if (error) return app.toast(X.explain(error), true); app.toast(a.is_active ? 'Compte désactivé.' : 'Compte activé : les paiements de ce type y arriveront désormais.'); refresh(); });
       }

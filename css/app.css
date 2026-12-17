@@ -4674,12 +4674,12 @@ th{font-size:11.5px}
 .tc-eye{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid #e3eae5;background:#fff;color:#054D05;cursor:pointer;display:grid;place-items:center;font-size:14px}
 .tc-eye:hover{background:#f2f7f3}
 /* Rangée de cartes */
-.tc-cards{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 14px;margin:0 -4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tc-cards{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 18px 30px;margin:-12px -18px -18px;scroll-padding:0 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tc-cards::-webkit-scrollbar{display:none}
-.tc-card{position:relative;overflow:hidden;flex:0 0 clamp(270px,31%,350px);aspect-ratio:1.586;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:space-between;padding:18px 20px;border:0;border-radius:var(--tc-r);color:#fff;text-align:left;cursor:pointer;font-family:inherit;box-shadow:0 14px 30px rgba(16,32,16,.18);transition:transform .22s ease,box-shadow .22s ease,opacity .22s ease,filter .22s ease;isolation:isolate}
-.tc-card[aria-pressed=false]{opacity:.8;filter:saturate(.9)}
-.tc-card[aria-pressed=false]:hover{opacity:1;filter:none;transform:translateY(-3px)}
-.tc-card[aria-pressed=true]{transform:translateY(-4px);box-shadow:0 22px 40px rgba(16,32,16,.28)}
+.tc-card{position:relative;overflow:hidden;flex:0 0 clamp(270px,31%,350px);aspect-ratio:1.586;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:space-between;padding:18px 20px;border:0;border-radius:var(--tc-r);color:#fff;text-align:left;cursor:pointer;font-family:inherit;box-shadow:0 8px 16px rgba(16,32,16,.16);transition:transform .22s ease,box-shadow .22s ease;isolation:isolate}
+.tc-card[aria-pressed=false]:hover{transform:translateY(-3px)}
+.tc-card[aria-pressed=true]{transform:translateY(-4px);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--tc-ring,#054D05),0 12px 18px rgba(16,32,16,.2)}
+.tc-mtn{--tc-ring:#FFCC01}.tc-airtel{--tc-ring:#ED1B24}.tc-bank,.tc-cash{--tc-ring:#3E4B42}
 .tc-card:focus-visible{outline:3px solid #E49B12;outline-offset:3px}
 .tc-card.off{filter:grayscale(.85);opacity:.6}
 .tc-deco{position:absolute;inset:0;z-index:-1;pointer-events:none}
@@ -4693,7 +4693,6 @@ th{font-size:11.5px}
 .tc-acc small{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.66)}
 .tc-acc span{font:700 15px "Manrope",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc-sub{flex:none;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;white-space:nowrap}
-.tc-check{position:absolute;top:50%;right:16px;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#033102;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .tc-logo{display:block;flex:none}
 .tc-logo-myra{width:56px;height:56px;margin:-8px -8px 0 0;object-fit:contain}
 .tc-logo-momo{width:46px;height:46px;border-radius:11px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.35)}
@@ -4701,23 +4700,21 @@ th{font-size:11.5px}
 .tc-logo-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.16);font-size:16px}
 /* Caisse principale : couleurs des Saveurs de Myra */
 .tc-main{background:linear-gradient(150deg,#0A6A0A 0%,#054D05 38%,#033102 100%)}
-.tc-main .tc-deco{background:radial-gradient(120% 140% at 100% 0%,rgba(228,155,18,.30) 0,rgba(228,155,18,0) 48%),url("../assets/brand/logo-blanc.png") no-repeat right -38px bottom -48px/190px;opacity:1}
-.tc-main .tc-deco::after{content:"";position:absolute;inset:0;background:linear-gradient(150deg,rgba(3,49,2,0) 40%,rgba(3,49,2,.86) 100%)}
+.tc-main .tc-deco{background:radial-gradient(120% 140% at 100% 0%,rgba(228,155,18,.30) 0,rgba(228,155,18,0) 48%)}
+.tc-main .tc-deco::after{content:"";position:absolute;right:-50px;bottom:-60px;width:230px;height:230px;border-radius:50%;border:28px solid rgba(255,255,255,.05)}
+.tc-main .tc-deco::before{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#E49B12,rgba(228,155,18,0))}
 .tc-main .tc-sub{background:#E49B12;color:#033102}
-.tc-main .tc-check{color:#054D05}
 /* MTN MoMo : noir, jaune et bleu */
 .tc-mtn{background:#0B0B0B}
 .tc-mtn .tc-deco{background:radial-gradient(90% 120% at 100% 0%,rgba(255,204,1,.95) 0,rgba(255,204,1,.95) 26%,rgba(255,204,1,0) 26.4%),radial-gradient(70% 95% at 100% 0%,rgba(5,66,104,1) 0,rgba(5,66,104,1) 40%,rgba(5,66,104,0) 40.4%),linear-gradient(160deg,#1B1B1B 0%,#0B0B0B 70%)}
 .tc-mtn .tc-deco::after{content:"";position:absolute;left:-30px;bottom:-70px;width:200px;height:120px;border-radius:50%;border:2px solid rgba(255,204,1,.35)}
 .tc-mtn .tc-kind{color:#FFCC01}
 .tc-mtn .tc-sub{background:#FFCC01;color:#0B0B0B}
-.tc-mtn .tc-check{color:#054268}
 /* Airtel Money : rouge et blanc */
 .tc-airtel{background:#ED1B24}
 .tc-airtel .tc-deco{background:radial-gradient(110% 130% at 100% 0%,rgba(255,255,255,.18) 0,rgba(255,255,255,0) 45%),linear-gradient(150deg,#F2333B 0%,#ED1B24 45%,#C4121A 100%)}
 .tc-airtel .tc-deco::after{content:"";position:absolute;right:-60px;bottom:-90px;width:230px;height:230px;border-radius:50%;border:26px solid rgba(255,255,255,.10)}
 .tc-airtel .tc-sub{background:#fff;color:#ED1B24}
-.tc-airtel .tc-check{color:#ED1B24}
 /* Autres comptes */
 .tc-bank{background:linear-gradient(150deg,#22313F 0%,#121C26 100%)}
 .tc-cash{background:linear-gradient(150deg,#3E4B42 0%,#1F2A22 100%)}
@@ -4759,9 +4756,9 @@ th{font-size:11.5px}
 .tc-d-acts:empty{display:none}
 .tc-act{display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:none;padding:0;min-width:64px;font:600 12px "DM Sans",sans-serif;color:#3f4d43;cursor:pointer}
 .tc-act span{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:#eef5ee;color:#054D05;font-size:16px;transition:background .18s ease,transform .18s ease}
-.tc-act.main span{background:#054D05;color:#fff}
+.tc-act.tc-act-main span{background:#054D05;color:#fff}
 .tc-act:hover span{transform:translateY(-2px);background:#dfeee1}
-.tc-act.main:hover span{background:#033102}
+.tc-act.tc-act-main:hover span{background:#033102}
 .tc-act:focus-visible span{outline:2px solid #E49B12;outline-offset:3px}
 .tc-moves{margin:0}
 /* Montants masqués */
@@ -4774,7 +4771,6 @@ th{font-size:11.5px}
 @media (max-width:760px){
   .tc-root{gap:14px}
   .tc-card{flex-basis:min(330px,84vw);padding:16px 18px}
-  .tc-cards{padding-left:calc((100% - min(330px,84vw))/2);padding-right:calc((100% - min(330px,84vw))/2);scroll-padding:0}
   .tc-d-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tc-d-info{grid-template-columns:1fr;gap:8px}
   .tc-d-info div{flex-direction:row;justify-content:space-between}
