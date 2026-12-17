@@ -277,3 +277,11 @@
 #modalRoot .cpk-tabs,#appView .cpk-tabs{border-radius:999px!important;background:#edf2ee!important;padding:4px!important}
 #modalRoot .cpk-tabs [role=tab],#appView .cpk-tabs [role=tab]{border-radius:999px!important}
 #modalRoot .cpk-tabs [role=tab][aria-selected="true"],#appView .cpk-tabs [role=tab][aria-selected="true"]{background:var(--ds-brand-dark)!important;color:#fff!important}
+@media (max-width:760px){
+  #appView .table-card .cards-m tr.grp-row td{text-align:left!important;background:var(--ds-bg)!important;padding:18px 16px 8px!important}
+}
+@media (max-width:760px){
+  #appView .st-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}
+  #appView .st-nav::-webkit-scrollbar{display:none}
+  #appView .st-nav a{white-space:nowrap;flex:none}
+}
