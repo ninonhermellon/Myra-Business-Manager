@@ -294,3 +294,15 @@
 }
 #appView .topbar{min-width:0}
 #appView .topbar-right{flex-shrink:0}
+
+/* ---------- V89 : bouton flash du scanner (inventaires de nuit) ---------- */
+.scan-torch{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:8px;
+  min-height:40px;padding:0 18px;border-radius:var(--ds-r-pill);border:1.5px solid rgba(255,255,255,.75);
+  background:rgba(20,28,22,.62);color:#fff;font:600 13.5px/1 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background-color .16s ease,color .16s ease,border-color .16s ease}
+.scan-torch[hidden]{display:none}
+.scan-torch i{font-size:13px}
+.scan-torch.on{background:var(--ds-gold);border-color:var(--ds-gold);color:var(--ds-ink)}
+.scan-torch:focus-visible{outline:none;box-shadow:var(--ds-ring-gold)}
+.scan-torch-note{margin-top:-4px;font-size:13px}
+html.theme-dark .scan-torch{filter:invert(1) hue-rotate(180deg)}

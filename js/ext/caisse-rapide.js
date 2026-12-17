@@ -72,14 +72,16 @@
   function continuousScan(onCode) {
     const typed = () => { const v = prompt('La lecture par caméra n’est pas disponible sur ce navigateur.\nSaisissez le code barre :'); if (v && v.trim()) onCode(v.trim()); };
     if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) return typed();
-    const m = X.modal('Scanner les produits', `<div class="scan-box"><video playsinline muted></video><div class="scan-frame"></div></div><p class="muted">Passez les étiquettes devant la caméra, une par une : chaque produit lu s’ajoute à la vente.</p><p class="pos-scan-last" aria-live="polite"></p>`, `<button type="button" class="btn primary" data-close>Terminer</button>`);
-    const video = m.el.querySelector('video'), last = m.el.querySelector('.pos-scan-last'); let stream, stopped = false, prev = '', prevAt = 0;
-    const stop = () => { stopped = true; try { stream && stream.getTracks().forEach(t => t.stop()); } catch (_) {} };
+    const m = X.modal('Scanner les produits', `<div class="scan-box"><video playsinline muted></video><div class="scan-frame"></div></div><p class="muted">Passez les étiquettes devant la caméra, une par une : chaque produit lu s’ajoute à la vente.</p><p class="muted scan-torch-note" hidden></p><p class="pos-scan-last" aria-live="polite"></p>`, `<button type="button" class="btn primary" data-close>Terminer</button>`);
+    const video = m.el.querySelector('video'), last = m.el.querySelector('.pos-scan-last'); let stream, stopped = false, prev = '', prevAt = 0, lamp = null;
+    const stop = () => { stopped = true; lamp && lamp.off(); try { stream && stream.getTracks().forEach(t => t.stop()); } catch (_) {} };
     m.el.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', stop));
     new MutationObserver((_, o) => { if (!document.body.contains(video)) { stop(); o.disconnect(); } }).observe(document.getElementById('modalRoot'), { childList: true });
     const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] });
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(s => {
       stream = s; video.srcObject = s; video.play();
+      if (stopped) { s.getTracks().forEach(t => t.stop()); return; }
+      if (X.torch) lamp = X.torch(m.el.querySelector('.scan-box'), s, m.el.querySelector('.scan-torch-note'));
       const tick = async () => { if (stopped) return; try { const c = (await det.detect(video))[0]?.rawValue; const now = Date.now(); if (c && (c !== prev || now - prevAt > 1500)) { prev = c; prevAt = now; last.innerHTML = onCode(c) || ''; } } catch (_) {} setTimeout(tick, 120); };
       tick();
     }).catch(() => { m.el.querySelector('.scan-box').innerHTML = '<p class="muted">Accès à la caméra refusé : autorisez la caméra pour ce site, ou utilisez une douchette.</p>'; });

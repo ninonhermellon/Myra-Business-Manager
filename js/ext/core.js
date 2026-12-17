@@ -97,6 +97,33 @@
     w.document.getElementById('mdClose').onclick = () => { if (w.__myraPrintFrame) w.__myraPrintFrame.remove(); else w.close(); };
   }
 
+  /* V89 : flash du téléphone pendant la lecture par caméra (inventaires de nuit).
+     Le bouton n'apparaît que si le téléphone et le navigateur permettent d'allumer la lampe ;
+     sinon une phrase l'explique. La lampe s'éteint toujours à la fermeture de la fenêtre. */
+  function torch(box, stream, note) {
+    const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+    let on = false, alive = true;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'scan-torch'; btn.hidden = true; btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = '<i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Allumer le flash</span>';
+    box.appendChild(btn);
+    const paint = () => { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); btn.querySelector('span').textContent = on ? 'Éteindre le flash' : 'Allumer le flash'; };
+    const set = async v => { try { await track.applyConstraints({ advanced: [{ torch: v }] }); on = v; paint(); return true; } catch (_) { return false; } };
+    const say = t => { if (note) { note.textContent = t; note.hidden = false; } };
+    btn.addEventListener('click', async () => { if (!(await set(!on))) say('Le flash n’a pas pu être allumé. Fermez puis rouvrez le scanner et réessayez.'); });
+    const supported = () => { try { return !!(track && track.getCapabilities && track.getCapabilities().torch); } catch (_) { return false; } };
+    /* Certains téléphones ne déclarent le flash qu'après les premières images de la caméra. */
+    let tries = 0;
+    const probe = () => {
+      if (!alive || !track || track.readyState === 'ended') return;
+      if (supported()) { btn.hidden = false; return; }
+      if (++tries < 8) return setTimeout(probe, 350);
+      say('Ce téléphone ou ce navigateur ne permet pas d’allumer le flash depuis l’application. Sur Android, ouvrez la gestion dans Chrome.');
+    };
+    probe();
+    return { off() { alive = false; if (on && track) { try { track.applyConstraints({ advanced: [{ torch: false }] }); } catch (_) {} on = false; } } };
+  }
+
   /* Lecture de codes-barres / QR par la caméra (API BarcodeDetector du navigateur). */
   async function scan(title = 'Scanner un code') {
     if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
@@ -104,14 +131,16 @@
       return typed ? typed.trim() : null;
     }
     return new Promise(resolve => {
-      const m = modal(title, `<div class="scan-box"><video playsinline muted></video><div class="scan-frame"></div></div><p class="muted">Placez le code dans le cadre. La lecture est automatique.</p><label class="field">Ou saisir le code<input id="scanManual" inputmode="text" autocomplete="off"></label>`, `<button type="button" class="btn light" data-close>Annuler</button><button type="button" class="btn primary" id="scanOk">Valider la saisie</button>`);
-      const video = m.el.querySelector('video'); let stream, stopped = false;
-      const finish = v => { stopped = true; try { stream && stream.getTracks().forEach(t => t.stop()); } catch (_) {} m.close(); resolve(v); };
+      const m = modal(title, `<div class="scan-box"><video playsinline muted></video><div class="scan-frame"></div></div><p class="muted">Placez le code dans le cadre. La lecture est automatique.</p><p class="muted scan-torch-note" hidden></p><label class="field">Ou saisir le code<input id="scanManual" inputmode="text" autocomplete="off"></label>`, `<button type="button" class="btn light" data-close>Annuler</button><button type="button" class="btn primary" id="scanOk">Valider la saisie</button>`);
+      const video = m.el.querySelector('video'); let stream, stopped = false, lamp = null;
+      const finish = v => { stopped = true; lamp && lamp.off(); try { stream && stream.getTracks().forEach(t => t.stop()); } catch (_) {} m.close(); resolve(v); };
       m.el.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => finish(null)));
       m.el.querySelector('#scanOk').addEventListener('click', () => finish(m.el.querySelector('#scanManual').value.trim() || null));
       const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code'] });
       navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(s => {
         stream = s; video.srcObject = s; video.play();
+        if (stopped) { s.getTracks().forEach(t => t.stop()); return; }
+        lamp = torch(m.el.querySelector('.scan-box'), s, m.el.querySelector('.scan-torch-note'));
         const tick = async () => { if (stopped) return; try { const codes = await detector.detect(video); if (codes[0]?.rawValue) { if (navigator.vibrate) navigator.vibrate(60); return finish(codes[0].rawValue); } } catch (_) {} requestAnimationFrame(tick); };
         tick();
       }).catch(() => { m.el.querySelector('.scan-box').innerHTML = '<p class="muted">Accès à la caméra refusé. Saisissez le code ci-dessous.</p>'; });
@@ -150,5 +179,5 @@
 
   const waNumber = phone => { let d = String(phone || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); else if (!d.startsWith('242') && (d.startsWith('0') || d.length <= 9)) d = '242' + d; return d; };
 
-  window.MyraX = { loadKeyed, isMissing, EXT, A, whenReady, addField, isReady: () => v29, esc, money, num, fdate, iso, today, monthStart, addDays, daysBetween, on, menu, load, explain, errorPanel, loading, modal, head, kpis, table, qrSvg, printHtml, printDoc, scan, findProduct, waNumber };
+  window.MyraX = { loadKeyed, isMissing, EXT, A, whenReady, addField, isReady: () => v29, esc, money, num, fdate, iso, today, monthStart, addDays, daysBetween, on, menu, load, explain, errorPanel, loading, modal, head, kpis, table, qrSvg, printHtml, printDoc, scan, torch, findProduct, waNumber };
 })();
