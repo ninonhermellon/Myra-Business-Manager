@@ -364,3 +364,9 @@ body.md-locked{overflow:hidden}
 .page-hero{background:var(--cream)}
 /* Critère 7 : étiquette d'option dans la palette de la marque (l'ancien rose n'en fait pas partie) */
 .opt-badge{color:#033102;background:#FCEFD6}
+
+/* V80 : avis de la fiche produit, même famille que l'accueil (avatar cerclé d'or, réponse en encadré arrondi) */
+.rv-item{border:1px solid var(--line);border-radius:20px;padding:16px 18px;background:#fff;box-shadow:0 6px 18px rgba(21,37,21,.05)}
+.rv-av{width:42px;height:42px;box-shadow:0 0 0 2px #fff,0 0 0 4px #E49B12}
+.rv-item p{padding-left:2px;line-height:1.6}
+.rv-reply{margin-top:12px;padding:12px 16px;border-left:0;border:1px solid rgba(228,155,18,.45);border-radius:18px;background:linear-gradient(135deg,rgba(5,77,5,.04),rgba(228,155,18,.08));font-style:italic}.rv-reply b{font-style:normal}

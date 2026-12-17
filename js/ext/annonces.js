@@ -32,7 +32,7 @@
       const asNotice = (n, promo) => ({ ...n, promo: promo ? { name: promo.name, code: promo.code, type: promo.discount_type, value: promo.discount_value, min_order: promo.min_order_amount, ends_at: promo.ends_at } : null });
       function preview(n, back) {
         const p = promos.find(x => x.id === n.promo_id);
-        const m = X.modal('Aperçu de l’avis', `<p class="muted sn-prev-note">Voici ce que voit le client à l’ouverture de la boutique.</p><div class="avis-ov is-preview">${window.MyraAvis.html(asNotice(n, p), ctx())}</div>`, back ? '<button type="button" class="btn primary" data-back>Revenir au formulaire</button>' : '<button type="button" class="btn primary" data-close>Fermer</button>');
+        const m = X.modal('Aperçu de l’avis', `<p class="muted sn-prev-note">Voici ce que voit le client à l’ouverture de la boutique.</p><div class="avis-ov is-preview">${window.MyraNotice.html(asNotice(n, p), ctx())}</div>`, back ? '<button type="button" class="btn primary" data-back>Revenir au formulaire</button>' : '<button type="button" class="btn primary" data-close>Fermer</button>');
         m.el.classList.add('sn-prev');
         m.el.querySelector('[data-back]')?.addEventListener('click', back);
         m.el.querySelectorAll('.avis button, .avis a').forEach(b => { b.addEventListener('click', e => e.preventDefault()); b.tabIndex = -1; });

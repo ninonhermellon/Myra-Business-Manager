@@ -5,6 +5,8 @@
   const siteUrl = path => new URL(path, location.href.split('#')[0]).href;
   const wa = (phone, text) => { const n = X.waNumber(phone); return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`; };
   const stars = r => '★★★★★'.slice(0, Math.round(r)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(r));
+  /* V80 : date relative lisible (« il y a 3 jours ») */
+  const ago = v => { if (!v) return ''; const d = Math.floor((Date.now() - new Date(v)) / 864e5); if (d <= 0) return 'Aujourd’hui'; if (d === 1) return 'Hier'; if (d < 7) return `Il y a ${d} jours`; if (d < 30) { const w = Math.floor(d / 7); return `Il y a ${w} semaine${w > 1 ? 's' : ''}`; } if (d < 365) return `Il y a ${Math.floor(d / 30)} mois`; const y = Math.floor(d / 365); return `Il y a ${y} an${y > 1 ? 's' : ''}`; };
   async function copy(text) { try { await navigator.clipboard.writeText(text); A().toast('Lien copié.'); } catch (_) { prompt('Copiez ce lien :', text); } }
 
   /* « Parrainé par » dans la fiche client (après migration V30) */
@@ -43,7 +45,7 @@
       const CRIT = [['product', 'Produit', 'fa-jar'], ['shop', 'Boutique', 'fa-store'], ['service', 'Service', 'fa-handshake'], ['delivery', 'Livraison', 'fa-motorcycle'], ['after_sales', 'SAV', 'fa-headset']];
       let reviews, previews = [], ratings, sales, customers, orders, products;
       try {
-        [reviews, customers, products] = await Promise.all([X.load('order_reviews', '*', 'requested_at', false), X.load('customers', 'id,full_name,phone', 'full_name', true), X.load('products', 'id,name', 'name', true)]);
+        [reviews, customers, products] = await Promise.all([X.load('order_reviews', '*', 'requested_at', false), X.load('customers', 'id,full_name,phone', 'full_name', true), X.load('products', 'id,name,is_active', 'name', true)]);
         const since = iso(addDays(new Date(), -60));
         const [r, s, o, pr] = await Promise.all([app.sb.from('product_ratings').select('*').order('average', { ascending: false }),
           app.fetchAll(() => app.sb.from('sales').select('id,sale_number,sale_date,total,customer_id,status').gte('sale_date', since).in('status', ['confirmed', 'partially_paid', 'paid'])),
@@ -55,8 +57,8 @@
       const cmap = new Map(customers.map(c => [c.id, c])), pmap = new Map(products.map(p => [p.id, p]));
       const refOf = r => (orders.find(o => o.id === r.order_id) || {}).order_number || (sales.find(s => s.id === r.sale_id) || {}).sale_number || 'Commande';
       // Tous les avis, des deux sources, au même format
-      const all = [...reviews.filter(r => r.rating).map(r => ({ src: 'order', id: r.id, name: cmap.get(r.customer_id)?.full_name || 'Client', phone: cmap.get(r.customer_id)?.phone, rating: r.rating, product: r.rating_product, shop: r.rating_shop, service: r.rating_service, delivery: r.rating_delivery, after_sales: r.rating_after_sales, comment: r.comment, date: r.submitted_at, verified: true, label: refOf(r) })),
-        ...previews.map(r => ({ src: 'shop', id: r.id, name: r.author_name, phone: cmap.get(r.customer_id)?.phone || r.phone_digits, rating: r.rating, product: r.rating_product, shop: r.rating_shop, service: r.rating_service, delivery: r.rating_delivery, after_sales: r.rating_after_sales, comment: r.comment, date: r.created_at, verified: r.verified, label: pmap.get(r.product_id)?.name || 'Produit', status: r.status, reply: r.reply }))]
+      const all = [...reviews.filter(r => r.rating).map(r => ({ src: 'order', id: r.id, raw: r, name: cmap.get(r.customer_id)?.full_name || 'Client', phone: cmap.get(r.customer_id)?.phone, rating: r.rating, product: r.rating_product, shop: r.rating_shop, service: r.rating_service, delivery: r.rating_delivery, after_sales: r.rating_after_sales, comment: r.comment, date: r.submitted_at, verified: true, label: refOf(r), status: r.status || 'published', reply: r.reply, edited: r.edited_at })),
+        ...previews.map(r => ({ src: 'shop', id: r.id, raw: r, name: r.author_name, phone: cmap.get(r.customer_id)?.phone || r.phone_digits, rating: r.rating, product: r.rating_product, shop: r.rating_shop, service: r.rating_service, delivery: r.rating_delivery, after_sales: r.rating_after_sales, comment: r.comment, date: r.created_at, verified: r.verified, label: pmap.get(r.product_id)?.name || 'Produit', status: r.status, reply: r.reply, edited: r.edited_at, manual: !!r.created_by }))]
         .sort((a, b) => String(b.date).localeCompare(String(a.date)));
       const visible = all.filter(a => a.status !== 'hidden');
       const avg = visible.length ? visible.reduce((n, r) => n + r.rating, 0) / visible.length : 0;
@@ -69,12 +71,14 @@
         .filter(x => x.customer_id && X.waNumber(cmap.get(x.customer_id)?.phone) && !asked.has(x.id)).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 40);
       const tone = v => v >= 4 ? 'ok' : v >= 3 ? 'warn' : 'bad';
       const f = opts.filter || 'all';
-      const shown = all.filter(a => f === 'all' ? a.status !== 'hidden' : f === 'shop' ? a.src === 'shop' && a.status !== 'hidden' : f === 'order' ? a.src === 'order' : f === 'low' ? a.rating <= 3 && a.status !== 'hidden' : a.status === 'hidden');
+      const FILTERS = [['all', 'Avis publiés'], ['shop', 'Laissés sur la boutique'], ['order', 'Reçus après commande'], ['manual', 'Ajoutés par vous'], ['low', '3 étoiles ou moins'], ['hidden', 'Masqués'], ['every', 'Tous, masqués compris']];
+      const pub = a => a.status !== 'hidden';
+      const shown = all.filter(a => f === 'every' ? true : f === 'hidden' ? !pub(a) : !pub(a) ? false : f === 'shop' ? a.src === 'shop' && !a.manual : f === 'order' ? a.src === 'order' : f === 'manual' ? !!a.manual : f === 'low' ? a.rating <= 3 : true);
       const respRate = reviews.length ? Math.round(reviews.filter(r => r.submitted_at).length / reviews.length * 100) : 0;
 
-      host.innerHTML = X.head('Avis clients', 'Notes sur 5 étoiles : produit, boutique, service, livraison et SAV. Demandez, relancez, répondez : chaque avis aide à améliorer nos produits et notre service.')
+      host.innerHTML = X.head('Avis clients', 'Notes sur 5 étoiles : produit, boutique, service, livraison et SAV. Demandez, ajoutez, modifiez, répondez, masquez ou supprimez chaque avis : vous décidez de ce qui s’affiche sur la boutique.')
         + X.kpis([['fa-star', 'Note globale', visible.length ? `${avg.toFixed(1)} / 5` : 'Non renseigné', visible.length ? stars(avg) : 'Pas encore d’avis', 'k-amber'],
-          ['fa-comment-dots', 'Avis reçus', String(visible.length), `${previews.filter(p => p.status !== 'hidden').length} depuis la boutique, ${reviews.filter(r => r.rating).length} après commande`, 'k-green'],
+          ['fa-comment-dots', 'Avis reçus', String(visible.length), `${visible.filter(a => a.src === 'shop').length} sur la boutique, ${visible.filter(a => a.src === 'order').length} après commande`, 'k-green'],
           ['fa-reply', 'Taux de réponse', reviews.length ? respRate + ' %' : 'Non renseigné', `${reviews.length} demande(s) envoyée(s)`, 'k-blue'],
           ['fa-bell', 'À relancer', String(due.length), `${pending.length} demande(s) sans réponse`, due.length ? 'k-amber' : 'k-green']])
         + `<section class="card"><div class="card-head"><h3>Notes par critère</h3>${weakest && weakest.avg < 4.5 ? `<span class="tone warn"><i class="fa-solid fa-lightbulb"></i> Point à améliorer : ${esc(weakest.l)}</span>` : ''}</div>
@@ -84,14 +88,8 @@
             ${due.map(r => { const c = cmap.get(r.customer_id); return `<div class="m-row" data-due="${esc(r.id)}"><span class="m-txt"><b>${esc(c?.full_name || 'Client')}</b><small>${esc(refOf(r))}, demandé le ${fdate(r.requested_at)}${r.reminder_count ? `, ${r.reminder_count} relance(s), la dernière le ${fdate(r.reminded_at)}` : ''}</small></span><button type="button" class="btn light sm" data-remind="${esc(r.id)}"><i class="fa-brands fa-whatsapp"></i> Relancer</button></div>`; }).join('')}</section>` : '')
         + `<section class="card"><div class="card-head"><h3>Demander un avis</h3><span>${candidates.length} vente(s) / livraison(s) des 60 derniers jours</span></div>${candidates.length ? candidates.map((x, i) => `<div class="m-row ${i >= 8 ? 'av-more' : ''}"><span class="m-txt"><b>${esc(cmap.get(x.customer_id)?.full_name || 'Client')}</b><small>${esc(x.ref)}, ${fdate(x.date)}, ${money(x.total)}</small></span><button type="button" class="btn light sm" data-ask="${x.kind}:${esc(x.id)}"><i class="fa-brands fa-whatsapp"></i> Demander</button></div>`).join('') + (candidates.length > 8 ? `<button type="button" class="btn light sm" id="avShowMore" style="margin-top:8px">Afficher les ${candidates.length - 8} autres</button>` : '') : '<p class="muted">Toutes les ventes et livraisons récentes ont déjà reçu une demande (ou leur client n’a pas de téléphone).</p>'}</section>`
         + (ratings.length ? `<section class="card"><div class="card-head"><h3>Note par produit</h3></div>${ratings.map(r => `<div class="m-row"><span class="m-txt"><b>${esc(r.name)}</b><small>${r.reviews} avis</small></span><span class="tone ${tone(r.average)}">${stars(r.average)} ${num(r.average)}</span></div>`).join('')}</section>` : '')
-        + `<section class="card"><div class="card-head"><h3>Tous les avis</h3><select id="avFilter" class="ext-month" aria-label="Filtrer les avis">${[['all', 'Tous'], ['shop', 'Depuis la boutique'], ['order', 'Après commande'], ['low', '3 étoiles ou moins'], ['hidden', 'Masqués']].map(([v, l]) => `<option value="${v}" ${f === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-            ${shown.length ? shown.map(a => `<div class="av-item ${a.rating <= 2 ? 'low' : ''} ${a.status === 'hidden' ? 'off' : ''}">
-              <div class="av-top"><span class="av-av">${esc((a.name || '?').slice(0, 1).toUpperCase())}</span><span class="av-who"><b>${esc(a.name)}</b><small>${a.src === 'shop' ? '<i class="fa-solid fa-store"></i> Boutique' : '<i class="fa-solid fa-receipt"></i> Après commande'}, ${esc(a.label)}, ${fdate(a.date)}${a.verified ? ', <span class="tone ok">Achat vérifié</span>' : ''}</small></span><span class="tone ${tone(a.rating)}">${stars(a.rating)}</span></div>
-              ${a.comment ? `<p class="av-com">${esc(a.comment)}</p>` : ''}
-              <div class="av-tags">${CRIT.filter(([k]) => a[k]).map(([k, l]) => `<span>${l} ${'★'.repeat(a[k])}</span>`).join('')}</div>
-              ${a.reply ? `<div class="av-reply"><b>Votre réponse</b>${esc(a.reply)}</div>` : ''}
-              <div class="av-acts">${a.phone && X.waNumber(a.phone) ? `<a class="btn light sm" target="_blank" rel="noopener" href="${esc(wa(a.phone, `Bonjour ${String(a.name).split(' ')[0]}, merci pour votre avis sur ${a.label}. ${a.rating <= 3 ? 'Nous sommes désolés que tout n’ait pas été parfait : pouvez-vous nous en dire plus ? Nous voulons arranger cela.' : 'Cela nous fait très plaisir !'}`))}"><i class="fa-brands fa-whatsapp"></i> ${a.rating <= 3 ? 'Contacter' : 'Remercier'}</a>` : ''}
-                ${a.src === 'shop' ? `<button type="button" class="btn light sm" data-reply="${esc(a.id)}"><i class="fa-solid fa-reply"></i> ${a.reply ? 'Modifier la réponse' : 'Répondre'}</button><button type="button" class="btn light sm" data-hide="${esc(a.id)}" data-st="${a.status === 'hidden' ? 'published' : 'hidden'}"><i class="fa-solid ${a.status === 'hidden' ? 'fa-eye' : 'fa-eye-slash'}"></i> ${a.status === 'hidden' ? 'Republier' : 'Masquer'}</button>` : ''}</div></div>`).join('') : '<p class="muted">Aucun avis dans cette sélection.</p>'}</section>`;
+        + `<section class="card av-list-card"><div class="card-head av-list-head"><h3>Tous les avis <small class="muted">${all.length}</small></h3><div class="av-list-tools"><select id="avFilter" class="ext-month" aria-label="Filtrer les avis">${FILTERS.map(([v, l]) => `<option value="${v}" ${f === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button type="button" class="btn primary sm" id="avAdd"><i class="fa-solid fa-plus"></i> Ajouter un avis</button></div></div>
+            ${shown.length ? `<div class="av-cards">${shown.map(card).join('')}</div>` : `<div class="av-empty"><span class="empty-ico"><i class="fa-regular fa-star"></i></span><b>Aucun avis dans cette sélection</b><small>${f === 'all' ? 'Les avis publiés apparaissent ici. Ajoutez un avis reçu par WhatsApp, par téléphone ou en boutique avec « Ajouter un avis ».' : 'Changez de filtre pour voir les autres avis.'}</small></div>`}</section>`;
 
       const rerender = (o = {}) => EXT.pages.reviews.render(host, app, { filter: f, ...o });
       host.querySelector('#avShowMore')?.addEventListener('click', e => { host.querySelectorAll('.av-more').forEach(x => x.classList.remove('av-more')); e.currentTarget.remove(); });
@@ -117,19 +115,102 @@
         window.open(wa(c.phone, `Bonjour ${c.full_name.split(' ')[0]}, merci pour votre commande ${x.ref} ! Votre avis nous aide à améliorer nos produits et notre service : notez le produit, la livraison et le service en 30 secondes ici : ${link(data.token)}`), '_blank', 'noopener');
         b.closest('.m-row').remove();
       });
+      const tbl = a => a.src === 'shop' ? 'product_reviews' : 'order_reviews';
+      const byId = id => all.find(x => x.id === id);
       host.querySelectorAll('[data-hide]').forEach(b => b.onclick = async () => {
-        const { error } = await app.sb.from('product_reviews').update({ status: b.dataset.st }).eq('id', b.dataset.hide);
-        if (error) return app.toast(X.explain(error), true); app.toast(b.dataset.st === 'hidden' ? 'Avis masqué sur la boutique.' : 'Avis republié.'); rerender();
+        const a = byId(b.dataset.hide), st = a.status === 'hidden' ? 'published' : 'hidden';
+        b.disabled = true;
+        const { error } = await app.sb.from(tbl(a)).update({ status: st }).eq('id', a.id);
+        if (error) { b.disabled = false; return app.toast(X.explain(error), true); }
+        app.toast(st === 'hidden' ? 'Avis masqué : il ne s’affiche plus sur la boutique.' : 'Avis de nouveau visible sur la boutique.'); rerender();
       });
       host.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => {
-        const a = all.find(x => x.id === b.dataset.reply);
-        const m = X.modal('Répondre à ' + a.name, `<p class="muted">Votre réponse s’affiche sous l’avis, sur la boutique.</p><blockquote class="av-q">${stars(a.rating)} ${esc(a.comment || '')}</blockquote><label class="field">Réponse<textarea id="avReply" rows="4" maxlength="1000">${esc(a.reply || '')}</textarea></label>`, '<button type="button" class="btn light" data-close>Annuler</button><button type="button" class="btn primary" id="avReplyOk">Publier la réponse</button>');
-        m.el.querySelector('#avReplyOk').onclick = async () => {
-          const txt = m.el.querySelector('#avReply').value.trim();
-          const { error } = await app.sb.from('product_reviews').update({ reply: txt || null, replied_at: txt ? new Date().toISOString() : null }).eq('id', a.id);
-          if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Réponse publiée.'); rerender();
+        const a = byId(b.dataset.reply);
+        const m = X.modal('Répondre à ' + a.name, `<p class="muted">Votre réponse s’affiche sous l’avis, sur la boutique, signée Les saveurs de Myra.</p><blockquote class="av-q">${stars(a.rating)} ${esc(a.comment || 'Avis sans commentaire')}</blockquote><label class="field">Réponse<textarea id="avReply" rows="4" maxlength="1000" placeholder="Merci pour votre confiance…">${esc(a.reply || '')}</textarea></label>`, `<button type="button" class="btn light" data-close>Annuler</button>${a.reply ? '<button type="button" class="btn light" id="avReplyDel">Retirer la réponse</button>' : ''}<button type="button" class="btn primary" id="avReplyOk">Publier la réponse</button>`);
+        const save = async txt => {
+          const { error } = await app.sb.from(tbl(a)).update({ reply: txt || null, replied_at: txt ? new Date().toISOString() : null }).eq('id', a.id);
+          if (error) return app.toast(X.explain(error), true); m.close(); app.toast(txt ? 'Réponse publiée.' : 'Réponse retirée.'); rerender();
+        };
+        m.el.querySelector('#avReplyOk').onclick = () => save(m.el.querySelector('#avReply').value.trim());
+        m.el.querySelector('#avReplyDel')?.addEventListener('click', () => save(''));
+      });
+      host.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+        const a = byId(b.dataset.del);
+        const m = X.modal('Supprimer cet avis ?', `<div class="av-del"><span class="av-del-ico"><i class="fa-solid fa-trash-can"></i></span><p>L’avis de <b>${esc(a.name)}</b> (${stars(a.rating)}) sera effacé de la gestion et de la boutique. Vous ne pourrez pas le récupérer.</p>${a.src === 'order' ? '<p class="muted">La demande d’avis envoyée pour cette commande est effacée avec lui.</p>' : ''}<p class="muted">Pour le retirer seulement de la boutique, utilisez plutôt « Masquer ».</p></div>`, `<button type="button" class="btn light" data-close>Garder l’avis</button>${a.status !== 'hidden' ? '<button type="button" class="btn light" id="avDelHide"><i class="fa-solid fa-eye-slash"></i> Masquer</button>' : ''}<button type="button" class="btn danger-solid" id="avDelOk"><i class="fa-solid fa-trash-can"></i> Supprimer définitivement</button>`);
+        m.el.querySelector('#avDelHide')?.addEventListener('click', async () => { const { error } = await app.sb.from(tbl(a)).update({ status: 'hidden' }).eq('id', a.id); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Avis masqué : il ne s’affiche plus sur la boutique.'); rerender(); });
+        m.el.querySelector('#avDelOk').onclick = async e => {
+          e.currentTarget.disabled = true;
+          const { data, error } = await app.sb.from(tbl(a)).delete().eq('id', a.id).select('id');
+          if (error || !data?.length) { e.currentTarget.disabled = false; return app.toast(error ? X.explain(error) : 'Suppression refusée : votre profil n’a pas ce droit.', true); }
+          m.close(); app.toast('Avis supprimé.'); rerender();
         };
       });
+      host.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openForm(byId(b.dataset.edit)));
+      host.querySelector('#avAdd').onclick = () => openForm(null);
+
+      /* Formulaire commun : ajouter un avis reçu hors boutique, ou modifier un avis existant */
+      function openForm(a) {
+        const isOrder = a?.src === 'order', raw = a?.raw || {};
+        const pick = (k, v, req) => `<div class="av-pick" data-k="${k}" role="radiogroup">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" data-n="${n}" aria-label="${n} étoile${n > 1 ? 's' : ''}" class="${v >= n ? 'on' : ''}" aria-checked="${v === n}">★</button>`).join('')}${req ? '' : `<button type="button" class="av-pick-x" data-n="0" ${v ? '' : 'hidden'}>Effacer</button>`}</div>`;
+        const vals = { rating: a?.rating || 0 }; CRIT.forEach(([k]) => { vals[k] = a?.[k] || 0; });
+        const prods = products.slice().sort((x, y) => (y.is_active ? 1 : 0) - (x.is_active ? 1 : 0));
+        const body = `${!a ? '<p class="muted av-f-note">Pour un avis qu’un client vous a donné par WhatsApp, par téléphone ou en boutique. Il s’affiche sur la boutique comme les autres avis.</p>' : ''}
+          ${isOrder ? `<div class="av-f-who"><span class="av-av">${esc(a.name.slice(0, 1).toUpperCase())}</span><span><b>${esc(a.name)}</b><small>Avis reçu après la commande ${esc(a.label)}</small></span></div>`
+            : `<label class="field">Produit concerné<select name="product_id" required>${prods.map(p => `<option value="${esc(p.id)}" ${raw.product_id === p.id || (!a && p.is_active && p === prods[0]) ? 'selected' : ''}>${esc(p.name)}${p.is_active ? '' : ' (retiré de la vente)'}</option>`).join('')}</select></label>
+            <div class="av-f-row"><label class="field">Client de votre liste <small class="muted">facultatif</small><select name="customer_id"><option value="">Aucun</option>${customers.map(c => `<option value="${esc(c.id)}" ${raw.customer_id === c.id ? 'selected' : ''}>${esc(c.full_name)}</option>`).join('')}</select></label>
+            <label class="field">Nom affiché<input name="author_name" required minlength="2" maxlength="80" value="${esc(raw.author_name || '')}" placeholder="Prénom et nom" autocomplete="off"></label></div>`}
+          <div class="field"><span>Note générale</span>${pick('rating', vals.rating, true)}</div>
+          <details class="av-f-crit" ${CRIT.some(([k]) => vals[k]) ? 'open' : ''}><summary>Notes détaillées <small class="muted">facultatif</small></summary>${CRIT.map(([k, l, i]) => `<div class="av-f-c"><span><i class="fa-solid ${i}"></i> ${l}</span>${pick(k, vals[k], false)}</div>`).join('')}</details>
+          <label class="field">Commentaire<textarea name="comment" rows="4" maxlength="1000" placeholder="Ce que le client a dit">${esc(a?.comment || '')}</textarea><small class="muted av-f-count"></small></label>
+          ${!a ? `<label class="field">Date de l’avis<input type="date" name="date" value="${today()}" max="${today()}"></label>` : ''}
+          <div class="av-f-sw">${!isOrder ? `<label class="pm-sw"><input type="checkbox" class="switch" name="verified" ${raw.verified ? 'checked' : ''}><span><b>Achat vérifié</b><small>Seulement si ce client a vraiment acheté chez vous.</small></span></label>` : ''}
+            <label class="pm-sw"><input type="checkbox" class="switch" name="published" ${!a || a.status !== 'hidden' ? 'checked' : ''}><span><b>Afficher sur la boutique</b><small>Décochez pour le garder dans la gestion seulement.</small></span></label></div>`;
+        const m = X.modal(a ? 'Modifier l’avis' : 'Ajouter un avis', body, `<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">${a ? 'Enregistrer' : 'Ajouter l’avis'}</button>`, { form: true, sub: a ? `${a.src === 'shop' ? 'Laissé' : 'Reçu'} le ${fdate(a.date)}${a.edited ? `, modifié le ${fdate(a.edited)}` : ''}` : '' });
+        const F = m.el.elements;
+        m.el.querySelectorAll('.av-pick').forEach(g => g.querySelectorAll('[data-n]').forEach(btn => btn.onclick = () => {
+          const k = g.dataset.k, n = Number(btn.dataset.n); vals[k] = n;
+          g.querySelectorAll('[role=radio]').forEach(x => { x.classList.toggle('on', Number(x.dataset.n) <= n); x.setAttribute('aria-checked', String(Number(x.dataset.n) === n)); });
+          const clr = g.querySelector('.av-pick-x'); if (clr) clr.hidden = !n;
+        }));
+        const cnt = () => { m.el.querySelector('.av-f-count').textContent = `${F.comment.value.length} / 1000`; }; F.comment.oninput = cnt; cnt();
+        if (F.customer_id) F.customer_id.onchange = () => { const c = cmap.get(F.customer_id.value); if (c && (!F.author_name.value.trim() || F.author_name.dataset.auto)) { F.author_name.value = c.full_name; F.author_name.dataset.auto = '1'; } };
+        if (F.author_name) F.author_name.oninput = () => { delete F.author_name.dataset.auto; };
+        m.el.addEventListener('submit', async e => {
+          e.preventDefault();
+          if (!vals.rating) return app.toast('Choisissez la note générale.', true);
+          const row = { rating: vals.rating, comment: F.comment.value.trim() || null, status: F.published.checked ? 'published' : 'hidden' };
+          CRIT.forEach(([k]) => { row['rating_' + k] = vals[k] || null; });
+          if (!isOrder) {
+            const name = F.author_name.value.trim().replace(/\s+/g, ' ');
+            if (name.length < 2) return app.toast('Indiquez le nom du client.', true);
+            Object.assign(row, { product_id: F.product_id.value, customer_id: F.customer_id.value || null, author_name: name, verified: F.verified.checked });
+            if (!a) { row.created_at = new Date(F.date.value + 'T12:00:00').toISOString(); const c = cmap.get(row.customer_id); if (c?.phone) row.phone_digits = String(c.phone).replace(/\D/g, ''); }
+          }
+          if (a) row.edited_at = new Date().toISOString();
+          const btn = m.el.querySelector('[type=submit]'); btn.disabled = true;
+          const q = a ? app.sb.from(tbl(a)).update(row).eq('id', a.id) : app.sb.from('product_reviews').insert(row);
+          const { data, error } = await q.select('id');
+          if (error || !data?.length) { btn.disabled = false; return app.toast(error ? X.explain(error) : 'Enregistrement refusé : votre profil n’a pas ce droit.', true); }
+          m.close(); app.toast(a ? 'Avis modifié.' : row.status === 'published' ? 'Avis ajouté et visible sur la boutique.' : 'Avis ajouté, masqué sur la boutique.'); rerender({ filter: a ? f : 'every' });
+        });
+      }
+      function card(a) {
+        const off = a.status === 'hidden';
+        const src = a.src === 'order' ? '<i class="fa-solid fa-receipt"></i> Après commande' : a.manual ? '<i class="fa-solid fa-pen-to-square"></i> Ajouté par vous' : '<i class="fa-solid fa-store"></i> Boutique en ligne';
+        return `<article class="avc ${off ? 'off' : ''} ${a.rating <= 2 ? 'low' : ''}" data-id="${esc(a.id)}">
+          <header class="avc-top"><span class="avc-av">${esc((a.name || '?').trim().slice(0, 1).toUpperCase())}</span><span class="avc-who"><b>${esc(a.name)}</b><small>${a.verified ? '<span class="avc-ok"><i class="fa-solid fa-circle-check"></i> Achat vérifié</span>' : 'Client'}, ${esc(a.label)}</small></span><span class="avc-stars" aria-label="${a.rating} sur 5">${stars(a.rating)}</span></header>
+          ${a.comment ? `<blockquote class="avc-q">${esc(a.comment)}</blockquote>` : '<p class="avc-none">Note sans commentaire.</p>'}
+          ${CRIT.some(([k]) => a[k]) ? `<div class="av-tags">${CRIT.filter(([k]) => a[k]).map(([k, l]) => `<span>${l} ${'★'.repeat(a[k])}</span>`).join('')}</div>` : ''}
+          ${a.reply ? `<div class="avc-reply"><b><i class="fa-solid fa-reply"></i> Votre réponse</b>${esc(a.reply)}</div>` : ''}
+          <div class="avc-meta"><span>${src}</span><span><time datetime="${esc(a.date || '')}" title="${esc(fdate(a.date))}">${esc(ago(a.date))}</time>${a.edited ? ', modifié' : ''}</span>${off ? '<span class="tone neutral"><i class="fa-solid fa-eye-slash"></i> Masqué sur la boutique</span>' : '<span class="tone ok"><i class="fa-solid fa-eye"></i> Visible sur la boutique</span>'}</div>
+          <div class="avc-acts">
+            <button type="button" class="btn light sm" data-edit="${esc(a.id)}"><i class="fa-solid fa-pen"></i> Modifier</button>
+            <button type="button" class="btn light sm" data-reply="${esc(a.id)}"><i class="fa-solid fa-reply"></i> ${a.reply ? 'Votre réponse' : 'Répondre'}</button>
+            <button type="button" class="btn light sm" data-hide="${esc(a.id)}"><i class="fa-solid ${off ? 'fa-eye' : 'fa-eye-slash'}"></i> ${off ? 'Afficher' : 'Masquer'}</button>
+            ${a.phone && X.waNumber(a.phone) ? `<a class="btn light sm" target="_blank" rel="noopener" href="${esc(wa(a.phone, `Bonjour ${String(a.name).split(' ')[0]}, merci pour votre avis sur ${a.label}. ${a.rating <= 3 ? 'Nous sommes désolés que tout n’ait pas été parfait : pouvez-vous nous en dire plus ? Nous voulons arranger cela.' : 'Cela nous fait très plaisir !'}`))}" aria-label="Écrire sur WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
+            <button type="button" class="btn light sm avc-del" data-del="${esc(a.id)}" data-delete aria-label="Supprimer l’avis"><i class="fa-solid fa-trash-can"></i></button>
+          </div></article>`;
+      }
     }
   };
 

@@ -745,23 +745,47 @@
       ['fa-location-dot', 'Made in Congo', 'Produite au Congo-Brazzaville']].filter(Boolean)
       .map(([i, t, d]) => `<li><i class="fa-solid ${i}" aria-hidden="true"></i><span><b>${esc(t)}</b>${esc(d)}</span></li>`).join('');
   }
-  // Avis réels (même fonction publique que la fiche produit), seulement s'il y en a, jamais d'avis inventé
+  // Avis réels, seulement s'il y en a, jamais d'avis inventé.
+  // V80 : tous les avis publiés de la boutique (get_shop_reviews), en cartes superposées qui défilent ; un avis masqué dans la gestion n'apparaît plus.
+  const agoFr = v => { if (!v) return ''; const d = Math.floor((Date.now() - new Date(v)) / 864e5); if (d <= 0) return 'Aujourd’hui'; if (d === 1) return 'Hier'; if (d < 7) return `Il y a ${d} jours`; if (d < 30) { const w = Math.floor(d / 7); return `Il y a ${w} semaine${w > 1 ? 's' : ''}`; } if (d < 365) return `Il y a ${Math.floor(d / 30)} mois`; const y = Math.floor(d / 365); return `Il y a ${y} an${y > 1 ? 's' : ''}`; };
+  let avTimer = null;
   function loadHomeReviews() {
-    const p = S.products.filter(x => x.reviews).sort((a, b) => b.reviews - a.reviews)[0], sec = $('#avisClients'), A = window.MyraAvis;
-    if (!p || !A) { sec.hidden = true; $('#navAvis').hidden = true; return; }
-    if (sec.dataset.pid === p.id + ':' + p.reviews) return; sec.dataset.pid = p.id + ':' + p.reviews;
-    $('#avAll').onclick = () => openProduct(p.id);
-    sb.rpc('get_product_reviews', { p_product_id: p.id }).then(({ data, error }) => {
-      const s = data?.summary || {}, list = (data?.reviews || []).filter(r => String(r.comment || '').trim()).slice(0, 3);
-      if (error || !data || !s.count) { sec.hidden = true; $('#navAvis').hidden = true; return; }
-      const fd = v => v ? new Date(v).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-      const nv = (data.reviews || []).filter(r => r.verified).length;
-      $('#avBody').classList.toggle('solo', !list.length);
-      $('#avBody').innerHTML = `<div class="av-sum"><b>${fr1(s.rating)}<small>/5</small></b><div class="av-sum-txt"><span class="av-stars">${A.stars(s.rating)}</span><span>${s.count} avis, ${esc(p.name)}</span>${nv ? `<small><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${nv} achat${nv > 1 ? 's' : ''} vérifié${nv > 1 ? 's' : ''}</small>` : ''}</div><button type="button" class="btn btn-ghost btn-sm" data-rate><i class="fa-regular fa-star" aria-hidden="true"></i> Donner mon avis</button></div>`
-        + list.map(r => `<figure class="av-card">${A.stars(r.rating, 'sm')}<blockquote>${esc(r.comment)}</blockquote><figcaption><span class="rv-av" aria-hidden="true">${esc(String(r.author || '?').slice(0, 1).toUpperCase())}</span><span><b>${esc(r.author || 'Client')}</b><small>${esc(fd(r.created_at))}${r.verified ? ', achat vérifié' : ''}</small></span></figcaption></figure>`).join('');
-      $('#avBody [data-rate]').onclick = () => openReviewForm(p);
-      sec.hidden = false; $('#navAvis').hidden = false;
-    }, () => { sec.hidden = true; });
+    const sec = $('#avisClients'), A = window.MyraAvis; if (!sec) return;
+    const top = S.products.filter(x => x.reviews).sort((a, b) => b.reviews - a.reviews)[0];
+    const off = () => { sec.hidden = true; const n = $('#navAvis'); if (n) n.hidden = true; };
+    if (!top || !A) return off();
+    const key = S.products.map(x => x.id + ':' + (x.reviews || 0)).join(',');
+    if (sec.dataset.key === key) return; sec.dataset.key = key;
+    $('#avAll').onclick = () => openProduct(top.id);
+    const shop = sb.rpc('get_shop_reviews').then(r => r.error ? sb.rpc('get_product_reviews', { p_product_id: top.id }) : r);
+    shop.then(({ data, error }) => {
+      const s = data?.summary || {}, list = (data?.reviews || []).filter(r => String(r.comment || '').trim()).slice(0, 6);
+      if (error || !data || !s.count) return off();
+      const nv = s.verified ?? (data.reviews || []).filter(r => r.verified).length;
+      $('#avScore').innerHTML = `<b>${fr1(s.rating)}<small>/5</small></b><span class="avb-score-t">${A.stars(s.rating)}<span>${s.count} avis${nv ? `, dont ${nv} achat${nv > 1 ? 's' : ''} vérifié${nv > 1 ? 's' : ''}` : ''}</span></span>`;
+      const card = (r, i) => `<figure class="avb-card" data-i="${i}" role="group" aria-roledescription="avis" aria-label="Avis ${i + 1} sur ${list.length}" ${i ? 'aria-hidden="true"' : ''}>
+          <div class="avb-paper"><figcaption class="avb-top"><span class="avb-av" aria-hidden="true">${esc(String(r.author || '?').slice(0, 1).toUpperCase())}</span><span class="avb-who"><b>${esc(r.author || 'Client')}</b><small>${r.verified ? '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Achat vérifié' : 'Client'}${r.product ? `, ${esc(r.product)}` : ''}</small></span>${A.stars(r.rating, 'avb-stars')}</figcaption>
+          <blockquote>${esc(r.comment)}</blockquote>
+          <time datetime="${esc(r.created_at || '')}">${esc(agoFr(r.created_at))}</time></div>
+          ${r.reply ? `<p class="avb-reply"><b>Réponse des Saveurs de Myra</b>${esc(r.reply)}</p>` : ''}
+        </figure>`;
+      const body = $('#avBody');
+      body.classList.toggle('solo', !list.length);
+      body.innerHTML = list.length ? `<span class="avb-ghost" aria-hidden="true">AVIS</span><div class="avb-deck">${list.map(card).join('')}</div>`
+        + (list.length > 1 ? `<div class="avb-nav"><button type="button" class="avb-arrow" data-go="-1" aria-label="Avis précédent"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><div class="avb-dots">${list.map((_, i) => `<button type="button" data-dot="${i}" aria-label="Voir l’avis ${i + 1}" ${i ? '' : 'aria-current="true"'}></button>`).join('')}</div><button type="button" class="avb-arrow" data-go="1" aria-label="Avis suivant"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>` : '')
+        : `<p class="avb-solo">Nos clients nous ont déjà donné leur note. Soyez la première personne à laisser un commentaire !</p>`;
+      sec.querySelector('[data-rate]').onclick = () => openReviewForm(top);
+      let cur = 0; const cards = [...body.querySelectorAll('.avb-card')];
+      const show = n => { cur = (n + cards.length) % cards.length; cards.forEach((c, i) => { c.classList.toggle('on', i === cur); c.setAttribute('aria-hidden', String(i !== cur)); }); body.querySelectorAll('[data-dot]').forEach((d, i) => d.toggleAttribute('aria-current', i === cur)); };
+      if (cards.length) show(0);
+      body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { show(cur + Number(b.dataset.go)); stop(); });
+      body.querySelectorAll('[data-dot]').forEach(b => b.onclick = () => { show(Number(b.dataset.dot)); stop(); });
+      let x0 = null; const deck = body.querySelector('.avb-deck');
+      if (deck && cards.length > 1) { deck.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true }); deck.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) { show(cur + (dx < 0 ? 1 : -1)); stop(); } }, { passive: true }); }
+      clearInterval(avTimer); const stop = () => { clearInterval(avTimer); avTimer = null; };
+      if (cards.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) avTimer = setInterval(() => { if (!document.hidden && !sec.matches(':hover')) show(cur + 1); }, 7000);
+      sec.hidden = false; const n = $('#navAvis'); if (n) n.hidden = false;
+    }, off);
   }
   // Questions fréquentes : chaque réponse vient des réglages de la boutique (tarifs, délais, paiement, retrait, fiche produit)
   function paintFaq() {
