@@ -285,3 +285,12 @@
   #appView .st-nav::-webkit-scrollbar{display:none}
   #appView .st-nav a{white-space:nowrap;flex:none}
 }
+/* Barre du haut : sur les écrans moyens, le point vert suffit pour dire « en ligne » */
+@media (max-width:1600px){#appView .topbar #connectionStatus{display:none!important}}
+/* Barre du haut entre 1100 et 1500 px : la recherche devient un bouton rond, pour que le profil reste visible */
+@media (min-width:1101px) and (max-width:1500px){
+  #appView .topbar .top-search{min-width:42px!important;width:42px!important;padding:0!important;justify-content:center!important}
+  #appView .topbar .top-search span,#appView .topbar .top-search kbd{display:none!important}
+}
+#appView .topbar{min-width:0}
+#appView .topbar-right{flex-shrink:0}
