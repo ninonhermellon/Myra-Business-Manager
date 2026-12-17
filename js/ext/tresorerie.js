@@ -278,7 +278,7 @@
           m.el.querySelector('[data-off]')?.addEventListener('click', async () => { const { error } = await app.sb.from('cash_accounts').update({ is_active: false, is_default: false }).eq('id', a.id); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Compte désactivé.'); refresh(); });
           return;
         }
-        const m = X.modal('Supprimer ce compte ?', `<p>${esc(cleanTxt(a.name))} n’a aucun mouvement et son solde est à 0 FCFA. Il sera supprimé définitivement.</p>`,
+        const m = X.modal('Supprimer ce compte ?', `<p>Le compte « ${esc(cleanTxt(a.name))} » n’a aucun mouvement et son solde est à 0 FCFA. Il sera supprimé définitivement.</p>`,
           '<button type="button" class="btn light" data-close>Annuler</button><button type="button" class="btn danger" data-yes>Supprimer définitivement</button>');
         m.el.querySelector('[data-yes]').addEventListener('click', async () => { const { error } = await app.sb.from('cash_accounts').delete().eq('id', a.id); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Compte supprimé.'); st.sel = ''; refresh(); });
       }
