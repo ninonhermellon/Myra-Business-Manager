@@ -5,7 +5,7 @@
       (10 min par défaut), dans la limite réglée. Tant que la page est ouverte, ou à la visite suivante. Rien n'est envoyé au client
       (ni SMS, ni mail, ni WhatsApp) : tout se passe sur son appareil. */
 (() => {
-  const K = window.MyraAvis; if (!K) return;
+  const K = window.MyraNotice; if (!K) return;
   const { esc, money } = K;
   const shop = () => window.MyraShop;
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } };

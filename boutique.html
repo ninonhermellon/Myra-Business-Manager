@@ -143,9 +143,10 @@
     </div></section>
 
     <!-- V65 : avis réels des clients (fonction publique get_product_reviews), affichés seulement s'il y en a -->
-    <section class="sec" id="avisClients" hidden aria-labelledby="avH"><div class="wrap">
-      <div class="sec-head sec-split"><div><h2 id="avH">L’avis de nos clients</h2></div><button type="button" class="lnk" id="avAll">Voir tous les avis <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>
-      <div class="av-grid" id="avBody"></div>
+    <section class="sec avb" id="avisClients" hidden aria-labelledby="avH"><div class="wrap">
+      <div class="avb-head"><h2 id="avH"><span>Ce que disent</span> <em>nos clients</em></h2><div class="avb-score" id="avScore"></div></div>
+      <div class="avb-stage" id="avBody" aria-roledescription="carrousel" aria-label="Avis de nos clients"></div>
+      <div class="avb-foot"><button type="button" class="avb-btn avb-rate" data-rate><i class="fa-regular fa-star" aria-hidden="true"></i> Donner mon avis</button><button type="button" class="avb-btn avb-all" id="avAll">Voir tous les avis <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>
     </div></section>
 
     <section class="sec cream" id="livraison" aria-labelledby="howH"><div class="wrap">

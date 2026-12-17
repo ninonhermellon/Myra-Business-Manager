@@ -43,5 +43,5 @@
       ${contact}
     </div>`;
   }
-  window.MyraAvis = { html, rich, esc, money, phone, KINDS, promoLine };
+  window.MyraNotice = { html, rich, esc, money, phone, KINDS, promoLine };   // V80 : nom propre, ne remplace plus window.MyraAvis (avis clients)
 })();

@@ -35,7 +35,8 @@
   }
   function list(reviews) {
     const fd = v => v ? new Date(v).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-    return (reviews || []).map(r => `<article class="rv-item"><header><span class="rv-av">${esc((r.author || '?').slice(0, 1).toUpperCase())}</span><span><b>${esc(r.author || 'Client')}</b>${r.verified ? '<em class="rv-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Achat vérifié</em>' : ''}<small>${esc(fd(r.created_at))}</small></span>${stars(r.rating, 'sm')}</header>
+    const ago = v => { if (!v) return ''; const d = Math.floor((Date.now() - new Date(v)) / 864e5); if (d <= 0) return 'Aujourd’hui'; if (d === 1) return 'Hier'; if (d < 7) return `Il y a ${d} jours`; if (d < 30) { const w = Math.floor(d / 7); return `Il y a ${w} semaine${w > 1 ? 's' : ''}`; } if (d < 365) return `Il y a ${Math.floor(d / 30)} mois`; const y = Math.floor(d / 365); return `Il y a ${y} an${y > 1 ? 's' : ''}`; };
+    return (reviews || []).map(r => `<article class="rv-item"><header><span class="rv-av">${esc((r.author || '?').slice(0, 1).toUpperCase())}</span><span><b>${esc(r.author || 'Client')}</b>${r.verified ? '<em class="rv-ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Achat vérifié</em>' : ''}<small><time datetime="${esc(r.created_at || '')}" title="${esc(fd(r.created_at))}">${esc(ago(r.created_at))}</time></small></span>${stars(r.rating, 'sm')}</header>
       ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
       ${['shop', 'service', 'delivery', 'after_sales'].some(k => r[k]) ? `<div class="rv-tags">${CRITERIA.slice(1).filter(([k]) => r[k]).map(([k]) => `<span>${SHORT[k]} ${'★'.repeat(r[k])}</span>`).join('')}</div>` : ''}
       ${r.reply ? `<div class="rv-reply"><b>Réponse des Saveurs de Myra</b>${esc(r.reply)}</div>` : ''}</article>`).join('');
