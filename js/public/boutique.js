@@ -34,7 +34,7 @@
   const zoneCard = (z, full) => {
     const areas = z.areas || [], list = full ? areas : areas.slice(0, 6), more = !full && areas.length > 6;
     const L = zoneLetter(z), tag = full ? 'section' : 'button';
-    return `<${tag}${full ? '' : ' type="button" data-tarifs'} class="tz ${ZTONE[z.color] || 'tz-green'}">${z.delay ? `<span class="tz-badge"><i class="fa-regular fa-clock" aria-hidden="true"></i>${esc(z.delay)}</span>` : ''}
+    return `<${tag}${full ? '' : ' type="button" data-tarifs'} class="tz ${ZTONE[z.color] || 'tz-green'}">${z.delay ? `<span class="tz-badge"><i class="fa-regular fa-clock" aria-hidden="true"></i>${esc(String(z.delay).charAt(0).toUpperCase() + String(z.delay).slice(1))}</span>` : ''}
       <span class="tz-ico" aria-hidden="true">${L ? `<b>${esc(L)}</b>` : '<i class="fa-solid fa-location-dot"></i>'}</span>
       <span class="tz-body"><span class="tz-head"><b>${esc(z.name)}</b><span class="tz-fee">${Number(z.fee) ? money(z.fee) : 'Offerte'}</span></span>
       <span class="tz-txt">${list.map(esc).join(', ')}${more ? '…' : '.'}</span></span></${tag}>`;
