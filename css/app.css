@@ -4162,6 +4162,41 @@ html.is-offline #connectionDot{background:#DE7406!important}
   .pl-qty.low::after{content:" · Stock bas"}.pl-qty.out::after{content:" · Rupture"}.pl-qty.off::after{content:" · Indisponible"}
   .pl-qty.off{color:#6e7a72}
 }
+
+/* ==================== V66 : Gestion du personnel ==================== */
+.ps-tools{flex-wrap:wrap}
+.ps-table .ps-who{display:flex;align-items:center;gap:10px}.ps-table .ps-who b{display:block;color:#24372a}.ps-table .ps-who small,.ps-sub{display:block;color:var(--muted);font-size:11px}
+.ps-table .tm-av,.ps-photo .tm-av{width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:inline-grid;place-items:center;overflow:hidden;background:#eef4ee;color:var(--green);font-weight:800;font-size:12px}
+.ps-table .tm-av img,.ps-photo .tm-av img{width:100%;height:100%;object-fit:cover}
+.ps-photo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ps-photo .tm-av{width:64px;height:64px;flex-basis:64px;font-size:22px}
+.ps-act{text-align:right;width:48px}
+.ps-menu{position:fixed;z-index:1200;min-width:250px;padding:6px;background:#fff;border:1px solid #e3ebe4;border-radius:12px;box-shadow:0 12px 32px rgba(19,48,32,.16)}
+.ps-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:600 13px/1.3 'DM Sans',sans-serif;text-align:left;cursor:pointer}
+.ps-menu button:hover,.ps-menu button:focus-visible{background:#f2f7f2;outline:none}.ps-menu button i{width:16px;color:var(--leaf)}.ps-menu button.bad,.ps-menu button.bad i{color:#CA1704}
+.ps-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ps-warn{padding:10px 12px;border-radius:10px;background:#fff7e3;color:#7a5a00;font-size:13px}
+.ps-cred-list{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ps-cred-list div{display:grid;grid-template-columns:1.4fr 1.2fr 1fr;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px}.ps-cred-list div:first-child{border-top:0}
+.ps-cred-list code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.ps-drop{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px;border:2px dashed #cfdccf;border-radius:14px;text-align:center;background:#fbfdfb}.ps-drop.over{border-color:var(--leaf);background:#f2f8ef}
+.ps-drop>i{font-size:30px;color:var(--leaf)}
+.ps-res-kpis{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.ps-prev{max-height:320px;overflow:auto}.ps-prev tr.ps-bad td{background:#fdf3f2}.ps-prev tr.ps-dup td{background:#fffaeb}
+.ps-check{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;margin:12px 0;cursor:pointer}.ps-check input{margin-top:3px;width:18px;height:18px;accent-color:var(--leaf)}
+.ps-check span b{display:block}.ps-check span small{display:block;color:var(--muted)}
+.ps-progress{height:10px;border-radius:999px;background:#edf2ed;overflow:hidden;margin-top:12px}.ps-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),#5fae2e);transition:width .3s}
+.ps-count{margin:6px 0 0;font-size:13px}
+.ps-res-list{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.ps-res-list div{display:grid;grid-template-columns:70px 1fr 2fr;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}.ps-res-list div:first-child{border-top:0}
+.ps-res-list div.error span{color:#CA1704;font-weight:700}.ps-res-list div.skipped span{color:#8a6500;font-weight:700}.ps-res-list small{color:var(--muted)}
+.ps-bulk{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ps-bulk>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-top:1px solid var(--line)}.ps-bulk>div:first-child{border-top:0}
+.ps-bulk label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer}.ps-bulk label small{color:var(--muted);width:100%;padding-left:26px}.ps-bulk select{max-width:200px}
+.ps-roles,.ps-imports{display:grid;gap:8px}
+.ps-roles>div,.ps-imports>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.ps-roles small,.ps-imports small{display:block;color:var(--muted)}.ps-role-act{display:flex;gap:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px){.ps-cred-list div,.ps-res-list div{grid-template-columns:1fr}.ps-bulk>div{flex-direction:column;align-items:stretch}.ps-bulk select{max-width:none}}
 /* V68 : exercice comptable */
 .tm-state.lock{background:#ECEEEC;color:#3F4842}
 .fy-strip{margin:12px 0;cursor:default}.fy-strip .btn{flex:none}

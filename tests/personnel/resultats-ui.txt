@@ -1,0 +1,61 @@
+OK  | Écran de connexion : champ « E-mail ou identifiant » | 
+OK  | Connexion du super administrateur | Connexion réussie.
+OK  | Rôle affiché : Super administrateur | Super administrateur
+OK  | Menu : rubrique « Gestion du personnel » | 
+OK  | Boutons : Ajouter, Importer, Créer les comptes en masse, Exporter | Ajouter un employé Importer des employés Créer les comptes en masse Exporter la liste
+OK  | Indicateurs : 3 employés, 1 compte actif, 3 sans accès | [3,1,3]
+OK  | Ajout : identifiants affichés une fois (identifiant + mot de passe provisoire) | Bonjour Daniel, votre accès à LSM Business Manager est prêt.
+Adresse : http://localhost:41755/
+Identifiant : daniel.nkouka
+Mot de passe provisoire : wBM3TMbE@Y5H
+Vous choisirez votre propre mot de passe à la première connexion.
+OK  | Ajout : visible dans le tableau avec rôle et site | 
+OK  | Recherche par téléphone | 
+OK  | Recherche par matricule | 4
+OK  | Recherche par poste | 
+OK  | Filtre par département | 
+OK  | Filtre « Sans accès » | 
+OK  | Filtre par rôle | 
+OK  | Création en masse : 3 fiches sans accès proposées, rôle deviné du poste | 
+OK  | Création en masse : 3 comptes créés, liste des identifiants | 
+OK  | Identifiants téléchargeables (CSV) | ﻿Nom;Identifiant;Adresse de connexion;Mot de passe provisoire
+Albert SAMBA;albert.samba;albert.samba@lsm.invalid;mYMu!tV7q4CV
+Béa KOUBA;bea.kouba;bea.kouba@lsm.invalid;ex3P$3mbaWGm
+Carine MOUANDA;c
+OK  | Indicateurs mis à jour : 5 comptes créés, 0 sans accès | 
+OK  | Import Excel : 4 lignes prêtes | 4 prêtes
+0 doublon
+0 à corriger
+OK  | Import Excel : 4 créés | 4 / 4 traités
+
+4 créés
+0 doublon écarté
+0 échec
+Identifiants (4)
+OK  | Import CSV : aperçu 4 prêtes, 1 doublon, 3 à corriger | 4 prêtes 1 doublon 3 à corriger
+OK  | Import CSV : motif affiché par ligne | 
+OK  | Import CSV : coupure de réseau, 4 échecs signalés sans rien perdre | 4 / 4 traités 0 créé 0 doublon écarté 4 échecs Ligne 2 Envoi interrompu : Failed to send a request to the Edge Function Ligne 3 Envoi interrompu : Failed to send a request to the Edge Function Ligne 6 Envoi interrompu : Failed to send a request to the Edge Function Ligne 8 Envoi interrompu : Failed to send a request to the Edge Function Reprendre uniquement les échecs Rapport des lignes écartées
+OK  | Reprise des seuls échecs : les 4 lignes passent | 4 / 4 traités 4 créés 0 doublon écarté 0 échec Identifiants (4)
+OK  | Import CSV : la ligne au site inconnu est restée écartée | 
+OK  | Total : 12 employés en poste, 13 comptes | [12,13]
+OK  | Menu d’une ligne : réinitialiser, suspendre, désactiver | 
+OK  | Réinitialisation depuis l’écran | 
+OK  | Suspension depuis l’écran : statut « Suspendu » | 
+OK  | Réactivation depuis l’écran | 
+OK  | Départ : fiche « Parti », accès désactivé | COLLABORATEUR POSTE SITE RÔLE TÉLÉPHONE ACCÈS DERNIÈRE CONNEXION ACTIONS CM Carine MOUANDA LSM-0369 · carine.mouanda Plongeuse Cuisine Parti Agent 06 500 00 03 Désactivé jamais
+OK  | Modification : poste et rôle enregistrés | 
+OK  | Export de la liste (CSV Excel, 13 collaborateurs) | 14
+OK  | Onglet Rôles : 10 rôles prévus | 
+OK  | Super administrateur : nouveau rôle « Pâtissier » | 
+OK  | Historique des imports : 3 lots | 
+OK  | Aucune erreur JavaScript (super administrateur) | 
+OK  | Connexion avec l’identifiant « daniel.nkouka » | Connexion réussie.
+OK  | Première connexion : choix du mot de passe demandé | 
+OK  | Mot de passe personnel enregistré | 
+OK  | Rôle affiché : Responsable de site | Responsable de site
+OK  | Responsable de site : pas d’accès à la gestion du personnel | 
+OK  | Mauvais mot de passe : message clair | 
+OK  | Compte désactivé : connexion refusée | 
+OK  | Téléphone : pas de défilement horizontal | 
+
+45/45 réussies
