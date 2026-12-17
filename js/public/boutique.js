@@ -28,10 +28,21 @@
   const ZDOT = { green: '', orange: '', red: '' };
   const zoneLabel = z => `${z.name}, ${Number(z.fee) ? money(z.fee) : 'offerte'}`;
   const canPickup = () => S.shop.pickup !== false;
+  /* V87 : cartes des zones au style « carte d'état » (fond teinté, pastille sur le bord, icône carrée) */
+  const ZTONE = { green: 'tz-green', orange: 'tz-gold', red: 'tz-brick' };
+  const zoneLetter = z => { const m = /\b([A-Z0-9])$/i.exec(String(z.name || '').trim()); return m ? m[1].toUpperCase() : ''; };
+  const zoneCard = (z, full) => {
+    const areas = z.areas || [], list = full ? areas : areas.slice(0, 6), more = !full && areas.length > 6;
+    const L = zoneLetter(z), tag = full ? 'section' : 'button';
+    return `<${tag}${full ? '' : ' type="button" data-tarifs'} class="tz ${ZTONE[z.color] || 'tz-green'}">${z.delay ? `<span class="tz-badge"><i class="fa-regular fa-clock" aria-hidden="true"></i>${esc(z.delay)}</span>` : ''}
+      <span class="tz-ico" aria-hidden="true">${L ? `<b>${esc(L)}</b>` : '<i class="fa-solid fa-location-dot"></i>'}</span>
+      <span class="tz-body"><span class="tz-head"><b>${esc(z.name)}</b><span class="tz-fee">${Number(z.fee) ? money(z.fee) : 'Offerte'}</span></span>
+      <span class="tz-txt">${list.map(esc).join(', ')}${more ? '…' : '.'}</span></span></${tag}>`;
+  };
+  const pickupCard = () => `<div class="tz tz-pickup"><span class="tz-badge"><i class="fa-solid fa-gift" aria-hidden="true"></i>Gratuit</span><span class="tz-ico" aria-hidden="true"><i class="fa-solid fa-store"></i></span><span class="tz-body"><span class="tz-head"><b>Retrait sur place</b><span class="tz-fee">Gratuit</span></span><span class="tz-txt">Vous venez récupérer votre commande vous-même${S.shop.pickup_address ? ' : ' + esc(S.shop.pickup_address) : ''}.</span></span></div>`;
   function openTariffs() {
     sheet(`${closeBtn}<h2 class="sh-title">Nos tarifs de livraison à Brazzaville</h2>
-      <div class="tarif-list">${S.zones.map(z => `<section class="tarif z-${esc(z.color || 'green')}"><div class="tarif-head"><b>${esc(z.name)}</b><span>${Number(z.fee) ? money(z.fee) : 'Offerte'}</span></div><p>${(z.areas || []).map(esc).join(', ')}.</p>${z.delay ? `<small class="muted">Délai : ${esc(z.delay)}</small>` : ''}</section>`).join('')}
-      ${canPickup() ? `<section class="tarif z-pickup"><div class="tarif-head"><b>Retrait sur place</b><span>Gratuit</span></div><p>Vous venez récupérer votre commande vous-même${S.shop.pickup_address ? ' : ' + esc(S.shop.pickup_address) : ''}.</p></section>` : ''}</div>
+      <div class="tz-list tz-full">${S.zones.map(z => zoneCard(z, true)).join('')}${canPickup() ? pickupCard() : ''}</div>
       ${Number(S.shop.free_delivery_from) ? `<p class="hint center"><i class="fa-solid fa-gift" aria-hidden="true"></i> Livraison offerte dès ${money(S.shop.free_delivery_from)} d’achats.</p>` : ''}
       <p class="hint center">Votre quartier n’est pas dans la liste ? Choisissez « Autre quartier » à la commande : nous vous confirmons les frais par téléphone.</p>`, 'side');
   }
@@ -556,7 +567,13 @@
 
   function paintTariffs() {
     const box = $('#tarifs'); if (!box || !S.zones.length) return;
-    box.innerHTML = `<h3>Nos tarifs de livraison à Brazzaville</h3><div class="tarif-grid">${S.zones.map(z => `<button type="button" class="tarif z-${esc(z.color || 'green')}" data-tarifs><div class="tarif-head"><b>${esc(z.name)}</b><span>${money(z.fee)}</span></div><p>${(z.areas || []).slice(0, 6).map(esc).join(', ')}${(z.areas || []).length > 6 ? '…' : '.'}</p></button>`).join('')}${canPickup() ? '<div class="tarif z-pickup"><div class="tarif-head"><b>Retrait sur place</b><span>Gratuit</span></div><p>Venez récupérer votre commande vous-même.</p></div>' : ''}</div><button type="button" class="btn btn-line btn-sm" data-tarifs>Voir tous les quartiers</button>`;
+    const free = Number(S.shop.free_delivery_from);
+    const wa = S.wa ? waLink('Bonjour, je voudrais connaître les frais de livraison pour mon quartier.') : '';
+    box.innerHTML = `<h3>Nos tarifs de livraison à Brazzaville</h3><div class="tz-list">${S.zones.map(z => zoneCard(z, false)).join('')}${canPickup() ? pickupCard() : ''}
+      <div class="tz tz-info"><span class="tz-ico" aria-hidden="true"><i class="fa-solid ${free ? 'fa-gift' : 'fa-motorcycle'}"></i></span>
+        <span class="tz-body"><span class="tz-head"><b>${free ? `Livraison offerte dès ${money(free)}` : 'Livraison à domicile'}</b></span>
+        <span class="tz-txt">Les frais de livraison se règlent directement au livreur, à la réception.</span>
+        <span class="tz-acts"><button type="button" class="tz-btn" data-tarifs>Voir tous les quartiers</button>${wa ? `<a class="tz-link" href="${esc(wa)}" target="_blank" rel="noopener">Nous écrire</a>` : ''}</span></span></div></div>`;
     box.hidden = false; box.querySelectorAll('[data-tarifs]').forEach(b => b.onclick = openTariffs);
   }
 
@@ -822,10 +839,10 @@
     if (S.shop.headline) { const words = S.shop.headline.trim().split(/\s+/); const last = words.pop(); $('#heroTitle').innerHTML = `${esc(words.join(' '))} <span class="hl">${esc(last)}<svg viewBox="0 0 200 14" aria-hidden="true" preserveAspectRatio="none"><path d="M3 10 C 50 2, 120 2, 197 8" /></svg></span>`; }
     if (S.shop.intro) $('#heroIntro').textContent = S.shop.intro;
     if (S.shop.announcement) $('#annonce').innerHTML = `<i class="fa-solid fa-bullhorn" aria-hidden="true"></i>${esc(S.shop.announcement)}`;
-    paintTariffs();
     if (!canPickup()) { const t = $('#step2T'), d = $('#step2P'); if (t) t.textContent = 'Votre quartier'; if (d) d.textContent = S.zones.length ? `Livraison selon votre quartier (${S.zones.map(z => z.name).join(', ')}).` : 'Livraison à domicile à Brazzaville.'; }
     if (S.shop.delivery) $('#deliveryInfo').textContent = S.shop.delivery + (Number(S.shop.min_order) > 0 ? ` Minimum de commande : ${money(S.shop.min_order)}.` : '');
     S.wa = waNum(S.shop.whatsapp || S.company.phone);
+    paintTariffs(); // V87 : après S.wa, pour le lien « Nous écrire »
     if (S.wa) { const l = waLink('Bonjour, je souhaite passer une commande.'); ['#heroWa', '#waFloat', '#waTop', '#footWa'].forEach(s => { $(s).href = l; $(s).hidden = false; }); }
     if (S.company.phone) { const a = $('#anPhone'); a.href = 'tel:' + telIntl(S.company.phone); const sp = a.querySelector('span'); if (sp) sp.textContent = S.company.phone; a.hidden = false; }
     $('#footContact').innerHTML = [S.company.phone && `<li><a href="tel:${esc(telIntl(S.company.phone))}"><i class="fa-solid fa-phone" aria-hidden="true"></i>${esc(S.company.phone)}</a></li>`,

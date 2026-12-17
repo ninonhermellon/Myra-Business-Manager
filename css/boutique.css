@@ -1091,3 +1091,48 @@ body.has-cartbar .wa-float{bottom:92px}
   .bq .avb-reply{margin:6px 0 0}
 }
 @media (prefers-reduced-motion:reduce){.bq .avb-card,.bq .avb-card.on{transition:none}}
+
+/* ============ V87 : tarifs de livraison, cartes d'état (fond teinté, bordure fine, pastille sur le bord, icône carrée) ============ */
+.tz-list{display:grid;grid-template-columns:1fr;gap:24px 14px;margin:20px 0 4px}
+.tz{--tz-bg:#EEF6EC;--tz-line:#CBE2C5;--tz-ico:#DCEFD7;--tz-ico-2:#C3E1BB;--tz-ico-line:#8FC487;--tz-ink:#054D05;--tz-pill:#054D05;--tz-pill-ink:#fff;
+  position:relative;display:flex;gap:14px;align-items:flex-start;width:100%;margin:0;padding:18px 18px 16px;text-align:left;font:inherit;color:var(--bq-ink,#152515);
+  background:var(--tz-bg);border:1px solid var(--tz-line);border-radius:18px;box-shadow:0 1px 2px rgba(21,37,21,.04);transition:border-color .2s,box-shadow .2s,transform .2s}
+button.tz{cursor:pointer}
+button.tz:hover{border-color:var(--tz-ico-line);box-shadow:0 10px 26px rgba(21,37,21,.08);transform:translateY(-1px)}
+button.tz:focus-visible{outline:2px solid var(--tz-pill);outline-offset:3px}
+.tz.tz-gold{--tz-bg:#FFF7E4;--tz-line:#F3DDA6;--tz-ico:#FDEBC0;--tz-ico-2:#F8D688;--tz-ico-line:#E4B04A;--tz-ink:#7A4E00;--tz-pill:#E49B12;--tz-pill-ink:#2E1D00}
+.tz.tz-brick{--tz-bg:#FCF0EC;--tz-line:#F0D0C6;--tz-ico:#F9DDD4;--tz-ico-2:#F1C2B4;--tz-ico-line:#D9907C;--tz-ink:#962A12;--tz-pill:#B5391D;--tz-pill-ink:#fff}
+.tz.tz-pickup{--tz-bg:#EEF6EC}
+.tz.tz-info{--tz-bg:#fff;--tz-line:var(--bq-line,#E2E5DD);--tz-ico:#F3F4EF;--tz-ico-2:#E6E8E1;--tz-ico-line:#C9CEC3;--tz-ink:var(--bq-green,#033102)}
+.tz-badge{position:absolute;top:0;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
+  background:var(--tz-pill);color:var(--tz-pill-ink);font-size:12.5px;font-weight:700;line-height:1.2;white-space:nowrap;box-shadow:0 0 0 3px var(--bq-bg,#F3F4EF)}
+.tz-badge i{font-size:11.5px}
+.tz-ico{flex:none;position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:13px;color:var(--tz-ink);
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.55) 0 30%,transparent 31%),repeating-conic-gradient(from 0deg,rgba(255,255,255,.22) 0 8deg,transparent 8deg 22deg),linear-gradient(160deg,var(--tz-ico),var(--tz-ico-2));
+  border:1px solid var(--tz-ico-line);box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
+.tz-ico b{font-size:20px;font-weight:800;line-height:1}
+.tz-ico i{font-size:18px}
+.tz-body{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.tz-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tz-head b{font-size:16.5px;font-weight:800;color:var(--bq-ink,#152515)}
+.tz-fee{font-size:16.5px;font-weight:800;color:var(--tz-ink);white-space:nowrap}
+.tz-txt{font-size:14px;line-height:1.45;color:var(--bq-ink-2,#3A4A40)}
+.tz-acts{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;margin-top:10px}
+.tz-btn{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--bq-green,#033102);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s}
+.tz-btn:hover{background:var(--bq-green-2,#054D05)}
+.tz-btn:focus-visible,.tz-link:focus-visible{outline:2px solid var(--bq-gold,#E49B12);outline-offset:2px}
+.tz-link{font-size:14px;font-weight:700;color:var(--bq-green-2,#054D05);text-decoration:none}
+.tz-link:hover{text-decoration:underline}
+.tz-full{margin-top:18px}
+.sheet .tz-badge{box-shadow:0 0 0 3px #fff}
+@media (min-width:760px){
+  .tz-list:not(.tz-full){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tz-list:not(.tz-full) .tz-info,.tz-list:not(.tz-full) .tz-pickup{grid-column:1/-1}
+  .tz-list:not(.tz-full) .tz-info .tz-body{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:18px}
+  .tz-list:not(.tz-full) .tz-info .tz-head{flex:1 1 100%}
+  .tz-list:not(.tz-full) .tz-info .tz-txt{flex:1 1 280px}
+  .tz-list:not(.tz-full) .tz-info .tz-acts{margin-top:0}
+  .tz-list:not(.tz-full) button.tz{min-height:100%}
+}
+@media (max-width:380px){.tz{padding:16px 14px 14px;gap:12px}.tz-ico{width:42px;height:42px}.tz-head b,.tz-fee{font-size:15.5px}}
+@media (prefers-reduced-motion:reduce){.tz,.tz-btn{transition:none}button.tz:hover{transform:none}}
