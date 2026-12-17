@@ -6,7 +6,7 @@
   const role = () => A()?.state?.profile?.role;
   const sign = n => (Number(n) < 0 ? '− ' : '') + money(Math.abs(Number(n || 0)));
   const ST = { open: ['En cours', 'on'], closing: ['En clôture', 'off'], closed: ['Clôturé', 'lock'] };
-  const TYPE = { cash: 'Espèces', mobile_money: 'Mobile Money', bank: 'Banque' };
+  const TYPE = { cash: 'Espèces', mobile_money: 'Mobile Money', bank: 'Banque', prepaid_card: 'Carte prépayée' };
   const day = y => `31/12/${y}`;
 
   X.menu('SUIVI FINANCIER', [['fiscal', 'Exercices comptables', 'fa-calendar-check']]);

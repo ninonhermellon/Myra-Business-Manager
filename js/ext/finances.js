@@ -6,8 +6,8 @@
 (() => {
   const HIDE_KEY = 'myra_fin_hide', RANGE_KEY = 'myra_fin_range';
   const C_IN = '#1E7B34', C_OUT = '#E49B12';
-  const ACC_ICON = { cash: 'fa-money-bill-wave', mobile_money: 'fa-mobile-screen-button', bank: 'fa-building-columns' };
-  const ACC_TYPE = { cash: 'Espèces', mobile_money: 'Mobile Money', bank: 'Banque' };
+  const ACC_ICON = { cash: 'fa-money-bill-wave', mobile_money: 'fa-mobile-screen-button', bank: 'fa-building-columns', prepaid_card: 'fa-credit-card' };
+  const ACC_TYPE = { cash: 'Espèces', mobile_money: 'Mobile Money', bank: 'Banque', prepaid_card: 'Carte prépayée' };
   const METHOD = { cash: 'Espèces', mtn_momo: 'MTN MoMo', airtel_money: 'Airtel Money', bank_transfer: 'Virement bancaire', card: 'Carte bancaire', cheque: 'Chèque', cash_on_delivery: 'Paiement à la livraison', other: 'Autre' };
   const CAT_ICON = [[/mati[eè]re|emballage/i, 'fa-jar'], [/transport|livraison/i, 'fa-truck-fast'], [/internet|t[ée]l[ée]phone/i, 'fa-wifi'], [/communication|marketing/i, 'fa-bullhorn'], [/mat[ée]riel|entretien/i, 'fa-blender'], [/loyer|charge/i, 'fa-house'], [/salaire|prime/i, 'fa-user-tie'], [/imp[oô]t|taxe/i, 'fa-landmark'], [/./, 'fa-receipt']];
   const SRC = {
@@ -16,7 +16,9 @@
     contribution: ['Apport personnel', 'fa-hand-holding-dollar', 'in'],
     adjustment: ['Écart de caisse', 'fa-scale-balanced', ''],
     transfer: ['Virement entre comptes', 'fa-right-left', ''],
-    refund: ['Remboursement', 'fa-rotate-left', 'out']
+    refund: ['Remboursement', 'fa-rotate-left', 'out'],
+    withdrawal: ['Retrait', 'fa-hand-holding-dollar', 'out'],
+    payment_out: ['Paiement fournisseur', 'fa-truck', 'out']
   };
   const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
@@ -360,5 +362,24 @@
     setTimeout(() => root.querySelector('.fn-rc-acts .btn.primary, .fn-rc-x')?.focus?.(), 50);
   }
 
-  window.MyraFinances = { render, _test: { model, buckets, clean, signed } };
+  /* V83 : reçu d'un mouvement ouvert depuis la Trésorerie. On charge seulement les ventes,
+     encaissements et dépenses liés aux mouvements affichés, puis on réutilise le même reçu. */
+  async function openMovement(app, rows, index, accounts) {
+    const row = rows[index]; if (!row) return;
+    const ids = k => [...new Set(rows.filter(t => t.source_type === k && t.source_id).map(t => t.source_id))];
+    const pick = async (q, list) => { if (!list.length) return []; const r = await q(list); return r.error ? [] : (r.data || []); };
+    try {
+      const [payments, expenses, cats] = await Promise.all([
+        pick(l => app.sb.from('payments').select('*').in('id', l), ids('payment')),
+        pick(l => app.sb.from('expenses').select('*').in('id', l), ids('expense')),
+        app.sb.from('expense_categories').select('*').then(r => r.data || [], () => [])
+      ]);
+      const sales = await pick(l => app.sb.from('sales').select('id,sale_number,status,total,amount_paid,sale_date,created_at,customer_id,customers(full_name,company_name)').in('id', l), [...new Set(payments.map(p => p.sale_id).filter(Boolean))]);
+      const items = model({ cash_accounts: accounts || [], cash_transactions: rows, payments, expenses, expense_categories: cats, sales, quotes: [] }).tx;
+      const i = items.findIndex(x => x.t.id === row.id);
+      receipt(app, items, i < 0 ? 0 : i);
+    } catch (err) { app.toast?.('Détail du mouvement indisponible pour le moment.', true); }
+  }
+
+  window.MyraFinances = { render, openMovement, _test: { model, buckets, clean, signed } };
 })();

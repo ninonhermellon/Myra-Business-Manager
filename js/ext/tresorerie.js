@@ -1,7 +1,7 @@
 /* LSM Business Manager V41, Trésorerie complète, bénéfice réel du mois, sauvegardes automatiques */
 (() => {
   const X = window.MyraX, { EXT, A, esc, money } = X;
-  const TYPE = { cash: ['Espèces', 'fa-money-bill-wave', 'i-green'], mobile_money: ['Mobile Money', 'fa-mobile-screen', 'i-amber'], bank: ['Banque', 'fa-building-columns', 'i-blue'] };
+  const TYPE = { cash: ['Espèces', 'fa-money-bill-wave', 'i-green'], mobile_money: ['Mobile Money', 'fa-mobile-screen', 'i-amber'], bank: ['Banque', 'fa-building-columns', 'i-blue'], prepaid_card: ['Carte prépayée', 'fa-credit-card', 'i-blue'] };
   const SRC = { payment: 'Encaissement de vente', expense: 'Dépense', payment_out: 'Paiement fournisseur', refund: 'Remboursement client', contribution: 'Apport', withdrawal: 'Retrait', transfer: 'Transfert', adjustment: 'Rapprochement', sale: 'Vente' };
   const role = () => A()?.state?.profile?.role;
   const canMove = () => ['owner', 'admin', 'accountant'].includes(role());
@@ -9,6 +9,7 @@
   const sign = n => (n < 0 ? '− ' : '') + money(Math.abs(n));
   const monthName = m => new Date(m + '-15').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 
+  Object.assign(EXT.labels, { mobile_money: 'Mobile Money', bank: 'Banque', prepaid_card: 'Carte prépayée' });
   X.menu('SUIVI FINANCIER', [['treasury', 'Trésorerie', 'fa-vault'], ['profit', 'Bénéfice réel', 'fa-chart-pie']]);
   X.menu('ADMINISTRATION', [['backups', 'Sauvegardes', 'fa-cloud-arrow-up']]);
 
@@ -24,9 +25,15 @@
     const k = (cleanTxt(a.name) + ' ' + cleanTxt(a.provider)).toLowerCase();
     if (/mtn|momo/.test(k)) return 'mtn';
     if (/airtel/.test(k)) return 'airtel';
+    if (a.account_type === 'prepaid_card') return 'prepaid';
     if (a.account_type === 'bank') return 'bank';
     return 'cash';
   };
+  /* V83 : opérateur d'un compte, pour regrouper les comptes d'un même mode de paiement (compte par défaut). */
+  const groupOf = a => a.account_type === 'mobile_money' ? 'mm-' + (brandOf(a) === 'mtn' ? 'mtn' : brandOf(a) === 'airtel' ? 'airtel' : 'autre') : a.account_type;
+  const NETWORK = { visa: ['Visa', 'fa-cc-visa'], mastercard: ['Mastercard', 'fa-cc-mastercard'], other: ['Carte', 'fa-credit-card'] };
+  const fmtPhone = v => { const d = String(v || '').replace(/[^0-9+]/g, ''); const m = d.match(/^(\+242)?(0\d)(\d{3})(\d{2})(\d{2})$/); return m ? (m[1] ? m[1] + ' ' : '') + `${m[2]} ${m[3]} ${m[4]} ${m[5]}` : String(v || '').trim(); };
+  const ident = a => a.account_type === 'mobile_money' ? fmtPhone(a.phone_number) : ['prepaid_card', 'bank'].includes(a.account_type) && a.account_last4 ? '•••• ' + a.account_last4 : '';
   const isMain = (a, list) => a.account_type === 'cash' && (/princip/i.test(a.name || '') || list.filter(x => x.account_type === 'cash')[0]?.id === a.id);
   const LOGO = {
     main: '<img class="tc-logo tc-logo-myra" src="assets/brand/logo-blanc.png" alt="Les Saveurs de Myra" width="56" height="56" decoding="async">',
@@ -35,13 +42,14 @@
     bank: '<span class="tc-logo tc-logo-ico"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>',
     cash: '<span class="tc-logo tc-logo-ico"><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i></span>'
   };
+  const logoFor = (a, b) => b === 'prepaid' ? `<span class="tc-logo tc-logo-net"><i class="${a.card_network && a.card_network !== 'other' ? 'fa-brands' : 'fa-solid'} ${(NETWORK[a.card_network] || NETWORK.other)[1]}" aria-hidden="true"></i></span>` : LOGO[b];
   const shortDate = d => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
   EXT.pages.treasury = {
     title: 'Trésorerie',
     async render(host, app) {
       const st = { account: '', days: 30, type: '', sel: '', init: false };
-      host.innerHTML = X.head('Trésorerie', 'Une carte par compte avec son solde. Touchez une carte pour voir son détail, ses mouvements et faire un apport, un retrait, un transfert ou un rapprochement.',
+      host.innerHTML = X.head('Trésorerie', 'Une carte par compte avec son solde. Touchez une carte pour voir son détail et le modifier, puis un mouvement pour voir la vente ou la dépense qui l’a créé.',
         (canMove() ? '<button type="button" class="btn light" id="trMove"><i class="fa-solid fa-right-left"></i> Apport, retrait, transfert</button>' : '') + (isBoss() ? '<button type="button" class="btn primary" id="trNew"><i class="fa-solid fa-plus"></i> Nouveau compte</button>' : ''))
         + `<div class="tc-root${hiddenAmt() ? ' is-hidden' : ''}" id="tcRoot">
             <div id="trFy"></div>
@@ -59,20 +67,22 @@
               <div id="trList"></div></section>
           </div>`;
       const root = host.querySelector('#tcRoot');
-      let accounts = [], tx = [], fy = null, yearTx = [];
+      let accounts = [], tx = [], fy = null, yearTx = [], counts = {};
       /* V68 : exercice en cours (solde reporté, entrées et sorties depuis le 1er janvier) */
       async function loadFy() { try { fy = await X.fiscalYear(app); host.querySelector('#trFy').innerHTML = X.fiscalStrip(fy); } catch (_) { fy = null; } }
       const year = new Date().getFullYear();
       const eye = () => { const h = hiddenAmt(); const b = host.querySelector('#tcEye'); root.classList.toggle('is-hidden', h); b.setAttribute('aria-pressed', String(h)); b.title = h ? 'Afficher les montants' : 'Masquer les montants'; b.setAttribute('aria-label', b.title); b.innerHTML = `<i class="fa-solid ${h ? 'fa-eye' : 'fa-eye-slash'}" aria-hidden="true"></i>`; };
       host.querySelector('#tcEye').onclick = () => { try { localStorage.setItem(HIDE_KEY, hiddenAmt() ? '0' : '1'); } catch (_) { } eye(); };
       eye();
-      const ordered = () => { const main = accounts.find(a => isMain(a, accounts)); const rank = a => a === main ? 0 : !a.is_active ? 9 : brandOf(a) === 'mtn' ? 1 : brandOf(a) === 'airtel' ? 2 : 3; return accounts.slice().sort((a, b) => rank(a) - rank(b)); };
+      const ordered = () => { const main = accounts.find(a => isMain(a, accounts)); const rank = a => a === main ? 0 : !a.is_active ? 9 : brandOf(a) === 'mtn' ? 1 : brandOf(a) === 'airtel' ? 2 : brandOf(a) === 'prepaid' ? 3 : 4; return accounts.slice().sort((a, b) => rank(a) - rank(b) || (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0)); };
       function card(a) {
         const main = isMain(a, accounts), b = main ? 'main' : brandOf(a), t = TYPE[a.account_type] || TYPE.cash, bal = Number(a.current_balance || 0);
-        const sub = main ? 'Compte principal' : b === 'mtn' ? 'MTN MoMo' : b === 'airtel' ? 'Airtel Money' : (cleanTxt(a.provider) || t[0]);
-        return `<button type="button" class="tc-card tc-${b}${a.is_active ? '' : ' off'}" data-id="${a.id}" aria-pressed="${a.id === st.sel}" aria-label="${esc(cleanTxt(a.name))}, solde ${esc(sign(bal))}">
+        const twins = accounts.filter(x => x.is_active && groupOf(x) === groupOf(a)).length > 1;
+        const sub = main ? 'Compte principal' : twins && a.is_default ? 'Par défaut' : b === 'mtn' ? 'MTN MoMo' : b === 'airtel' ? 'Airtel Money' : b === 'prepaid' ? (NETWORK[a.card_network] || NETWORK.other)[0] : (cleanTxt(a.provider) || t[0]);
+        const id = ident(a);
+        return `<button type="button" class="tc-card tc-${b}${b === 'prepaid' ? ' tc-net-' + (a.card_network || 'other') : ''}${a.is_active ? '' : ' off'}" data-id="${a.id}" aria-pressed="${a.id === st.sel}" aria-label="${esc(cleanTxt(a.name))}, solde ${esc(sign(bal))}">
           <span class="tc-deco" aria-hidden="true"></span>
-          <span class="tc-top"><span class="tc-kind">${esc(t[0])}</span>${LOGO[b]}</span>
+          <span class="tc-top"><span class="tc-kind">${esc(t[0])}${id ? `<em class="tc-id">${esc(id)}</em>` : ''}</span>${logoFor(a, b)}</span>
           <span class="tc-mid"><span class="tc-lbl">Solde disponible</span><b class="tc-bal tc-amt">${sign(bal)}</b></span>
           <span class="tc-bot"><span class="tc-acc"><small>Compte</small><span>${esc(cleanTxt(a.name))}</span></span><span class="tc-sub">${a.is_active ? esc(sub) : 'Inactif'}</span></span>
         </button>`;
@@ -106,8 +116,16 @@
         const mine = yearTx.filter(x => x.cash_account_id === a.id);
         const inn = mine.filter(x => x.direction === 'in').reduce((n, x) => n + Number(x.amount), 0), out = mine.filter(x => x.direction === 'out').reduce((n, x) => n + Number(x.amount), 0);
         const last = mine[0], lastRec = mine.find(x => x.source_type === 'adjustment');
-        const prov = cleanTxt(a.provider);
-        box.innerHTML = `<div class="tc-d-head"><span class="tc-chip tc-${b}">${LOGO[b]}</span><div><h3>${esc(cleanTxt(a.name))}</h3><p>${esc(t[0])}${prov && !main ? ', ' + esc(prov) : ''}${main ? ', compte par défaut des ventes' : ''}</p></div>${a.is_active ? '<span class="tc-state on">Actif</span>' : '<span class="tc-state">Inactif</span>'}</div>
+        const prov = cleanTxt(a.provider), twins = accounts.filter(x => x.is_active && groupOf(x) === groupOf(a)).length > 1;
+        const infos = [
+          a.account_type === 'mobile_money' ? ['Numéro de téléphone', fmtPhone(a.phone_number) || 'Non renseigné'] : null,
+          a.account_type === 'prepaid_card' ? ['Carte', `${(NETWORK[a.card_network] || NETWORK.other)[0]}${a.account_last4 ? ', se termine par ' + a.account_last4 : ''}`] : null,
+          a.account_type === 'bank' && a.account_last4 ? ['Numéro de compte', 'Se termine par ' + a.account_last4] : null,
+          ['prepaid_card', 'bank'].includes(a.account_type) && prov ? [a.account_type === 'bank' ? 'Banque' : 'Émetteur', prov] : null,
+          twins ? ['Paiements reçus', a.is_default ? 'Compte par défaut' : 'Seulement si vous le choisissez'] : null
+        ].filter(Boolean);
+        box.innerHTML = `<div class="tc-d-head"><span class="tc-chip tc-${b}${b === 'prepaid' ? ' tc-net-' + (a.card_network || 'other') : ''}">${logoFor(a, b)}</span><div><h3>${esc(cleanTxt(a.name))}</h3><p>${esc(t[0])}${prov && !main && a.account_type === 'mobile_money' ? ', ' + esc(prov) : ''}${main ? ', compte par défaut des ventes' : ''}</p></div>${a.is_active ? '<span class="tc-state on">Actif</span>' : '<span class="tc-state">Inactif</span>'}</div>
+          ${infos.length ? `<dl class="tc-d-ids">${infos.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>` : ''}
           <div class="tc-d-bal"><span>Solde actuel</span><b class="tc-amt${bal < 0 ? ' neg' : ''}">${sign(bal)}</b></div>
           ${bal < 0 ? '<p class="tc-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Solde négatif : enregistrez un apport ou faites un rapprochement.</p>' : ''}
           <div class="tc-d-stats">
@@ -121,15 +139,20 @@
             <div><dt>Dernier rapprochement</dt><dd>${lastRec ? esc(shortDate(lastRec.transaction_date)) : 'Aucun en ' + year}</dd></div>
             <div><dt>Compte ouvert le</dt><dd>${esc(shortDate(a.created_at))}</dd></div>
           </dl>
-          <div class="tc-d-acts">${a.is_active && canMove() ? `<button type="button" class="tc-act" data-act="contribution"><span><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span>Apport</button><button type="button" class="tc-act" data-act="withdrawal"><span><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></span>Retrait</button><button type="button" class="tc-act" data-act="transfer"><span><i class="fa-solid fa-right-left" aria-hidden="true"></i></span>Transfert</button><button type="button" class="tc-act tc-act-main" data-act="reconcile"><span><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>Rapprocher</button>` : ''}${isBoss() ? `<button type="button" class="tc-act" data-toggle><span><i class="fa-solid ${a.is_active ? 'fa-power-off' : 'fa-circle-check'}" aria-hidden="true"></i></span>${a.is_active ? 'Désactiver' : 'Activer'}</button>` : ''}</div>`;
+          <div class="tc-d-acts">${a.is_active && canMove() ? `<button type="button" class="tc-act" data-act="contribution"><span><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span>Apport</button><button type="button" class="tc-act" data-act="withdrawal"><span><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></span>Retrait</button><button type="button" class="tc-act" data-act="transfer"><span><i class="fa-solid fa-right-left" aria-hidden="true"></i></span>Transfert</button><button type="button" class="tc-act tc-act-main" data-act="reconcile"><span><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>Rapprocher</button>` : ''}</div>
+          ${isBoss() ? `<div class="tc-d-manage"><button type="button" class="btn light sm" data-edit><i class="fa-solid fa-pen" aria-hidden="true"></i> Modifier</button>${main ? '' : `<button type="button" class="btn light sm" data-toggle><i class="fa-solid ${a.is_active ? 'fa-power-off' : 'fa-circle-check'}" aria-hidden="true"></i> ${a.is_active ? 'Désactiver' : 'Activer'}</button><button type="button" class="btn light sm tc-del" data-del><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Supprimer</button>`}</div>` : ''}`;
         box.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => btn.dataset.act === 'reconcile' ? reconcile(a) : move(btn.dataset.act, a));
+        box.querySelector('[data-edit]')?.addEventListener('click', () => accountForm(a));
+        box.querySelector('[data-del]')?.addEventListener('click', () => removeAccount(a));
         box.querySelector('[data-toggle]')?.addEventListener('click', async () => { const { error } = await app.sb.from('cash_accounts').update({ is_active: !a.is_active }).eq('id', a.id); if (error) return app.toast(X.explain(error), true); app.toast(a.is_active ? 'Compte désactivé.' : 'Compte activé : les paiements de ce type y arriveront désormais.'); refresh(); });
       }
       async function loadAccounts() {
-        const [r1, r2] = await Promise.all([app.sb.from('cash_accounts').select('*').order('created_at'),
-          app.sb.from('cash_transactions').select('cash_account_id,direction,amount,source_type,transaction_date').gte('transaction_date', new Date(year, 0, 1).toISOString()).order('transaction_date', { ascending: false }).limit(5000)]);
+        const [r1, r2, r3] = await Promise.all([app.sb.from('cash_accounts').select('*').order('created_at'),
+          app.sb.from('cash_transactions').select('cash_account_id,direction,amount,source_type,transaction_date').gte('transaction_date', new Date(year, 0, 1).toISOString()).order('transaction_date', { ascending: false }).limit(5000),
+          app.sb.from('cash_transactions').select('cash_account_id').limit(20000)]);
         if (r1.error) return X.errorPanel(host.querySelector('#trAccounts'), r1.error);
         accounts = r1.data || []; yearTx = r2.error ? [] : (r2.data || []);
+        counts = {}; if (r3.error) counts = null; else (r3.data || []).forEach(t => { counts[t.cash_account_id] = (counts[t.cash_account_id] || 0) + 1; });
         const act = accounts.filter(a => a.is_active), total = act.reduce((n, a) => n + Number(a.current_balance || 0), 0);
         host.querySelector('#tcTotal').innerHTML = `Total <b class="tc-amt${total < 0 ? ' neg' : ''}">${sign(total)}</b>, ${act.length} compte${act.length > 1 ? 's' : ''} actif${act.length > 1 ? 's' : ''}`;
         const sel = host.querySelector('#trAcc'); sel.innerHTML = '<option value="">Tous les comptes</option>' + accounts.map(a => `<option value="${a.id}">${esc(cleanTxt(a.name))}</option>`).join('');
@@ -148,9 +171,11 @@
         tx = data || []; const inn = tx.filter(t => t.direction === 'in').reduce((n, t) => n + Number(t.amount), 0), out = tx.filter(t => t.direction === 'out').reduce((n, t) => n + Number(t.amount), 0);
         box.innerHTML = `<div class="tr-sum"><span class="txt-ok">Entrées ${money(inn)}</span><span class="txt-bad">Sorties ${money(out)}</span><b>Solde de la période ${sign(inn - out)}</b></div>`
           + (tx.length ? tx.map(t => { const a = accounts.find(x => x.id === t.cash_account_id); const cancel = isBoss() && ['contribution', 'withdrawal', 'transfer', 'adjustment'].includes(t.source_type);
-            return `<div class="ac-row"><span class="ac-ico ${t.direction === 'in' ? 'ok' : 'bad'}"><i class="fa-solid ${t.direction === 'in' ? 'fa-arrow-down' : 'fa-arrow-up'}"></i></span><div class="ac-body"><div><b>${esc(SRC[t.source_type] || t.source_type || 'Mouvement')}</b>, ${esc(a?.name || '')}</div><small class="muted">${esc(t.description || '')}</small></div>
-              <span class="tr-amt ${t.direction === 'in' ? 'txt-ok' : 'txt-bad'}">${t.direction === 'in' ? '+' : '−'} ${money(t.amount)}</span><time>${new Date(t.transaction_date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}</time>${cancel ? `<button type="button" class="btn light sm" data-cancel="${t.source_id}" title="Annuler ce mouvement" aria-label="Annuler"><i class="fa-solid fa-rotate-left"></i></button>` : ''}</div>`; }).join('')
+            return `<div class="ac-row tc-mv" role="button" tabindex="0" data-i="${tx.indexOf(t)}" aria-label="Voir le détail du mouvement"><span class="ac-ico ${t.direction === 'in' ? 'ok' : 'bad'}"><i class="fa-solid ${t.direction === 'in' ? 'fa-arrow-down' : 'fa-arrow-up'}"></i></span><div class="ac-body"><div><b>${esc(SRC[t.source_type] || t.source_type || 'Mouvement')}</b>, ${esc(a?.name || '')}</div><small class="muted">${esc(t.description || '')}</small></div>
+              <span class="tr-amt ${t.direction === 'in' ? 'txt-ok' : 'txt-bad'}">${t.direction === 'in' ? '+' : '−'} ${money(t.amount)}</span><time>${new Date(t.transaction_date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}</time>${cancel ? `<button type="button" class="btn light sm" data-cancel="${t.source_id}" title="Annuler ce mouvement" aria-label="Annuler"><i class="fa-solid fa-rotate-left"></i></button>` : ''}<i class="fa-solid fa-chevron-right tc-mv-go" aria-hidden="true"></i></div>`; }).join('')
             : '<p class="muted">Aucun mouvement sur cette période.</p>');
+        const openMv = el => { const i = Number(el.dataset.i); if (window.MyraFinances?.openMovement) window.MyraFinances.openMovement(app, tx, i, accounts); };
+        box.querySelectorAll('.tc-mv').forEach(el => { el.onclick = ev => { if (ev.target.closest('[data-cancel]')) return; openMv(el); }; el.onkeydown = ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === el) { ev.preventDefault(); openMv(el); } }; });
         box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { if (!confirm('Annuler ce mouvement ? Les soldes seront corrigés.')) return; const { error: e } = await app.sb.rpc('cancel_cash_movement', { p_source: b.dataset.cancel }); if (e) return app.toast(X.explain(e), true); app.toast('Mouvement annulé.'); refresh(); });
       }
       function move(kind, acc) {
@@ -173,10 +198,81 @@
         m.el.onsubmit = async e => { e.preventDefault(); const { data, error } = await app.sb.rpc('reconcile_cash_account', { p_account: a.id, p_actual: Number(m.el.elements.actual.value), p_note: m.el.elements.note.value || null });
           if (error) return app.toast(X.explain(error), true); m.close(); app.toast(Math.abs(Number(data.difference)) < 1 ? 'Rapprochement : aucun écart.' : `Solde corrigé (écart ${sign(Number(data.difference))}).`); refresh(); };
       }
-      host.querySelector('#trNew')?.addEventListener('click', () => {
-        const m = X.modal('Nouveau compte', `<div class="form-grid"><label class="field full-span">Nom<input name="name" required maxlength="80" placeholder="Ex. : Caisse marché Total"></label><label class="field">Type<select name="type"><option value="cash">Espèces</option><option value="mobile_money">Mobile Money</option><option value="bank">Banque</option></select></label><label class="field">Opérateur / banque<input name="provider" maxlength="60" placeholder="MTN, Airtel, BGFI…"></label></div>`, '<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">Créer</button>', { form: true });
-        m.el.onsubmit = async e => { e.preventDefault(); const f = m.el.elements; const { error } = await app.sb.from('cash_accounts').insert({ name: f.name.value.trim(), account_type: f.type.value, provider: f.provider.value.trim() || null, opening_balance: 0, current_balance: 0, is_active: true }); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Compte créé. Utilisez « Apport » pour y mettre son solde de départ.'); refresh(); };
-      });
+      /* V83 : créer ou modifier un compte. Mobile Money : opérateur et numéro de téléphone.
+         Carte prépayée : réseau et 4 derniers chiffres seulement (le numéro complet n'est jamais enregistré). */
+      function accountForm(a) {
+        const edit = !!a, main = edit && isMain(a, accounts), used = edit && counts && (counts[a.id] || 0) > 0;
+        const op = edit && a.account_type === 'mobile_money' ? (brandOf(a) === 'mtn' ? 'mtn' : brandOf(a) === 'airtel' ? 'airtel' : 'other') : 'mtn';
+        const typeOpts = [['cash', 'Espèces'], ['mobile_money', 'Mobile Money'], ['prepaid_card', 'Carte prépayée'], ['bank', 'Banque']];
+        const lockType = main || used;
+        const m = X.modal(edit ? 'Modifier le compte' : 'Nouveau compte', `<div class="form-grid tc-form">
+            <label class="field full-span">Type de compte<select name="type"${lockType ? ' disabled' : ''}>${typeOpts.map(([k, l]) => `<option value="${k}"${(edit ? a.account_type : 'mobile_money') === k ? ' selected' : ''}>${l}</option>`).join('')}</select>${lockType ? `<small class="muted">${main ? 'La Caisse principale reste un compte espèces.' : 'Le type ne change plus une fois que le compte a des mouvements.'}</small>` : ''}</label>
+            <label class="field" data-for="mobile_money">Opérateur<select name="op"><option value="mtn"${op === 'mtn' ? ' selected' : ''}>MTN MoMo</option><option value="airtel"${op === 'airtel' ? ' selected' : ''}>Airtel Money</option><option value="other"${op === 'other' ? ' selected' : ''}>Autre opérateur</option></select></label>
+            <label class="field" data-for="mobile_money">Numéro de téléphone<input name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="06 900 70 22" value="${esc(edit ? a.phone_number || '' : '')}"></label>
+            <label class="field" data-for="mobile_money" data-op="other">Nom de l’opérateur<input name="opname" maxlength="60" value="${esc(edit && op === 'other' ? cleanTxt(a.provider) : '')}"></label>
+            <label class="field" data-for="prepaid_card">Réseau de la carte<select name="network"><option value="visa"${edit && a.card_network === 'visa' ? ' selected' : ''}>Visa</option><option value="mastercard"${edit && a.card_network === 'mastercard' ? ' selected' : ''}>Mastercard</option><option value="other"${edit && a.card_network === 'other' ? ' selected' : ''}>Autre réseau</option></select></label>
+            <label class="field" data-for="prepaid_card bank"><span data-lbl4>4 derniers chiffres</span><input name="last4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" value="${esc(edit ? a.account_last4 || '' : '')}"></label>
+            <label class="field" data-for="prepaid_card bank cash"><span data-lblprov>Émetteur</span><input name="provider" maxlength="60" value="${esc(edit && a.account_type !== 'mobile_money' ? cleanTxt(a.provider) : '')}"></label>
+            <p class="muted small full-span" data-for="prepaid_card bank">Pour votre sécurité, seuls les 4 derniers chiffres sont gardés. Ne saisissez jamais le numéro complet ni le code de la carte.</p>
+            <label class="field full-span">Nom du compte<input name="name" maxlength="80" ${main ? 'readonly' : ''} value="${esc(edit ? cleanTxt(a.name) : '')}" placeholder="Ex. : MTN MoMo boutique"></label>
+            <label class="tc-check-line full-span" data-for="mobile_money prepaid_card bank"><input type="checkbox" name="def"${edit && a.is_default ? ' checked' : ''}> <span>Compte par défaut pour recevoir les paiements de ce type</span></label>
+          </div>`, `<button type="button" class="btn light" data-close>Annuler</button><button class="btn primary" type="submit">${edit ? 'Enregistrer' : 'Créer le compte'}</button>`, { form: true });
+        const f = m.el.elements;
+        const sync = () => {
+          const t = f.type.value;
+          m.el.querySelectorAll('[data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(t); });
+          m.el.querySelector('[data-op]').hidden = t !== 'mobile_money' || f.op.value !== 'other';
+          f.phone.required = t === 'mobile_money'; f.last4.required = t === 'prepaid_card';
+          m.el.querySelector('[data-lbl4]').textContent = t === 'bank' ? '4 derniers chiffres du compte (facultatif)' : '4 derniers chiffres de la carte';
+          m.el.querySelector('[data-lblprov]').textContent = t === 'bank' ? 'Banque' : t === 'cash' ? 'Lieu (facultatif)' : 'Émetteur de la carte (facultatif)';
+        };
+        f.type.onchange = sync; f.op.onchange = sync; sync();
+        f.last4.oninput = () => { f.last4.value = f.last4.value.replace(/\D/g, '').slice(0, 4); };
+        m.el.onsubmit = async e => {
+          e.preventDefault();
+          const t = f.type.value, opv = f.op.value;
+          const phone = f.phone.value.trim().replace(/\s+/g, ' ');
+          if (t === 'mobile_money' && !/^[+0-9 ]{6,20}$/.test(phone)) return app.toast('Saisissez un numéro de téléphone valide, par exemple 06 900 70 22.', true);
+          if (t === 'prepaid_card' && !/^\d{4}$/.test(f.last4.value)) return app.toast('Saisissez les 4 derniers chiffres de la carte.', true);
+          if (t === 'bank' && f.last4.value && !/^\d{4}$/.test(f.last4.value)) return app.toast('Saisissez 4 chiffres pour le numéro de compte, ou laissez vide.', true);
+          if (t === 'mobile_money' && opv === 'other' && !f.opname.value.trim()) return app.toast('Indiquez le nom de l’opérateur.', true);
+          const provider = t === 'mobile_money' ? (opv === 'mtn' ? 'MTN' : opv === 'airtel' ? 'Airtel' : f.opname.value.trim()) : (f.provider.value.trim() || null);
+          const net = NETWORK[f.network.value] ? f.network.value : 'other';
+          const auto = t === 'mobile_money' ? `${opv === 'mtn' ? 'MTN MoMo' : opv === 'airtel' ? 'Airtel Money' : provider} ${fmtPhone(phone)}` : t === 'prepaid_card' ? `Carte ${NETWORK[net][0]} ${f.last4.value}` : t === 'bank' ? `Banque ${provider || ''}`.trim() : 'Caisse';
+          const name = main ? a.name : (f.name.value.trim() || auto);
+          const row = { name, provider, account_type: lockType ? a.account_type : t,
+            phone_number: t === 'mobile_money' ? phone : null,
+            account_last4: ['prepaid_card', 'bank'].includes(t) && f.last4.value ? f.last4.value : null,
+            card_network: t === 'prepaid_card' ? net : null,
+            is_default: ['mobile_money', 'prepaid_card', 'bank'].includes(t) ? f.def.checked : false };
+          const btn = m.el.querySelector('[type=submit]'); btn.disabled = true;
+          let res = edit ? await app.sb.from('cash_accounts').update(row).eq('id', a.id).select('*').single()
+            : await app.sb.from('cash_accounts').insert({ ...row, opening_balance: 0, current_balance: 0, is_active: true }).select('*').single();
+          if (res.error) { btn.disabled = false; return app.toast(X.explain(res.error), true); }
+          const saved = res.data;
+          /* Un seul compte par défaut par opérateur ou par type de carte. */
+          if (saved && saved.is_default) {
+            const others = accounts.filter(x => x.id !== saved.id && x.is_default && groupOf(x) === groupOf(saved)).map(x => x.id);
+            if (others.length) { const r = await app.sb.from('cash_accounts').update({ is_default: false }).in('id', others); if (r.error) app.toast(X.explain(r.error), true); }
+          }
+          m.close(); app.toast(edit ? 'Compte modifié.' : 'Compte créé. Utilisez « Apport » pour y mettre son solde de départ.');
+          st.sel = saved?.id || st.sel; st.account = st.sel; refresh();
+        };
+      }
+      function removeAccount(a) {
+        const n = counts ? (counts[a.id] || 0) : null, bal = Number(a.current_balance || 0);
+        if (n === null) return app.toast('Impossible de vérifier les mouvements de ce compte pour le moment. Réessayez avec Internet.', true);
+        if (n > 0 || Math.abs(bal) >= 1) {
+          const m = X.modal('Ce compte ne peut pas être supprimé', `<p>${esc(cleanTxt(a.name))} a ${n > 0 ? `${n} mouvement${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''}` : `un solde de ${esc(sign(bal))}`}. Le supprimer effacerait une partie de votre historique et fausserait vos comptes.</p><p class="muted">Vous pouvez le désactiver : il ne reçoit plus de paiements, mais son historique reste consultable.</p>`,
+            `<button type="button" class="btn light" data-close>Fermer</button>${a.is_active ? '<button type="button" class="btn primary" data-off>Désactiver le compte</button>' : ''}`);
+          m.el.querySelector('[data-off]')?.addEventListener('click', async () => { const { error } = await app.sb.from('cash_accounts').update({ is_active: false, is_default: false }).eq('id', a.id); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Compte désactivé.'); refresh(); });
+          return;
+        }
+        const m = X.modal('Supprimer ce compte ?', `<p>${esc(cleanTxt(a.name))} n’a aucun mouvement et son solde est à 0 FCFA. Il sera supprimé définitivement.</p>`,
+          '<button type="button" class="btn light" data-close>Annuler</button><button type="button" class="btn danger" data-yes>Supprimer définitivement</button>');
+        m.el.querySelector('[data-yes]').addEventListener('click', async () => { const { error } = await app.sb.from('cash_accounts').delete().eq('id', a.id); if (error) return app.toast(X.explain(error), true); m.close(); app.toast('Compte supprimé.'); st.sel = ''; refresh(); });
+      }
+      host.querySelector('#trNew')?.addEventListener('click', () => accountForm(null));
       host.querySelector('#trMove')?.addEventListener('click', () => move('contribution', accounts.find(a => a.id === st.sel && a.is_active) || accounts.find(a => a.is_active)));
       host.querySelector('#trAcc').onchange = e => { st.account = e.target.value; if (st.account && st.account !== st.sel) return select(st.account, true); loadTx(); };
       host.querySelector('#trDays').onchange = e => { st.days = +e.target.value; loadTx(); };
