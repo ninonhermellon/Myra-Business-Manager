@@ -111,8 +111,8 @@
           <div class="tc-d-bal"><span>Solde actuel</span><b class="tc-amt${bal < 0 ? ' neg' : ''}">${sign(bal)}</b></div>
           ${bal < 0 ? '<p class="tc-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Solde négatif : enregistrez un apport ou faites un rapprochement.</p>' : ''}
           <div class="tc-d-stats">
-            <div><span>Entrées ${year}</span><b class="tc-amt in">${money(inn)}</b></div>
-            <div><span>Sorties ${year}</span><b class="tc-amt out">${money(out)}</b></div>
+            <div><span>Entrées ${year}</span><b class="tc-amt${inn > 0 ? ' in' : ''}">${money(inn)}</b></div>
+            <div><span>Sorties ${year}</span><b class="tc-amt${out > 0 ? ' out' : ''}">${money(out)}</b></div>
             <div><span>Mouvements ${year}</span><b>${mine.length}</b></div>
             <div><span>Solde de départ</span><b class="tc-amt">${sign(Number(a.opening_balance || 0))}</b></div>
           </div>

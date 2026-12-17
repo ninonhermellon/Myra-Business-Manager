@@ -4771,6 +4771,7 @@ th{font-size:11.5px}
 @media (max-width:760px){
   .tc-root{gap:14px}
   .tc-card{flex-basis:min(330px,84vw);padding:16px 18px}
+  .tc-cards{margin:-12px -14px -18px;padding:12px 14px 30px;scroll-padding:0 14px}
   .tc-d-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tc-d-info{grid-template-columns:1fr;gap:8px}
   .tc-d-info div{flex-direction:row;justify-content:space-between}
