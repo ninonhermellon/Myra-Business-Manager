@@ -4488,3 +4488,5 @@ th{font-size:11.5px}
   .av-list-tools{width:100%}.av-list-tools select{flex:1}
   .av-f-c{flex-direction:column;align-items:flex-start}
 }
+.av-f-row .field small.muted,.av-f-crit summary small{display:inline;margin-left:4px;font-weight:500}
+.av-f-sw .pm-sw{justify-content:flex-start;gap:14px}.av-f-sw .pm-sw>span{flex:1;min-width:0}
