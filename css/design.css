@@ -235,3 +235,45 @@
 /* ---------- 13. Mode sombre : on laisse l'inversion existante agir ---------- */
 /* Barre du haut : sélecteur de période compact pour laisser la place au reste */
 #appView .topbar .period-tabs>button{min-height:34px!important;padding:0 12px!important;font-size:12.5px!important}
+
+/* ---------- 14. Menu du compte (avatar) : blocs regroupés, déconnexion à part ---------- */
+.am-menu{border-radius:24px!important;padding:10px!important;box-shadow:var(--ds-sh-pop)!important;border-color:var(--ds-line)!important}
+.am-menu .am-head{padding:8px 8px 14px!important;border-bottom:1px solid var(--ds-line-2);margin-bottom:10px}
+.am-menu .am-av{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ds-gold)}
+.am-menu .am-theme{margin:0 0 10px!important;border-radius:999px!important;background:#edf2ee!important}
+.am-menu .am-theme button{border-radius:999px!important}
+.am-menu .am-theme button.on{background:var(--ds-brand-dark)!important;color:#fff!important}
+.am-menu .am-group{border:0!important;background:#f5f8f5;border-radius:18px;padding:4px!important;margin:0 0 8px}
+.am-menu [role=menuitem]{border-radius:14px!important;padding:8px 10px!important}
+.am-menu [role=menuitem]:hover,.am-menu [role=menuitem]:focus-visible{background:#fff!important;box-shadow:0 1px 3px rgba(16,40,16,.08)}
+.am-menu .am-ico{background:#fff!important;border:1px solid var(--ds-line-2)}
+.am-menu .am-group:has([data-go="__logout"]){background:var(--ds-bad-bg)}
+.am-menu [data-go="__logout"] .am-ico{background:#fff!important;border-color:var(--ds-bad-line)}
+.am-menu .am-foot{border-top:0!important}
+
+/* ---------- 15. Réglages en cartes (icône en tuile douce, texte, interrupteur ou bouton) ---------- */
+#appView .card .m-row:not(:is(.acx,.fn-root,.tc-root) *),#modalRoot .m-row:not(:is(.acx,.fn-root,.tc-root) *){
+  min-height:68px;padding:12px 14px!important;margin:0 0 8px;border:1px solid var(--ds-line-2)!important;border-radius:18px!important;background:#fff!important;
+  box-shadow:0 1px 2px rgba(16,40,16,.03)!important;transition:border-color .15s,box-shadow .15s,background-color .15s}
+#appView .card .m-row:not(:is(.acx,.fn-root,.tc-root) *):last-child{margin-bottom:0}
+#appView .card :is(button,a).m-row:not(:is(.acx,.fn-root,.tc-root) *):hover{border-color:var(--ds-brand-line)!important;box-shadow:0 6px 18px rgba(16,40,16,.06)!important}
+#appView .m-row .m-txt b{font:650 14.5px/1.3 'DM Sans',sans-serif;color:var(--ds-ink)}
+#appView .m-row .m-txt small{color:var(--ds-mute);font-size:12.5px;line-height:1.45}
+#appView .m-row .m-chev{color:var(--ds-faint)}
+:is(#appView,#modalRoot) .m-ico:not(:is(.acx,.fn-root,.tc-root) *){width:42px!important;height:42px!important;border-radius:14px!important;display:grid!important;place-items:center;flex:none;
+  background:var(--ds-brand-soft)!important;color:var(--ds-brand)!important;border:1px solid #d9e9d9;box-shadow:none!important}
+:is(#appView,#modalRoot) .m-ico.i-amber:not(:is(.acx,.fn-root,.tc-root) *){background:#fff4e2!important;color:#c77a06!important;border-color:#f7e0b8}
+:is(#appView,#modalRoot) .m-ico.i-red:not(:is(.acx,.fn-root,.tc-root) *){background:#fdeeec!important;color:#c0392b!important;border-color:#f6d2cd}
+:is(#appView,#modalRoot) .m-ico.i-blue:not(:is(.acx,.fn-root,.tc-root) *){background:#eaf2fc!important;color:#1d5fa8!important;border-color:#cfe0f5}
+:is(#appView,#modalRoot) .m-ico.i-purple:not(:is(.acx,.fn-root,.tc-root) *){background:#f3eefc!important;color:#6b46c1!important;border-color:#e2d8f7}
+:is(#appView,#modalRoot) .m-ico i{color:inherit!important}
+#appView .st-tile{border-radius:18px!important;border:1px solid var(--ds-line-2)!important;padding:14px!important;box-shadow:0 1px 2px rgba(16,40,16,.03)}
+#appView .st-tile:hover{border-color:var(--ds-brand-line)!important;box-shadow:0 6px 18px rgba(16,40,16,.06)}
+/* Rubriques de la page Paramètres */
+#appView .st-nav{display:flex;flex-wrap:wrap;gap:6px;padding:4px;border-radius:999px;background:#edf2ee;width:max-content;max-width:100%}
+#appView .st-nav a{padding:9px 16px;border-radius:999px;color:var(--ds-ink-2);font:600 13px/1 'DM Sans',sans-serif;text-decoration:none}
+#appView .st-nav a:hover{background:#fff;color:var(--ds-brand)}
+/* Choix « client enregistré / nouveau client » */
+#modalRoot .cpk-tabs,#appView .cpk-tabs{border-radius:999px!important;background:#edf2ee!important;padding:4px!important}
+#modalRoot .cpk-tabs [role=tab],#appView .cpk-tabs [role=tab]{border-radius:999px!important}
+#modalRoot .cpk-tabs [role=tab][aria-selected="true"],#appView .cpk-tabs [role=tab][aria-selected="true"]{background:var(--ds-brand-dark)!important;color:#fff!important}
