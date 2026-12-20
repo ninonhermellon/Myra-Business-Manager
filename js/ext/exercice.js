@@ -77,18 +77,18 @@
       const y = fy.year, s = ST[fy.status] || ST.open, accounts = fy.accounts || [], t = fy.totals || {};
       const endLabel = fy.status === 'open' ? 'aujourd’hui' : 'au ' + day(y);
       const notice = fy.status === 'open'
-        ? `<p class="ext-alert info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><b>Exercice ${y} en cours</b><small>Le 1er janvier ${y + 1} à minuit, l’exercice ${y} sera clôturé et verrouillé automatiquement, et l’exercice ${y + 1} s’ouvrira avec le solde de chaque compte au ${day(y)}. Saisissez toutes les pièces datées de ${y} avant cette heure là : ensuite, une correction se fera sur ${y + 1}.</small></span></p>`
+        ? `<p class="ext-alert info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><b>Exercice ${y} en cours</b><small>Le 1er janvier ${y + 1} à minuit, l’exercice ${y} sera clôturé et verrouillé automatiquement, sauf si un inventaire est encore ouvert ou une vente en brouillon : il passera alors « en clôture » et vous le verrouillerez ici d’un bouton, une fois ce point réglé. L’exercice ${y + 1} s’ouvrira avec le solde de chaque compte au ${day(y)}. Saisissez toutes les pièces datées de ${y} avant cette heure là : ensuite, une correction se fera sur ${y + 1}.</small></span></p>`
         : fy.status === 'closing'
-          ? `<p class="ext-alert warn"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b>Exercice ${y} en clôture</b><small>La clôture automatique de minuit n’a pas pu se faire. Les opérations datées de ${y} restent modifiables jusqu’à ce que vous clôturiez l’exercice.</small></span>${fy.can_close ? `<button type="button" class="btn primary sm" id="fyClose"><i class="fa-solid fa-lock"></i> Clôturer ${y}</button>` : ''}</p>`
+          ? `<p class="ext-alert warn"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b>Exercice ${y} en clôture</b><small>La clôture automatique de minuit attend : un inventaire ouvert ou une vente en brouillon la bloque encore, voir la liste plus bas. Les opérations datées de ${y} restent modifiables jusqu’à ce que vous clôturiez l’exercice.</small></span>${fy.can_close ? `<button type="button" class="btn primary sm" id="fyClose"><i class="fa-solid fa-lock"></i> Clôturer ${y}</button>` : ''}</p>`
           : `<p class="ext-alert info"><i class="fa-solid fa-lock" aria-hidden="true"></i><span><b>Exercice ${y} clôturé${fy.closed_at ? ' le ' + fdate(fy.closed_at) : ''}${fy.closed_by ? ' par ' + esc(fy.closed_by) : ' automatiquement'}</b><small>Ses chiffres sont figés. Plus aucune opération datée de ${y} ne peut être ajoutée, modifiée ou supprimée ; une correction se fait sur l’exercice en cours.</small></span></p>`;
 
-      body.innerHTML = notice + (fy.status === 'open' ? '<div id="fyChecks"></div>' : '')
+      body.innerHTML = notice + (fy.status === 'open' || fy.status === 'closing' ? '<div id="fyChecks"></div>' : '')
         + X.kpis([['fa-arrow-right-to-bracket', 'Solde reporté au 1er janvier', sign(fy.carried_total), y > 2026 ? 'report à nouveau de ' + (y - 1) : 'premier exercice suivi', 'k-blue'],
           ['fa-arrow-down', 'Entrées de l’exercice', money(fy.in_total), 'tous comptes', 'k-green'],
           ['fa-arrow-up', 'Sorties de l’exercice', money(fy.out_total), 'tous comptes', 'k-amber'],
           ['fa-vault', 'Solde ' + endLabel, sign(fy.balance_total), fy.status === 'open' ? 'trésorerie actuelle' : 'reporté sur ' + (y + 1), Number(fy.balance_total) < 0 ? 'k-pink' : 'k-green']])
-        + X.kpis([['fa-cash-register', 'Ventes de l’exercice', money(t.sales), (t.sales_count || 0) + ' vente(s)', 'k-blue'],
-          ['fa-receipt', 'Dépenses de l’exercice', money(t.expenses), (t.expenses_count || 0) + ' dépense(s)', 'k-amber'],
+        + X.kpis([['fa-cash-register', 'Ventes de l’exercice', money(t.sales), (t.sales_count || 0) + ((t.sales_count || 0) > 1 ? ' ventes' : ' vente'), 'k-blue'],
+          ['fa-receipt', 'Dépenses de l’exercice', money(t.expenses), (t.expenses_count || 0) + ((t.expenses_count || 0) > 1 ? ' dépenses' : ' dépense'), 'k-amber'],
           ['fa-hand-holding-dollar', 'Reste dû par les clients', money(fy.receivables), fy.status === 'open' ? 'aujourd’hui, toutes années' : 'au ' + day(y) + ', encaissable ensuite', 'k-pink'],
           ...(fy.result == null ? [] : [['fa-scale-balanced', Number(fy.result) >= 0 ? 'Bénéfice comptable' : 'Perte comptable', money(Math.abs(Number(fy.result))), 'produits moins charges', Number(fy.result) >= 0 ? 'k-green' : 'k-pink']])])
         + `<section class="card"><div class="card-head"><h3><i class="fa-solid fa-wallet"></i> Comptes</h3><span class="tm-state ${s[1]}">${s[0]}</span></div>`
@@ -96,7 +96,7 @@
         + '</section>'
         + `<p class="muted small">Rien n’est effacé d’un exercice à l’autre : l’historique reste consultable ici, dans Trésorerie et dans Comptabilité (période « Exercice ${y} »). Les ventes à crédit d’un exercice restent encaissables l’année suivante, et les factures sont numérotées par année.</p>`;
 
-      if (fy.status === 'open') closingChecks(app, y, body.querySelector('#fyChecks'));
+      if (fy.status === 'open' || fy.status === 'closing') closingChecks(app, y, body.querySelector('#fyChecks'));
       host.querySelector('#fyPdf').onclick = () => X.printDoc({ title: 'Exercice ' + y, kicker: 'Exercice comptable', subtitle: `Du 01/01/${y} au ${day(y)}, ${s[0].toLowerCase()}`, wide: true,
         blocks: [['Solde reporté', sign(fy.carried_total)], ['Entrées', money(fy.in_total)], ['Sorties', money(fy.out_total)], ['Solde ' + endLabel, sign(fy.balance_total)]],
         sections: [{ title: 'Comptes', table: { head: ['Compte', 'Solde de départ', 'Entrées', 'Sorties', 'Solde'], align: ['', 'r', 'r', 'r', 'r'], rows: accounts.map(a => [a.name, sign(Number(a.carried) + Number(a.opening || 0)), money(a.in), money(a.out), sign(a.balance)]) } },

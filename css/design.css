@@ -350,3 +350,14 @@ html.theme-dark .scan-torch{filter:invert(1) hue-rotate(180deg)}
   /* Profil : le bouton « Enregistrer les modifications » passe à la ligne au lieu de dépasser */
   #appView .profile-form .actions .btn{white-space:normal;max-width:100%;text-align:center}
 }
+
+/* ---------- V95 : finitions relevées à l'analyse du 20/12 ---------- */
+/* Ordinateur : sur le tableau de bord, les onglets de période ne s'affichent qu'une fois (dans la barre du haut) */
+@media (min-width:1360px){body[data-page="dashboard"] #appView .period-tabs.in-page{display:none!important}}
+/* Liste des exercices : « en cours » reste en minuscules (la majuscule automatique sert aux noms de mois) */
+#fyYear{text-transform:none}
+/* Téléphone : « Installer » devient un bouton rond pour laisser la place au titre de l'écran */
+@media (max-width:760px){
+  #appView .topbar #installAppBtn{font-size:0!important;width:40px!important;min-width:40px!important;height:40px;padding:0!important;justify-content:center!important;border-radius:50%!important}
+  #appView .topbar #installAppBtn i{font-size:15px;margin:0!important}
+}

@@ -34,7 +34,7 @@
   };
   const longDate = iso => { const d = new Date(iso); const t = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1) + ' à ' + hm(d); };
   const dayLabel = iso => {
-    const d = new Date(iso), t = new Date(); const k = x => x.toISOString().slice(0, 10);
+    const d = new Date(iso), t = new Date(); const k = x => new Date(x.getTime() - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     const y = new Date(t); y.setDate(t.getDate() - 1);
     if (k(d) === k(t)) return 'Aujourd’hui'; if (k(d) === k(y)) return 'Hier'; const w = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return w.charAt(0).toUpperCase() + w.slice(1);
   };
