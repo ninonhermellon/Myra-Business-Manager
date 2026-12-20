@@ -79,3 +79,4 @@
 html body #appView .m-explore .m-row .m-ico,html body #appView .m-explore .m-row .m-ico[class*="i-"]{background:#EAF1E9!important;color:#054D05!important;border:0!important}
 html body :is(#appView,#modalRoot) :is(.m-ico,.am-ico,.kpi-ico,.qa-ico,.mc-ico):is(.i-blue,.i-purple,.i-violet,.i-pink,.k-blue,.k-pink){background:#EAF1E9!important;color:#054D05!important;border-color:#D5E3D4!important}
 @media (max-width:860px){#appView .kpi-row .kpi:last-child{grid-column:1/-1}}
+#appView .sidebar .nav-section .nav-group{text-transform:none!important;letter-spacing:0!important;font:600 12px/1.2 'DM Sans',sans-serif!important;color:#6f7d73!important}
