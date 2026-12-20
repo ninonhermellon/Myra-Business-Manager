@@ -63,7 +63,7 @@
       try { localStorage.setItem('myra_last_email', email); } catch (_) { }
     } catch (err) {
       msg('Envoi impossible : vérifiez votre accès Internet.', 'error');
-    } finally { btn.disabled = false; btn.classList.remove('loading'); if (label) label.textContent = 'Recevoir le lien'; }
+    } finally { btn.disabled = false; btn.classList.remove('loading'); if (label) label.textContent = 'Envoyer le lien'; }
   });
 
   /* ---------- Choix du nouveau mot de passe ---------- */
