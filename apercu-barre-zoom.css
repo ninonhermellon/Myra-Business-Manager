@@ -1,0 +1,13 @@
+/* Aperçu uniquement (branche d'aperçu, jamais en production) */
+body{margin:0;background:var(--m-bg,#f4f6f2)}
+.app{display:block;min-height:100vh}
+.main{margin:0!important;padding:0!important}
+.content{padding:16px 14px 120px;max-width:720px;margin:0 auto}
+.apz-note{display:flex;flex-direction:column;gap:6px;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:#eaf3e8;color:#1f3b1f;font-size:14px;line-height:1.5}
+.apz-note b{font-family:Manrope,sans-serif;font-size:15px;color:#033102}
+.apz-note a{color:#054D05;font-weight:700}
+.apz-note.avant{background:#fbefe3}
+.profile-form h3,.apz-fill h3{margin:0 0 18px;color:var(--green,#033102);font-family:Manrope,sans-serif}
+.apz-fill{margin-top:16px}
+.apz-fill p{margin:0 0 14px;color:#4c5a50;line-height:1.6}
+@media (min-width:761px){.apz-note::after{content:"Ouvrez cette page sur votre téléphone : la barre du bas n’apparaît que sur petit écran.";font-size:13px;color:#7a4a12}}
