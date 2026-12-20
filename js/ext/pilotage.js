@@ -104,7 +104,7 @@
       const g = await goalProgress(A(), monthStart()); if (!g.goal?.sales_target) return;
       const p = Math.min(100, Math.round(g.ca / g.goal.sales_target * 100));
       const el = document.createElement('button'); el.type = 'button'; el.className = 'ext-alert goal';
-      el.innerHTML = `<i class="fa-solid fa-bullseye" aria-hidden="true"></i><span><b>Objectif du mois : ${p} %</b><small>${money(g.ca)} sur ${money(g.goal.sales_target)}${g.goal.new_customers_target ? `, ${g.newCustomers}/${g.goal.new_customers_target} nouveaux clients` : ''}</small><span class="ext-bar big ${p >= 100 ? 'ok' : ''}"><i style="width:${p}%"></i></span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>`;
+      el.innerHTML = `<i class="fa-solid fa-bullseye" aria-hidden="true"></i><span><b>Objectif du mois : ${p} %</b><small>${money(g.ca)} sur ${money(g.goal.sales_target)}${g.goal.new_customers_target ? `, ${g.newCustomers} nouveaux clients sur ${g.goal.new_customers_target}` : ''}</small><span class="ext-bar big ${p >= 100 ? 'ok' : ''}"><i style="width:${p}%"></i></span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>`;
       el.onclick = () => A().navigate('goals'); slot.prepend(el);
     } catch (_) { /* module non activé */ }
   });

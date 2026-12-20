@@ -28,7 +28,7 @@
   }
 
   function summary(s, total) {
-    if (!s || !s.count) return '<div class="rv-empty"><b>Pas encore d’avis</b><span>Soyez la première personne à donner votre avis !</span></div>';
+    if (!s || !s.count) return '<div class="rv-empty"><b>Pas encore d’avis</b><span>Soyez la première personne à donner votre avis.</span></div>';
     const bars = [5, 4, 3, 2, 1].map(n => { const c = Number(s.stars?.[n] || 0); return `<div class="rv-bar"><span>${n}★</span><i><b style="width:${s.count ? Math.round(c / s.count * 100) : 0}%"></b></i><em>${c}</em></div>`; }).join('');
     const crit = CRITERIA.filter(([k]) => s[k] != null).map(([k]) => `<div class="rv-c"><span>${SHORT[k]}</span>${stars(s[k], 'sm')}<b>${Number(s[k]).toFixed(1)}</b></div>`).join('');
     return `<div class="rv-sum"><div class="rv-big"><b>${Number(s.rating).toFixed(1)}</b>${stars(s.rating)}<small>${s.count} avis</small></div><div class="rv-bars">${bars}</div></div>${crit ? `<div class="rv-crits">${crit}</div>` : ''}`;
