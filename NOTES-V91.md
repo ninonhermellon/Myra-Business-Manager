@@ -15,6 +15,6 @@ Aucune donnée touchée par le code. Deux changements de base préparés, appliq
 4. Liste de contrôle avant la clôture (js/ext/exercice.js, css/design.css)
    - En tête de Exercices comptables (exercice ouvert) : ventes saisies, reçus des dépenses, ventes soldées, commandes en cours, inventaire de fin d'année. Lecture seule, bouton vers l'écran concerné.
 5. Mentions légales (js/public/legal.js) : les lignes vides ne sont plus affichées (plus de « Non renseigné »).
-6. Finitions : numéro affiché « 06 900 70 22 » en pied de page, bandeau et mentions légales (le lien garde le +242).
+6. Finitions : numéro affiché « 06 900 70 22 » en pied de page (boutique et autres pages), bandeau et mentions légales (le lien garde le +242).
    Texte de livraison : supabase/myra_v91_textes.sql remplace « Frais de livraison confirmés par WhatsApp. » (réglage en base).
 sw.js v85.

@@ -4,6 +4,9 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* V57 : lien d'appel au format international (+242), comme les liens WhatsApp ; le numéro affiché ne change pas */
   const telIntl = p => { const d = String(p || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d : d.startsWith('00') ? '+' + d.slice(2) : d.startsWith('242') ? '+' + d : '+242' + d; };
+  /* V91 : numéro affiché à la congolaise (06 900 70 22), le lien garde le format international */
+  const phoneFr = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('242') && d.length === 12) d = d.slice(3);
+    return d.length === 9 ? `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7)}` : String(ph || ''); };
   const waNum = phone => { let d = String(phone || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); else if (!d.startsWith('242') && (d.startsWith('0') || d.length <= 9)) d = '242' + d; return d; };
   const page = document.body.dataset.page || '';
   const top = document.getElementById('siteTop'), foot = document.getElementById('siteFoot');
@@ -32,7 +35,7 @@
     const link = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Bonjour Les saveurs de Myra')}` : '';
     document.querySelectorAll('.js-wa').forEach(e => { if (link) { e.href = link; e.hidden = false; } });
     document.querySelectorAll('.js-wa-link').forEach(e => { if (link) e.href = link; else e.closest('li')?.remove(); });
-    document.querySelectorAll('.js-contact').forEach(ul => { ul.innerHTML = [c.phone && `<li><a href="tel:${esc(telIntl(c.phone))}"><i class="fa-solid fa-phone" aria-hidden="true"></i>${esc(c.phone)}</a></li>`, link && `<li><a href="${esc(link)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>WhatsApp</a></li>`, c.email && `<li><a href="mailto:${esc(c.email)}"><i class="fa-regular fa-envelope" aria-hidden="true"></i>${esc(c.email)}</a></li>`, c.address && !/@/.test(c.address) && `<li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>${esc(c.address)}</li>`, s.hours && `<li><i class="fa-regular fa-clock" aria-hidden="true"></i>${esc(s.hours)}</li>`].filter(Boolean).join(''); });
+    document.querySelectorAll('.js-contact').forEach(ul => { ul.innerHTML = [c.phone && `<li><a href="tel:${esc(telIntl(c.phone))}"><i class="fa-solid fa-phone" aria-hidden="true"></i>${esc(phoneFr(c.phone))}</a></li>`, link && `<li><a href="${esc(link)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>WhatsApp</a></li>`, c.email && `<li><a href="mailto:${esc(c.email)}"><i class="fa-regular fa-envelope" aria-hidden="true"></i>${esc(c.email)}</a></li>`, c.address && !/@/.test(c.address) && `<li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>${esc(c.address)}</li>`, s.hours && `<li><i class="fa-regular fa-clock" aria-hidden="true"></i>${esc(s.hours)}</li>`].filter(Boolean).join(''); });
     document.querySelectorAll('.js-socials').forEach(box => { box.innerHTML = [['facebook', 'fa-facebook-f', 'Facebook'], ['instagram', 'fa-instagram', 'Instagram'], ['tiktok', 'fa-tiktok', 'TikTok']].filter(([k]) => /^https:\/\//.test(s[k] || '')).map(([k, i, l]) => `<a href="${esc(s[k])}" target="_blank" rel="noopener" aria-label="${l}"><i class="fa-brands ${i}" aria-hidden="true"></i></a>`).join('') + (link ? `<a href="${esc(link)}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>` : ''); });
     window.MyraSite = { wa, link, company: c, shop: s };
     document.dispatchEvent(new CustomEvent('myra:site', { detail: window.MyraSite }));
