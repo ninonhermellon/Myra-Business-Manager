@@ -1137,3 +1137,25 @@ button.tz:focus-visible{outline:2px solid var(--tz-pill);outline-offset:3px}
 }
 @media (max-width:380px){.tz{padding:16px 14px 14px;gap:12px}.tz-ico{width:42px;height:42px}.tz-head b,.tz-fee{font-size:15.5px}}
 @media (prefers-reduced-motion:reduce){.tz,.tz-btn{transition:none}button.tz:hover{transform:none}}
+
+/* V91 : offre de Noël (pack prêt à ajouter, progression dans le panier) et commande par WhatsApp */
+.bq .pack{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px;padding:10px 12px;border-radius:14px;background:#FFF6E6;border:1px solid #F3D9A6;color:#3A2A08}
+.bq .pack-t{display:flex;align-items:flex-start;gap:9px;min-width:0;font-size:13.5px;line-height:1.35}
+.bq .pack-t>i{color:#CA1704;margin-top:2px}
+.bq .pack-t small{display:block;font-size:12.5px;color:#5B4A2A}
+.bq .pack-t s{opacity:.7}
+.bq .pack-add{flex:none;border:0;border-radius:999px;padding:8px 12px;font:600 13px/1.1 var(--body,inherit);background:var(--bq-green,#033102);color:#fff;cursor:pointer;white-space:nowrap}
+.bq .pack-add:hover{background:#054D05}
+.bq .pack-add:focus-visible{outline:3px solid #E49B12;outline-offset:2px}
+.bq .card .pack{margin:6px 0 10px;position:relative;z-index:2}
+.bq .deal{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#FFF6E6;border:1px solid #F3D9A6;font-size:13.5px;line-height:1.4;color:#3A2A08}
+.bq .deal>i{color:#CA1704}
+.bq .deal>span{flex:1;min-width:0}
+.bq .deal.ok{background:#EEF6EE;border-color:#CFE3CF;color:#1F411F}
+.bq .deal.ok>i{color:#054D05}
+.bq .wa-order{margin:4px 0 12px;display:grid;gap:6px}
+.bq .wa-order small{font-size:12.5px;color:var(--bq-muted,#5B675F);text-align:center;line-height:1.4}
+#waForm{display:grid;gap:2px}
+#waForm .btn{margin-top:6px}
+#waForm select{width:100%}
+@media (max-width:420px){.bq .pack,.bq .deal{flex-wrap:wrap}.bq .pack-add{width:100%}}

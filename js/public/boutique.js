@@ -65,6 +65,9 @@
   const thumb = (p, cls = '') => p.image ? `<img class="${cls}" src="${esc(p.image)}"${srcsetOf(p.image, cls)} width="360" height="360" alt="${esc(p.name)}" loading="lazy" decoding="async" data-cls="${cls}">` : `<span class="ph ${cls}"><i class="fa-solid fa-bowl-food" aria-hidden="true"></i></span>`;
   document.addEventListener('error', e => { const img = e.target; if (img.tagName === 'IMG' && img.dataset.cls !== undefined) { const s = document.createElement('span'); s.className = 'ph ' + img.dataset.cls; s.innerHTML = '<i class="fa-solid fa-bowl-food" aria-hidden="true"></i>'; img.replaceWith(s); } }, true);
   const waLink = text => S.wa ? `https://wa.me/${S.wa}?text=${encodeURIComponent(text)}` : '';
+  /* V91 : numéro affiché à la congolaise (06 900 70 22), le lien d'appel garde le format international */
+  const phoneFr = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('242') && d.length === 12) d = d.slice(3);
+    return d.length === 9 ? `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7)}` : String(ph || ''); };
   /* V51 : poids net lu dans le nom du produit (« Marinade Universelle 500g » → 500 g), disponibilité et autres formats */
   const WEIGHT = /(\d+(?:[.,]\d+)?)\s*(kg|g)\b/i;
   const weightOf = p => { const m = WEIGHT.exec(p?.name || ''); return m ? `${m[1].replace('.', ',')} ${m[2].toLowerCase()}` : ''; };
@@ -150,6 +153,7 @@
         <h2>${esc(p.name)}</h2>
         ${p.reviews ? `<p class="pd-rate">${stars(p.rating)} <span>${Number(p.rating).toFixed(1)}, ${p.reviews} avis</span></p>` : ''}
         <p class="pd-price">${money(p.price)}<small>${unitLabel(p)}</small></p>
+        ${packHtml(p)}
         ${metaHtml(p, 'pd-meta')}
         ${formatsOf(p).length > 1 ? `<div class="pd-formats" role="group" aria-label="Formats"><span>Choisissez votre format</span><div class="opts">${formatsOf(p).map(x => `<button type="button" data-fmt="${esc(x.id)}" class="opt ${x.id === p.id ? 'on' : ''}" aria-pressed="${x.id === p.id}"><span class="opt-ico">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : '<i class="fa-solid fa-jar" aria-hidden="true"></i>'}</span><span class="opt-txt"><span class="opt-t"><b>${esc(weightOf(x))}</b></span><small>${x.available ? 'Disponible' : 'Sur commande'}</small><span class="opt-price">${money(x.price)}</span></span>${pick}</button>`).join('')}</div></div>` : ''}
         ${p.available ? '' : '<p class="pd-note"><i class="fa-solid fa-clock" aria-hidden="true"></i> Préparé sur commande : nous vous confirmons le délai par téléphone.</p>'}
@@ -166,6 +170,7 @@
           </div></div>` : `<div class="pd-bar"><a class="btn btn-green full" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a></div>`}
       </div>`, 'pd');
     bindGallery(el); el.querySelector('#pdCart').onclick = openCart;
+    el.querySelectorAll('[data-pack]').forEach(b => b.onclick = () => { addPack(b.dataset.pack, Number(b.dataset.n)); openCart(); });
     el.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { if (b.dataset.fmt !== p.id) openProduct(b.dataset.fmt); });
     loadReviews(p, el);
     if (!open) return;
@@ -217,9 +222,14 @@
     const el = sheet(`${closeBtn}<h2 class="sh-title">Mon panier</h2><p class="sh-sub">${cartCount()} article${cartCount() > 1 ? 's' : ''}, vérifiez les quantités avant de commander</p>
       <div class="lines">${lines.map(l => `<div class="line" data-id="${esc(l.id)}">${thumb(l.p, 'ln-img')}<div class="ln-txt"><b>${esc(l.p.name)}</b><small>${money(l.p.price)}${unitLabel(l.p)}</small>${stepper(l.qty, l.id)}</div><div class="ln-end"><b class="ln-sum">${money(l.p.price * l.qty)}</b><button type="button" class="ln-del" data-del="${esc(l.id)}" aria-label="Retirer ${esc(l.p.name)}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></div></div>`).join('')}</div>
       <div class="sum"><span>Sous-total</span><b id="cartSum">${money(cartTotal())}</b></div>
+      <div id="cartDeal">${dealBox()}</div>
       <p class="hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> ${S.zones.length ? `Livraison : ${S.zones.map(z => `${esc(z.name)} ${money(z.fee)}`).join(', ')}${canPickup() ? ', ou retrait gratuit' : ''}${Number(S.shop.free_delivery_from) ? `, offerte dès ${money(S.shop.free_delivery_from)} d’achats` : ''}. <button type="button" class="linkish" id="seeTariffs">Voir les quartiers</button>` : 'Frais de livraison confirmés par téléphone.'}</p>
+      ${S.wa && S.shop.open !== false ? `<div class="wa-order"><button type="button" class="btn btn-line full" id="toWa"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander par WhatsApp</button><small>Indiquez votre nom et votre quartier : votre commande est enregistrée, puis WhatsApp s’ouvre avec tout le détail.</small></div>` : ''}
       <div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close>Continuer mes achats</button><button type="button" class="btn btn-green" id="toCheckout">Passer la commande <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>`, 'side');
-    bindStepper(el, (v, id) => { const l = S.cart.find(x => x.id === id); if (l) l.qty = v; saveCart(); const row = el.querySelector(`.line[data-id="${id}"]`); row.querySelector('.ln-sum').textContent = money(byId(id).price * v); el.querySelector('#cartSum').textContent = money(cartTotal()); });
+    const bindDeal = () => { const d = el.querySelector('#cartDeal'); d.innerHTML = dealBox(); d.querySelector('[data-dealadd]')?.addEventListener('click', b => { const t = b.currentTarget; addPack(t.dataset.dealadd, Number(t.dataset.n)); openCart(); }); };
+    bindDeal();
+    bindStepper(el, (v, id) => { const l = S.cart.find(x => x.id === id); if (l) l.qty = v; saveCart(); const row = el.querySelector(`.line[data-id="${id}"]`); row.querySelector('.ln-sum').textContent = money(byId(id).price * v); el.querySelector('#cartSum').textContent = money(cartTotal()); bindDeal(); });
+    el.querySelector('#toWa')?.addEventListener('click', openWaOrder);
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { S.cart = S.cart.filter(x => x.id !== b.dataset.del); saveCart(); openCart(); });
     el.querySelector('#toCheckout').onclick = openCheckout; el.querySelector('#seeTariffs')?.addEventListener('click', openTariffs);
   }
@@ -536,6 +546,66 @@
     };
   }
 
+  /* V91 : commande par WhatsApp. Beaucoup de clients préfèrent écrire sur WhatsApp : on leur demande juste le nom,
+     le téléphone, le quartier et un repère, la commande est enregistrée comme une commande de la boutique (elle arrive
+     dans la gestion, paiement à la livraison), puis le bouton ouvre WhatsApp avec le numéro et tout le détail. */
+  function openWaOrder() {
+    const lines = cartLines(); if (!lines.length) return openCart();
+    const me = store.get('myra_shop_me', {}), opened = Date.now();
+    const meOther = String(me.zone || '').startsWith('Autre');
+    const zoneSel = S.zones.length ? `<label class="fld"><span>Quartier *</span><select name="zone" required><option value="">Choisissez votre quartier</option>${S.zones.map(z => `<optgroup label="${esc(z.name)}, ${Number(z.fee) ? money(z.fee) : 'livraison offerte'}">${(z.areas || []).slice().sort((a, b) => a.localeCompare(b, 'fr')).map(a => `<option value="${esc(a)}" ${!meOther && norm(me.zone) === norm(a) ? 'selected' : ''}>${esc(a)}</option>`).join('')}</optgroup>`).join('')}<option value="__other" ${meOther ? 'selected' : ''}>Mon quartier n’est pas dans la liste</option></select></label>
+        <label class="fld" id="waOther" ${meOther ? '' : 'hidden'}><span>Nom de votre quartier *</span><input name="other" maxlength="60" value="${esc(meOther ? String(me.zone).replace(/^Autre\s*:\s*/, '') : '')}" placeholder="Ex. : Djiri"></label>
+        <p class="zone-fee" id="waFee" aria-live="polite" hidden></p>`
+      : `<label class="fld"><span>Quartier *</span><input name="other" maxlength="60" required value="${esc(me.zone || '')}" placeholder="Ex. : Moungali"></label>`;
+    const el = sheet(`${closeBtn}<h2 class="sh-title">Commander par WhatsApp</h2><p class="sh-sub">${cartCount()} article${cartCount() > 1 ? 's' : ''}, ${money(cartTotal())}. Paiement à la livraison.</p>
+      <form id="waForm" novalidate><div class="hp" aria-hidden="true"><label>Ne pas remplir ce champ<input name="site_web" tabindex="-1" autocomplete="off"></label></div>
+        <label class="fld"><span>Nom complet *</span><input name="name" autocomplete="name" required maxlength="120" value="${esc(me.name || '')}" placeholder="Ex. : Grâce Mabiala"></label>
+        <label class="fld"><span>Téléphone *</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(me.phone || '')}" placeholder="06 123 45 67"></label>
+        ${zoneSel}
+        <label class="fld"><span>Adresse ou repère *</span><input name="address" autocomplete="street-address" required maxlength="300" value="${esc(me.address || '')}" placeholder="N°, rue, repère (ex. : près de l’église…)"></label>
+        ${dealBox(false)}
+        <p class="form-err" id="waErr" role="alert" hidden></p>
+        <button type="submit" class="btn btn-wa full" id="waSend"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Continuer sur WhatsApp</button>
+        <button type="button" class="btn btn-ghost full" id="waBack">Retour au panier</button>
+      </form>`, 'side');
+    const f = el.querySelector('#waForm'), err = el.querySelector('#waErr');
+    const zoneVal = () => { const z = f.elements.zone?.value ?? '__other'; return z === '__other' ? (S.zones.length ? 'Autre : ' : '') + (f.elements.other?.value || '').trim() : z; };
+    const paintFee = () => { const b = el.querySelector('#waFee'); if (!b) return; const z = f.elements.zone.value; el.querySelector('#waOther').hidden = z !== '__other';
+      const fee = z && z !== '__other' ? zoneFee(z) : null; b.hidden = !z; b.textContent = z === '__other' ? 'Frais de livraison confirmés par téléphone.' : fee === 0 ? 'Livraison offerte.' : fee != null ? `Livraison : ${money(fee)}, à régler au livreur.` : ''; };
+    f.elements.zone?.addEventListener('change', paintFee); paintFee();
+    el.querySelector('#waBack').onclick = openCart;
+    f.addEventListener('input', () => { err.hidden = true; f.querySelectorAll('.bad').forEach(x => x.classList.remove('bad')); });
+    const bad = (name, msg) => { const i = f.elements[name]; i?.closest('.fld')?.classList.add('bad'); err.textContent = msg; err.hidden = false; i?.focus(); };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(f)), digits = String(v.phone || '').replace(/\D/g, '');
+      if ((v.name || '').trim().length < 2) return bad('name', 'Indiquez votre nom.');
+      if (digits.length < 8 || digits.length > 15) return bad('phone', 'Numéro de téléphone invalide.');
+      if (S.zones.length && !f.elements.zone.value) return bad('zone', 'Choisissez votre quartier.');
+      if ((!S.zones.length || f.elements.zone.value === '__other') && (v.other || '').trim().length < 2) return bad('other', 'Indiquez le nom de votre quartier.');
+      if ((v.address || '').trim().length < 3) return bad('address', 'Indiquez une adresse ou un repère.');
+      if ((v.site_web || '').trim()) return bad('name', 'La commande n’a pas pu être envoyée. Écrivez-nous sur WhatsApp.');
+      if (Date.now() - opened < 3000) { err.textContent = 'Vérifiez vos informations, puis appuyez de nouveau sur le bouton.'; err.hidden = false; return; }
+      const btn = el.querySelector('#waSend'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Enregistrement…';
+      const items = cartLines().map(l => ({ product_id: l.id, quantity: l.qty })), pr = dealPromo();
+      const args = { p_name: v.name.trim(), p_phone: v.phone.trim(), p_whatsapp: '', p_address: v.address.trim(), p_zone: zoneVal(), p_delivery_date: null, p_notes: 'Commande envoyée par WhatsApp', p_items: items, p_cart_token: cartToken() };
+      if (pr && cartTotal() >= Number(pr.min_order || 0)) args.p_promo_code = pr.code;
+      let { data, error } = await sb.rpc('place_public_order', args);
+      if (error && args.p_promo_code && /code promo|valable/i.test(error.message || '')) { delete args.p_promo_code; ({ data, error } = await sb.rpc('place_public_order', args)); }
+      if (error || !data) {
+        btn.disabled = false; btn.innerHTML = '<i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Continuer sur WhatsApp';
+        const msg = error?.message || ''; const friendly = /^[A-ZÀ-Ü][^]*\.$/.test(msg) && !/function|permission|relation|schema|JWT|fetch/i.test(msg);
+        err.textContent = friendly ? msg : (navigator.onLine ? 'La commande n’a pas pu être enregistrée. Réessayez dans un instant.' : 'Pas de connexion Internet. Vérifiez votre connexion puis réessayez.'); err.hidden = false; return;
+      }
+      track('commande_envoyee', { value: Number(data.total) || 0, transaction_id: data.order_number, items: cartLines().map(l => ({ item_id: String(l.p.sku || l.p.id), item_name: l.p.name, price: Number(l.p.price) || 0, quantity: l.qty })) });
+      store.set('myra_shop_me', { ...me, name: v.name.trim(), phone: v.phone.trim(), address: v.address.trim(), zone: zoneVal(), mode: 'delivery' });
+      const summary = cartLines().map(l => `• ${l.qty} × ${l.p.name}`).join('\n');
+      try { const r = store.get('myra_shop_orders', []).filter(x => x !== data.order_number); r.unshift(data.order_number); localStorage.setItem('myra_shop_orders', JSON.stringify(r.slice(0, 6))); } catch (_) {}
+      S.cart = []; S.promo = null; S.promoCode = ''; saveCart(); store.set('myra_cart_token', '');
+      done({ ...data, via_wa: true }, { name: v.name, phone: v.phone, address: v.address.trim(), zone: zoneVal(), pickup: false }, summary);
+    };
+  }
+
   /* V54 : paiement en ligne SasPay. Le serveur lit le montant de la commande dans la base (jamais celui du navigateur), ouvre la
      page de paiement sécurisée SasPay, et la commande ne passe « payée » qu'après vérification serveur (page paiement.html). */
   async function goOnline(r, v, summary, pay) {
@@ -600,8 +670,8 @@
       ${r.subscription ? '<p class="ok-pay"><i class="fa-solid fa-repeat" aria-hidden="true"></i> Votre demande d’abonnement est enregistrée : nous vous appelons pour la confirmer.</p>' : ''}
       ${r.fulfillment === 'pickup' ? `<p class="ok-pay"><i class="fa-solid fa-store" aria-hidden="true"></i> Retrait sur place${S.shop.pickup_address ? ' : ' + esc(S.shop.pickup_address) : ''}. Nous vous prévenons dès que votre commande est prête.</p>` : ''}
       ${r.fee_to_confirm ? '<p class="ok-pay warn"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Votre quartier n’est pas dans nos zones : nous vous confirmons les frais de livraison par téléphone.</p>' : ''}
-      <p class="muted">Nous vous appelons très vite au <b>${esc(v.phone.trim())}</b> pour confirmer la commande${r.fulfillment === 'pickup' ? ' et l’heure de retrait' : ' et la livraison'}.</p>
-      ${link ? `<a class="btn btn-wa full" href="${esc(link)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Recevoir la confirmation sur WhatsApp</a>` : ''}
+      <p class="muted">${r.via_wa && link ? 'Dernière étape : touchez le bouton ci-dessous, WhatsApp s’ouvre avec votre commande, il suffit d’envoyer le message.' : `Nous vous appelons très vite au <b>${esc(v.phone.trim())}</b> pour confirmer la commande${r.fulfillment === 'pickup' ? ' et l’heure de retrait' : ' et la livraison'}.`}</p>
+      ${link ? `<a class="btn btn-wa full" href="${esc(link)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> ${r.via_wa ? 'Envoyer ma commande sur WhatsApp' : 'Recevoir la confirmation sur WhatsApp'}</a>` : ''}
       ${r.fulfillment !== 'pickup' && navigator.geolocation ? `<button type="button" class="btn btn-ghost full" id="okGeo"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Partager ma position pour faciliter la livraison</button>` : ''}
       <a class="btn btn-line full" href="commande.html?n=${encodeURIComponent(r.order_number)}"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Suivre ma commande</a>
       <button type="button" class="btn btn-ghost full" data-close>Continuer mes achats</button></div>`, 'side');
@@ -631,10 +701,12 @@
         ${rank ? '' : metaHtml(p, 'card-meta')}
         ${p.description && !rank ? `<p class="card-desc">${esc(p.description)}</p>` : ''}
         <p class="price">${money(p.price)}<small>${p.unit ? '/ ' + esc(p.unit) : ''}</small></p>
+        ${rank ? '' : packHtml(p)}
         ${S.shop.open !== false ? `<div class="card-acts"><button type="button" class="add" data-add="${esc(p.id)}"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>${!rank && S.wa ? `<a class="card-wa" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a>` : ''}</div>` : ''}
       </div></article>`;
   function bindCards(root) {
     root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openProduct(b.dataset.open));
+    root.querySelectorAll('[data-pack]').forEach(b => b.onclick = e => { e.stopPropagation(); addPack(b.dataset.pack, Number(b.dataset.n)); });
     root.querySelectorAll('[data-add]').forEach(b => b.onclick = async e => {
       e.stopPropagation(); let p = byId(b.dataset.add); const fm = formatsOf(p);
       if (fm.length > 1 && M()) {
@@ -694,6 +766,34 @@
   function usePromo(code) { S.promoCode = code; toast(`Code ${code} : il sera appliqué à votre commande`); $('#produits').scrollIntoView({ behavior: 'smooth' }); }
   /* V65 : l'offre à durée limitée a son propre bandeau (compte à rebours) : elle n'est pas répétée dans les bannières */
   const cdPromo = () => S.promos.filter(x => x.ends_at && new Date(x.ends_at) - Date.now() < 100 * 864e5).sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
+  /* V91 : offre à seuil rendue facile à atteindre. Le pack ajoute d'un coup le nombre d'articles qui atteint le seuil,
+     le panier dit combien il en manque, et le code s'applique tout seul à la commande. Tout est lu dans l'offre réelle
+     (seuil, remise, code) : si l'offre change dans la gestion, la boutique suit. Même calcul que la base (arrondi). */
+  const dealPromo = () => { const pr = cdPromo() || S.promos.find(x => x.code); return pr && pr.code && Number(pr.value) > 0 ? pr : null; };
+  const dealOff = (pr, sub) => Math.min(sub, pr.type === 'percent' ? Math.round(sub * Number(pr.value) / 100) : Number(pr.value));
+  const packQty = (pr, p) => Number(p.price) > 0 ? Math.max(1, Math.ceil(Number(pr.min_order || 0) / Number(p.price))) : 0;
+  const unitWord = (p, n) => { const u = String(p.unit || '').trim().toLowerCase(); if (!u) return n > 1 ? 'articles' : 'article'; return n > 1 && !/[sx]$/.test(u) ? u + 's' : u; };
+  function packHtml(p) {
+    const pr = dealPromo(); if (!pr || S.shop.open === false) return '';
+    const n = packQty(pr, p); if (n < 2 || n > 50) return '';
+    const full = Number(p.price) * n, off = dealOff(pr, full);
+    return `<div class="pack"><span class="pack-t"><i class="fa-solid fa-gift" aria-hidden="true"></i><span><b>${esc(pr.name)} : ${n} ${esc(unitWord(p, n))}</b><small><s>${money(full)}</s> <b>${money(full - off)}</b> avec le code ${esc(pr.code)}</small></span></span><button type="button" class="pack-add" data-pack="${esc(p.id)}" data-n="${n}">Ajouter ${n} ${esc(unitWord(p, n))}</button></div>`;
+  }
+  function addPack(id, n) {
+    const p = byId(id), pr = dealPromo(); if (!p) return;
+    addToCart(p.id, n); if (pr && cartTotal() >= Number(pr.min_order || 0)) S.promoCode = pr.code;
+    toast(pr ? `${n} ${unitWord(p, n)} ajoutés, le code ${pr.code} s’applique à votre commande` : `${p.name} ajouté au panier`);
+  }
+  const dealWords = pr => pr.type === 'percent' ? `${Number(pr.value)} % de remise` : `${money(pr.value)} de remise`;
+  function dealBox(withBtn = true) {
+    const pr = dealPromo(), lines = cartLines(); if (!pr || !lines.length) return '';
+    const sub = cartTotal(), min = Number(pr.min_order || 0);
+    if (sub >= min) { S.promoCode = pr.code; return `<p class="deal ok"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Code <b>${esc(pr.code)}</b> appliqué à votre commande : ${money(dealOff(pr, sub))} de remise.</span></p>`; }
+    if (S.promoCode === pr.code) S.promoCode = '';
+    const p = lines.map(l => l.p).sort((a, b) => a.price - b.price)[0], need = Math.ceil((min - sub) / Number(p.price || 1));
+    if (!(need > 0) || need > 50) return '';
+    return `<div class="deal"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Plus que ${need} ${esc(unitWord(p, need))} pour profiter de ${esc(dealWords(pr))} avec le code <b>${esc(pr.code)}</b>.</span>${withBtn ? `<button type="button" class="pack-add" data-dealadd="${esc(p.id)}" data-n="${need}">Ajouter ${need} ${esc(unitWord(p, need))}</button>` : ''}</div>`;
+  }
   function paintPromos() {
     const imgs = S.products.filter(p => p.image).map(p => p.image), shown = cdPromo();
     const banners = S.promos.filter(pr => pr !== shown).slice(0, 2).map((pr, i) => ({ chip: promoLabel(pr) + (Number(pr.min_order) ? ` dès ${money(pr.min_order)}` : ''), title: pr.name, text: pr.description || 'Offre valable sur toute la boutique.', code: pr.code, img: imgs[i] || imgs[0] }));
@@ -844,8 +944,8 @@
     S.wa = waNum(S.shop.whatsapp || S.company.phone);
     paintTariffs(); // V87 : après S.wa, pour le lien « Nous écrire »
     if (S.wa) { const l = waLink('Bonjour, je souhaite passer une commande.'); ['#heroWa', '#waFloat', '#waTop', '#footWa'].forEach(s => { $(s).href = l; $(s).hidden = false; }); }
-    if (S.company.phone) { const a = $('#anPhone'); a.href = 'tel:' + telIntl(S.company.phone); const sp = a.querySelector('span'); if (sp) sp.textContent = S.company.phone; a.hidden = false; }
-    $('#footContact').innerHTML = [S.company.phone && `<li><a href="tel:${esc(telIntl(S.company.phone))}"><i class="fa-solid fa-phone" aria-hidden="true"></i>${esc(S.company.phone)}</a></li>`,
+    if (S.company.phone) { const a = $('#anPhone'); a.href = 'tel:' + telIntl(S.company.phone); const sp = a.querySelector('span'); if (sp) sp.textContent = phoneFr(S.company.phone); a.hidden = false; }
+    $('#footContact').innerHTML = [S.company.phone && `<li><a href="tel:${esc(telIntl(S.company.phone))}"><i class="fa-solid fa-phone" aria-hidden="true"></i>${esc(phoneFr(S.company.phone))}</a></li>`,
       S.wa && `<li><a href="${esc(waLink('Bonjour'))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>WhatsApp</a></li>`,
       S.company.email && `<li><a href="mailto:${esc(S.company.email)}"><i class="fa-regular fa-envelope" aria-hidden="true"></i>${esc(S.company.email)}</a></li>`,
       S.company.address && !/@/.test(S.company.address) && `<li><i class="fa-solid fa-location-dot" aria-hidden="true"></i>${esc(S.company.address)}</li>`,
