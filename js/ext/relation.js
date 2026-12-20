@@ -97,7 +97,7 @@
       const link = t => siteUrl('avis.html?t=' + t);
       async function remind(r) {
         const c = cmap.get(r.customer_id);
-        window.open(wa(c.phone, `Bonjour ${c.full_name.split(' ')[0]}, petit rappel : votre avis sur votre commande ${refOf(r)} nous aiderait beaucoup à améliorer nos produits et notre service. 5 étoiles à toucher, 30 secondes : ${link(r.token)} Merci !`), '_blank', 'noopener');
+        window.open(wa(c.phone, `Bonjour ${c.full_name.split(' ')[0]}, petit rappel : votre avis sur votre commande ${refOf(r)} nous aiderait beaucoup à améliorer nos produits et notre service. 5 étoiles à toucher, 30 secondes : ${link(r.token)} Merci.`), '_blank', 'noopener');
         const { error } = await app.sb.from('order_reviews').update({ reminded_at: new Date().toISOString(), reminder_count: (r.reminder_count || 0) + 1 }).eq('id', r.id);
         if (error) app.toast(X.explain(error), true);
         host.querySelector(`[data-due="${r.id}"]`)?.remove();
@@ -207,7 +207,7 @@
             <button type="button" class="btn light sm" data-edit="${esc(a.id)}"><i class="fa-solid fa-pen"></i> Modifier</button>
             <button type="button" class="btn light sm" data-reply="${esc(a.id)}"><i class="fa-solid fa-reply"></i> ${a.reply ? 'Votre réponse' : 'Répondre'}</button>
             <button type="button" class="btn light sm" data-hide="${esc(a.id)}"><i class="fa-solid ${off ? 'fa-eye' : 'fa-eye-slash'}"></i> ${off ? 'Afficher' : 'Masquer'}</button>
-            ${a.phone && X.waNumber(a.phone) ? `<a class="btn light sm" target="_blank" rel="noopener" href="${esc(wa(a.phone, `Bonjour ${String(a.name).split(' ')[0]}, merci pour votre avis sur ${a.label}. ${a.rating <= 3 ? 'Nous sommes désolés que tout n’ait pas été parfait : pouvez-vous nous en dire plus ? Nous voulons arranger cela.' : 'Cela nous fait très plaisir !'}`))}" aria-label="Écrire sur WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
+            ${a.phone && X.waNumber(a.phone) ? `<a class="btn light sm" target="_blank" rel="noopener" href="${esc(wa(a.phone, `Bonjour ${String(a.name).split(' ')[0]}, merci pour votre avis sur ${a.label}. ${a.rating <= 3 ? 'Nous sommes désolés que tout n’ait pas été parfait : pouvez-vous nous en dire plus ? Nous voulons arranger cela.' : 'Cela nous fait très plaisir.'}`))}" aria-label="Écrire sur WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
             <button type="button" class="btn light sm avc-del" data-del="${esc(a.id)}" data-delete aria-label="Supprimer l’avis"><i class="fa-solid fa-trash-can"></i></button>
           </div></article>`;
       }

@@ -1,0 +1,69 @@
+/* ==========================================================================
+   V96 : gestion sobre, propre aux Saveurs de Myra (direction validée le 20/12/2026).
+   Un outil de travail : pleine largeur, un seul vert, icônes au trait de la couleur
+   du texte, chiffres alignés, graphiques simples. Chargé en dernier (après design.css
+   et connexion.css). Change seulement l'apparence : aucune donnée, aucun comportement.
+   Retour arrière : retirer la ligne <link href="css/sobre.css"> de index.html.
+   ========================================================================== */
+
+/* 1. L'appli prend tout l'écran sur ordinateur, plus de carte flottante */
+@media (min-width:861px){
+  #appView.app{margin:0!important;border-radius:0!important;min-height:100vh!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#F4F6F2!important}
+}
+
+/* 2. Menu : titres de groupe en casse de phrase */
+#appView .nav-section,#appView .nav-section *{letter-spacing:0}
+#appView .nav-section>button,#appView .nav-group-title,#appView .nav-pins-head,#appView [class*="nav-section"] > :first-child{text-transform:none!important;letter-spacing:0!important}
+
+/* 3. Tableau de bord : un seul jeu de périodes, une seule recherche */
+@media (min-width:1024px){
+  body[data-page="dashboard"] #appView .period-tabs.in-page{display:none!important}
+  body[data-page="dashboard"] #appView .dash-actions .search-pill{display:none!important}
+}
+#appView .dash-top .dash-sub{font-size:13px;color:#5d6b61;margin-bottom:4px}
+#appView .dash-top h1{font-size:28px!important;font-weight:700!important;letter-spacing:-.01em!important;line-height:1.2!important}
+
+/* 4. Cartes de chiffres : un libellé, un chiffre, une précision ; icône au trait sans pastille de couleur */
+#appView .kpi .kpi-ico{background:none!important;color:#054D05!important;width:auto!important;height:auto!important;border-radius:0!important;font-size:16px!important;box-shadow:none!important}
+#appView .kpi b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700!important}
+#appView .kpi em .delta-vs{color:#6f7d73}
+#appView .kpi:hover{transform:none!important}
+
+/* 5. Couleurs de la marque seulement : plus de bleu ni de rose */
+#appView .ext-alert.goal{background:#fff!important;border:1px solid #E1E7E0!important;color:#141c16!important}
+#appView .ext-alert.goal>i{color:#054D05!important;background:none!important}
+#appView .av,#appView [class*=" av"].av0,#appView .av1,#appView .av2,#appView .av3,#appView .av4,#appView .av5,#appView .task-ico{background:#EAF1E9!important;color:#054D05!important}
+#appView .m-ico,#appView .m-ico.i-blue,#appView .m-ico.i-violet,#appView .m-ico.i-pink,#appView .m-ico.i-amber,#appView .m-ico.i-green{background:#EAF1E9!important;color:#054D05!important}
+#appView .kpi.k-blue .kpi-ico,#appView .kpi.k-pink .kpi-ico,#appView .kpi.k-amber .kpi-ico,#appView .kpi.k-green .kpi-ico{color:#054D05!important}
+
+/* 6. Graphiques : couleurs pleines, pas de dégradé ni de hachures */
+#appView .top-bar i{background:#054D05!important}
+#appView .inv-track{background:#EEF2EE!important}
+#appView .inv-track i{background:var(--c,#054D05)!important;background-image:none!important}
+#appView .lc-svg .ln{stroke-width:2!important}
+
+/* 7. Bouton « À préparer, En livraison » lisible sur ordinateur */
+#appView .seg.dark{display:flex!important;gap:4px}
+#appView .seg.dark button{flex:1 1 0!important;min-width:0;white-space:nowrap;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;padding:8px 10px!important;line-height:1.2!important;height:auto!important}
+
+/* 8. Textes en casse de phrase, pas de majuscule ajoutée par le style */
+#appView .card-note{text-transform:none!important}
+
+/* 9. Téléphone : « Nouvelle vente » une seule fois (le bouton rond de la barre du bas) */
+@media (max-width:860px){
+  #appView #dashNewSale,#appView .m-hero-cta{display:none!important}
+  #appView .m-hero::after,#appView .m-hero::before{display:none!important}
+  #appView .m-hero{background:#033102!important}
+}
+
+/* 10. Mouvement : pas de cartes qui montent au survol */
+#appView .card:hover,#appView .kpi:hover,#appView .m-row:hover,#appView .task-card:hover{transform:none!important}
+
+/* 11. Écran d'ouverture : la vraie photo du pot, posée droite, sur un fond uni ; plus d'étoiles ni de tuiles flottantes */
+.boot-story .ob-bg{background:#F4F1EA!important}
+.boot-story .ob-theme-1{background:#033102!important}
+.boot-story .ob-theme-2{background:#EEF3EC!important}
+.boot-story .ob-theme-3{background:#F7EEDC!important}
+.boot-story .ob-photo{transform:none!important;animation:none!important;border-radius:20px!important;box-shadow:0 12px 32px rgba(0,0,0,.18)!important}
+.boot-story .ob-scene,.boot-story .ob-illu{animation:none!important;perspective:none!important}
+.boot-story .ob-phone{box-shadow:0 20px 50px rgba(3,49,2,.14)!important}

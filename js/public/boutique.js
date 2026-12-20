@@ -214,7 +214,7 @@
       const { data, error } = await sb.rpc('submit_product_review', { p_product_id: p.id, p_name: v.name.trim(), p_phone: v.phone.trim(), p_details: d, p_comment: (v.comment || '').trim() || null });
       btn.disabled = false;
       if (error || !data) { const m = error?.message || ''; return bad(/^[A-ZÀ-Ü][^]*[.!]$/.test(m) && !/function|permission|schema/i.test(m) ? m : 'Avis non envoyé. Réessayez dans un instant.'); }
-      sheet(`${closeBtn}<div class="ok"><span class="ok-ico"><i class="fa-solid fa-heart" aria-hidden="true"></i></span><h2>Merci ${esc(v.name.trim())} !</h2><p>Votre avis sur <b>${esc(p.name)}</b> est publié${data.verified ? ' avec le badge « Achat vérifié »' : ''}.</p><p class="muted">Il nous aide à améliorer nos produits et notre service.</p><button type="button" class="btn btn-green full" id="rvBack">Revoir le produit</button></div>`, 'side');
+      sheet(`${closeBtn}<div class="ok"><span class="ok-ico"><i class="fa-solid fa-heart" aria-hidden="true"></i></span><h2>Merci ${esc(v.name.trim())}</h2><p>Votre avis sur <b>${esc(p.name)}</b> est publié${data.verified ? ' avec le badge « Achat vérifié »' : ''}.</p><p class="muted">Il nous aide à améliorer nos produits et notre service.</p><button type="button" class="btn btn-green full" id="rvBack">Revoir le produit</button></div>`, 'side');
       layer.querySelector('#rvBack').onclick = () => { load(); openProduct(p.id); };
     };
   }
@@ -655,7 +655,7 @@
     const link = waLink(msg);
     sheet(`${closeBtn}<div class="ok">
       <span class="ok-ico"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-      <h2>Merci ${esc(v.name.trim().split(' ')[0])}, commande reçue !</h2>
+      <h2>Merci ${esc(v.name.trim().split(' ')[0])}, votre commande est reçue</h2>
       <p class="ok-sub">Votre commande est bien enregistrée. Gardez son numéro pour la suivre.</p>
       <div class="ok-tab">
         <div class="ok-row"><span>N° de commande</span><b class="ok-num">${esc(r.order_number)}</b><button type="button" class="ok-copy" id="okCopy" aria-label="Copier le numéro de commande"><i class="fa-regular fa-copy" aria-hidden="true"></i></button></div>
@@ -665,7 +665,7 @@
         <div class="ok-row"><span>Date</span><b>${esc(new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}</b></div>
       </div>
       ${Number(r.delivery_fee) ? `<p class="ok-pay ship"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> Livraison : <b>${money(r.delivery_fee)}</b> à régler directement au livreur à la réception.</p>` : ''}
-      ${r.payment_status === 'paid' ? `<p class="ok-pay"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paiement ${r.payment_method === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo'} reçu. Merci !</p>` : ''}
+      ${r.payment_status === 'paid' ? `<p class="ok-pay"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Paiement ${r.payment_method === 'airtel_money' ? 'Airtel Money' : 'MTN MoMo'} reçu, merci.</p>` : ''}
       ${r.momo_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.momo_error)} Vous pouvez payer au code marchand <b>${esc(S.shop.momo_code || '')}</b> puis nous envoyer la référence sur WhatsApp.</p>` : ''}
       ${r.online_error ? `<p class="ok-pay warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(r.online_error)} Votre commande est bien enregistrée : vous pouvez payer à la livraison, ou réessayer le paiement en ligne depuis « Suivre ma commande ».</p>` : ''}
       ${r.payment_status === 'to_verify' && !r.momo_error ?'<p class="ok-pay"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Paiement Mobile Money reçu : nous le vérifions et vous confirmons la livraison.</p>' : ''}
@@ -751,7 +751,7 @@
     $('#grid').classList.toggle('few', list.length > 0 && list.length <= 2); $('#grid').classList.toggle('one', list.length === 1);
     $('#grid').innerHTML = list.slice(0, S.limit).map(p => card(p)).join('') || `<div class="none"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><p>${S.products.length ? 'Aucun produit ne correspond à votre recherche.' : 'Nos produits arrivent très bientôt.'}</p></div>`;
     $('#moreBtn').hidden = list.length <= S.limit; $('#moreBtn').textContent = `Voir plus (${list.length - S.limit})`;
-    $('#catSub').textContent = `${list.length} produit${list.length > 1 ? 's' : ''}${S.cat ? ', ' + (S.categories.find(c => c.id === S.cat)?.name || '') : ''}`;
+    $('#catSub').textContent = list.length < 2 && !S.cat ? '' : `${list.length} produit${list.length > 1 ? 's' : ''}${S.cat ? ', ' + (S.categories.find(c => c.id === S.cat)?.name || '') : ''}`;
     bindCards($('#grid'));
   }
   function paintHero() {
@@ -759,7 +759,7 @@
     const rated = S.products.filter(p => p.reviews); const avg = rated.length ? rated.reduce((n, p) => n + p.rating * p.reviews, 0) / rated.reduce((n, p) => n + p.reviews, 0) : 0;
     art.querySelectorAll('.ha-badge,.ha-rate').forEach(x => x.remove());
     if (isFinite(minPrice)) art.insertAdjacentHTML('beforeend', `<div class="ha-badge">À partir de<b>${money(minPrice)}</b></div>`);
-    if (avg) art.insertAdjacentHTML('beforeend', `<div class="ha-rate"><i class="fa-solid fa-star" aria-hidden="true"></i> ${fr1(avg)} / 5, ${rated.reduce((n, p) => n + p.reviews, 0)} avis</div>`);
+    if (avg && rated.reduce((n, p) => n + p.reviews, 0) >= 3) art.insertAdjacentHTML('beforeend', `<div class="ha-rate"><i class="fa-solid fa-star" aria-hidden="true"></i> ${fr1(avg)} / 5, ${rated.reduce((n, p) => n + p.reviews, 0)} avis</div>`);
     // Image d'accueil choisie dans Paramètres : affichée en bannière, en entier (pas de texte coupé sur téléphone)
     const bn = $('#brandBanner');
     if (S.shop.hero_image) { if (bn.dataset.src !== S.shop.hero_image) { bn.innerHTML = `<img src="${esc(S.shop.hero_image)}" width="1600" height="533" alt="${esc(S.company.name || 'Les Saveurs de Myra')}, la Marinade Universelle" loading="lazy" decoding="async">`; bn.dataset.src = S.shop.hero_image; } bn.hidden = false; }
@@ -815,11 +815,11 @@
     const pr = cdPromo();
     $('#compte').hidden = !pr; if (!pr) return;
     const img = (S.products.find(p => p.image) || {}).image;
-    $('#countdown').innerHTML = `<div class="cd-card"><div class="cd-head"><span class="promo-chip">${esc(promoLabel(pr))}, offre limitée</span><h2>${esc(pr.name)}</h2><p>${esc(dot(pr.description || 'Profitez-en avant la fin de l’offre !'))}${Number(pr.min_order) ? ` Valable dès ${money(pr.min_order)} d’achats.` : ''}</p></div><div class="cd" id="cd" role="timer" aria-live="off"></div><div class="cd-foot"><p class="cd-code">Code <span class="promo-code">${esc(pr.code)}</span></p><button type="button" class="btn btn-yellow" data-code="${esc(pr.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div></div><div class="cd-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<img src="assets/logo-les-saveurs-de-myra-256.webp" alt="" style="width:50%;border-radius:50%">'}</div>`;
+    $('#countdown').innerHTML = `<div class="cd-card"><div class="cd-head"><span class="promo-chip">${esc(promoLabel(pr))}, offre limitée</span><h2>${esc(pr.name)}</h2><p>${esc(dot(pr.description || 'Offre valable jusqu’à sa date de fin.'))}${Number(pr.min_order) ? ` Valable dès ${money(pr.min_order)} d’achats.` : ''}</p></div><div class="cd" id="cd" role="timer" aria-live="off"></div><div class="cd-foot"><p class="cd-code">Code <span class="promo-code">${esc(pr.code)}</span></p><button type="button" class="btn btn-yellow" data-code="${esc(pr.code)}">J’en profite <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div></div><div class="cd-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<img src="assets/logo-les-saveurs-de-myra-256.webp" alt="" style="width:50%;border-radius:50%">'}</div>`;
     $('#countdown [data-code]').onclick = () => usePromo(pr.code);
     const tick = () => { let t = Math.max(0, Math.floor((new Date(pr.ends_at) - Date.now()) / 1000)); const d = Math.floor(t / 86400); t %= 86400; const h = Math.floor(t / 3600); t %= 3600; const m = Math.floor(t / 60), sec = t % 60; const f = n => String(n).padStart(2, '0');
-      $('#cd').innerHTML = [[f(d), 'Jours'], [f(h), 'Heures'], [f(m), 'Minutes'], [f(sec), 'Secondes']].map(([v, l], i) => `${i ? '<span>:</span>' : ''}<div><b>${v}</b><small>${l}</small></div>`).join(''); if (!t) clearInterval(cdTimer); };
-    tick(); cdTimer = setInterval(tick, 1000);
+      $('#cd').innerHTML = [[f(d), 'Jours'], [f(h), 'Heures']].map(([v, l], i) => `${i ? '<span>:</span>' : ''}<div><b>${v}</b><small>${l}</small></div>`).join(''); if (!t) clearInterval(cdTimer); };
+    tick(); cdTimer = setInterval(tick, 60000);
   }
   function paintPopular() {
     const list = S.products.length < 3 ? [] : S.popular.map(byId).filter(Boolean).slice(0, 4);
@@ -893,7 +893,7 @@
       body.classList.toggle('solo', !list.length);
       body.innerHTML = list.length ? `<span class="avb-ghost" aria-hidden="true">AVIS</span><div class="avb-deck">${list.map(card).join('')}</div>`
         + (list.length > 1 ? `<div class="avb-nav"><button type="button" class="avb-arrow" data-go="-1" aria-label="Avis précédent"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><div class="avb-dots">${list.map((_, i) => `<button type="button" data-dot="${i}" aria-label="Voir l’avis ${i + 1}" ${i ? '' : 'aria-current="true"'}></button>`).join('')}</div><button type="button" class="avb-arrow" data-go="1" aria-label="Avis suivant"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>` : '')
-        : `<p class="avb-solo">Nos clients nous ont déjà donné leur note. Soyez la première personne à laisser un commentaire !</p>`;
+        : `<p class="avb-solo">${s.count > 1 ? `${s.count} clients nous ont donné leur note.` : 'Un client nous a donné sa note.'} Vous pouvez être la première personne à laisser un commentaire.</p>`;
       sec.querySelector('[data-rate]').onclick = () => openReviewForm(top);
       let cur = 0; const cards = [...body.querySelectorAll('.avb-card')];
       const show = n => { cur = (n + cards.length) % cards.length; cards.forEach((c, i) => { c.classList.toggle('on', i === cur); c.setAttribute('aria-hidden', String(i !== cur)); }); body.querySelectorAll('[data-dot]').forEach((d, i) => d.toggleAttribute('aria-current', i === cur)); };
@@ -938,6 +938,9 @@
     S.products = (data.products || []).map(p => ({ ...p, price: Number(p.price || 0), category: cats.get(p.category_id) || '',
       image: p.image ? L(p.image) : p.image, images: Array.isArray(p.images) ? p.images.map(L) : p.images }));
     const name = S.company.name || 'Les saveurs de Myra';
+    document.body.classList.toggle('un-produit', S.products.length < 2); // V96 : une seule marinade, pas de recherche ni de catégories
+    const frTxt = s => String(s).replace(/(\d{1,3})\.(\d{3})(?!\d)/g, '$1\u202f$2').replace(/(\d)%/g, '$1\u00a0%'); // V96 : 30.000 → 30 000, 100% → 100 %
+    if (S.shop.announcement) S.shop.announcement = frTxt(S.shop.announcement); if (S.shop.intro) S.shop.intro = frTxt(S.shop.intro);
     $('#shopName').textContent = name; $('#footName').textContent = name;
     if (S.shop.headline) { const words = S.shop.headline.trim().split(/\s+/); const last = words.pop(); $('#heroTitle').innerHTML = `${esc(words.join(' '))} <span class="hl">${esc(last)}<svg viewBox="0 0 200 14" aria-hidden="true" preserveAspectRatio="none"><path d="M3 10 C 50 2, 120 2, 197 8" /></svg></span>`; }
     if (S.shop.intro) $('#heroIntro').textContent = S.shop.intro;
@@ -1011,7 +1014,11 @@
     if (!data || typeof data !== 'object') return;
     useTiles.forEach(t => { const u = data[t.dataset.use]; if (typeof u !== 'string' || !/^(https:\/\/|\/(?!\/))[^\s"<>]+$/.test(u)) return;
       t.querySelector('.tile-img').innerHTML = `<img src="${esc(window.MyraPhoto ? window.MyraPhoto.lite(u) : u)}" alt="" loading="lazy">`; });
-  }, () => {});
+    potTiles();
+  }, potTiles);
+  /* V96 : une recette sans photo choisie dans la gestion montre une vraie photo du pot, plus une icône sur fond de couleur */
+  function potTiles() { const pots = ['assets/marinade/pot-500g-cuisine-560.webp', 'assets/marinade/pot-500g-dessus.webp', 'assets/marinade/pot-500g-560.webp']; let k = 0;
+    useTiles.forEach(t => { const box = t.querySelector('.tile-img'); if (!box || box.querySelector('img')) return; box.classList.add('tile-pot'); box.innerHTML = `<img src="${pots[k++ % pots.length]}" alt="" loading="lazy">`; }); }
   $('#moreBtn').addEventListener('click', () => { S.limit += 12; paintGrid(); });
   const navLinks = [...document.querySelectorAll('.nav a[href^="#"]')];
   addEventListener('scroll', () => { const y = scrollY + 170; let cur = navLinks[0]; navLinks.forEach(a => { const t = document.querySelector(a.getAttribute('href')); if (t && !t.hidden && t.offsetTop <= y) cur = a; }); navLinks.forEach(a => a.classList.toggle('on', a === cur)); }, { passive: true });

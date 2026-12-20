@@ -69,7 +69,7 @@
       totals: [['Acompte demandé', money(e.deposit_amount)], ['Acompte reçu', money(e.deposit_paid)]],
       grand: ['Total', money(e.total_amount)], rest: rest > 0 ? ['Reste à payer', money(rest), 'due'] : ['Prestation soldée', '✓', 'ok'],
       pill: (quote ? 'Total du devis, ' : 'Reste à payer, ') + money(quote ? e.total_amount : rest),
-      status: quote ? ['Date réservée à réception de l’acompte', 'warn'] : ['Réservation confirmée, merci !', 'ok'],
+      status: quote ? ['Date réservée à réception de l’acompte', 'warn'] : ['Réservation confirmée, merci', 'ok'],
       notice: ['Conditions', 'Devis valable 15 jours. La réservation de la date est confirmée à réception de l’acompte.'],
       signatures: ['Bon pour accord, date et signature du client'] });
   }
