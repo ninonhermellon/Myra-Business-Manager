@@ -198,6 +198,7 @@
   async function boot(){
     await offlineReady;
     if(!sb){showAuth('Impossible de charger Supabase. Vérifiez js/config.js.',true);return}
+    if(window.MyraReset?.pending())return window.MyraReset.start();
     const local=rememberedLocal();let opened=false;
     if(local){opened=true;await enterWorkspace(local.user,local.profile,true,{deferSync:true})}
     const sameUser=id=>opened&&state.user?.id===id;

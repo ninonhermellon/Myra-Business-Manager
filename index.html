@@ -41,6 +41,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Myra Manager">
+  <script>/* V92 : lien de réinitialisation du mot de passe repéré avant que Supabase ne nettoie l’adresse */try{var mh=location.hash+'&'+location.search;if(/type=recovery/.test(mh))sessionStorage.setItem('myra_recovery','1');else if(/error_code=|error_description=/.test(mh))sessionStorage.setItem('myra_recovery_error','1')}catch(e){}</script>
   <script>/* Affichage choisi sur cet appareil (thème, taille du texte), appliqué avant le premier affichage */try{var d=JSON.parse(localStorage.getItem('myra_display')||'{}'),r=document.documentElement;if(d.theme==='dark'||(d.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))r.classList.add('theme-dark');if(d.size==='lg'||d.size==='xl')r.classList.add('text-'+d.size)}catch(e){}</script>
   <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -49,6 +50,7 @@
   <link rel="stylesheet" href="css/avis.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/design.css">
+  <link rel="stylesheet" href="css/connexion.css">
 </head>
 <body>
   <a class="skip-link" href="#pageContent">Aller au contenu</a>
@@ -123,31 +125,85 @@
     </div>
   </section>
   <script src="js/ouverture.js"></script>
-  <div id="authView" class="auth-shell hidden" role="main">
-    <div class="auth-card">
-      <img class="auth-logo" src="assets/logo-admin.webp" alt="Les saveurs de Myra" width="96" height="96">
-      <p class="eyebrow">LES SAVEURS DE MYRA</p>
-      <h1>Myra Business<br>Manager</h1>
-      <p class="muted">Gérez simplement vos ventes, vos clients et vos stocks.</p>
-      <form id="loginForm" class="stack" novalidate>
-        <label for="email">Adresse e-mail
-          <input type="email" id="email" name="email" placeholder="vous@exemple.com" autocomplete="username" required>
-        </label>
-        <label for="password">Mot de passe
-          <span class="pw-field">
-            <input type="password" id="password" name="password" placeholder="Votre mot de passe" autocomplete="current-password" required>
-            <button type="button" class="pw-toggle" id="togglePw" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
-          </span>
-          <small class="caps-hint hidden" id="capsHint"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> Verr. Maj. activé</small>
-        </label>
-        <button class="btn primary full" type="submit" id="loginBtn">
-          <i class="fa-solid fa-lock" aria-hidden="true"></i> <span>Se connecter</span>
-        </button>
-      </form>
-      <p id="authMessage" class="notice" role="status" aria-live="polite">Connexion sécurisée via Supabase.</p>
-      <small>Accès réservé au personnel autorisé.</small>
-      <a class="auth-client-link" href="/marinade">Vous êtes client ? Découvrir la Marinade Universelle <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-    </div>
+  <div id="authView" class="auth-split hidden" role="main">
+    <aside class="as-brand" aria-hidden="true">
+      <div class="as-brand-top"><img src="assets/brand/logo-blanc-160.webp" alt="" width="34" height="34"><span><b>Les Saveurs de Myra</b><small>Business Manager</small></span></div>
+      <span class="as-chip as-chip-1"><i class="fa-solid fa-cash-register"></i> Ventes du jour</span>
+      <span class="as-chip as-chip-2"><i class="fa-solid fa-boxes-stacked"></i> Stock à jour</span>
+      <span class="as-chip as-chip-3"><i class="fa-solid fa-motorcycle"></i> Livraisons suivies</span>
+      <span class="as-chip as-chip-4"><i class="fa-solid fa-scale-balanced"></i> Comptes en ordre</span>
+      <div class="as-brand-main">
+        <svg class="as-spark" viewBox="0 0 32 32" width="30" height="30"><path d="M16 1c1.2 7.6 7.4 13.8 15 15-7.6 1.2-13.8 7.4-15 15-1.2-7.6-7.4-13.8-15-15C8.6 14.8 14.8 8.6 16 1z" fill="#E49B12"/><path d="M27 2c.4 2.4 2.3 4.3 4.7 4.7-2.4.4-4.3 2.3-4.7 4.7-.4-2.4-2.3-4.3-4.7-4.7C24.7 6.3 26.6 4.4 27 2z" fill="#fff" opacity=".8"/></svg>
+        <p class="as-title">Votre maison d’épices,<br>pilotée sereinement</p>
+        <div class="as-people">
+          <span class="as-faces"><img src="assets/brand/rond-cuisine.webp" alt="" width="34" height="34"><img src="assets/brand/rond-studio.webp" alt="" width="34" height="34"><img src="assets/brand/rond-poulet.webp" alt="" width="34" height="34"><img src="assets/logo-admin.webp" alt="" width="34" height="34"></span>
+          <span>Ventes, stock, clients et comptes réunis dans un seul espace</span>
+        </div>
+      </div>
+      <div class="as-brand-foot"><span>© <span id="authYear">2026</span> Les Saveurs de Myra. Tous droits réservés.</span><a href="/mentions-legales" tabindex="-1">Mentions légales</a></div>
+    </aside>
+    <section class="as-panel">
+      <div class="as-form">
+        <div class="as-head" data-view="login">
+          <h1>Bon retour parmi nous</h1>
+          <p>Retrouvez vos ventes, vos commandes et vos comptes du jour en vous connectant à votre espace.</p>
+        </div>
+        <form id="loginForm" class="as-fields" data-view="login" novalidate>
+          <label for="email">Adresse électronique <em>*</em>
+            <input type="email" id="email" name="email" placeholder="vous@exemple.com" autocomplete="username" required>
+          </label>
+          <label for="password"><span class="as-label-row"><span>Mot de passe <em>*</em></span><button type="button" class="as-link" data-goto-view="forgot">Mot de passe oublié ?</button></span>
+            <span class="pw-field">
+              <input type="password" id="password" name="password" placeholder="Votre mot de passe" autocomplete="current-password" required>
+              <button type="button" class="pw-toggle" id="togglePw" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
+            </span>
+            <small class="caps-hint hidden" id="capsHint"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> Verr. Maj. activé</small>
+          </label>
+          <button class="as-btn" type="submit" id="loginBtn"><span>Se connecter</span></button>
+        </form>
+
+        <div class="as-head hidden" data-view="forgot">
+          <h1>Mot de passe oublié</h1>
+          <p>Indiquez l’adresse de votre compte. Nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
+        </div>
+        <form id="forgotForm" class="as-fields hidden" data-view="forgot" novalidate>
+          <label for="forgotEmail">Adresse électronique <em>*</em>
+            <input type="email" id="forgotEmail" name="email" placeholder="vous@exemple.com" autocomplete="email" required>
+          </label>
+          <button class="as-btn" type="submit" id="forgotBtn"><span>Recevoir le lien</span></button>
+          <button type="button" class="as-back" data-goto-view="login"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Retour à la connexion</button>
+        </form>
+
+        <div class="as-head hidden" data-view="newpw">
+          <h1>Nouveau mot de passe</h1>
+          <p>Choisissez un mot de passe que vous n’utilisez pas ailleurs. Il remplacera l’ancien sur tous vos appareils.</p>
+        </div>
+        <form id="newPwForm" class="as-fields hidden" data-view="newpw" novalidate>
+          <label for="newPw">Nouveau mot de passe <em>*</em>
+            <span class="pw-field">
+              <input type="password" id="newPw" name="pw" placeholder="Créez un mot de passe" autocomplete="new-password" required>
+              <button type="button" class="pw-toggle" data-toggle-for="newPw" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
+            </span>
+          </label>
+          <ul class="as-rules" aria-live="polite">
+            <li data-rule="len"><i class="fa-regular fa-circle" aria-hidden="true"></i> 8 caractères minimum</li>
+            <li data-rule="mix"><i class="fa-regular fa-circle" aria-hidden="true"></i> Au moins une lettre et un chiffre</li>
+          </ul>
+          <label for="newPw2">Confirmer le mot de passe <em>*</em>
+            <span class="pw-field">
+              <input type="password" id="newPw2" name="pw2" placeholder="Saisissez le même mot de passe" autocomplete="new-password" required>
+              <button type="button" class="pw-toggle" data-toggle-for="newPw2" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
+            </span>
+          </label>
+          <button class="as-btn" type="submit" id="newPwBtn" disabled><span>Enregistrer le mot de passe</span></button>
+          <button type="button" class="as-back" id="newPwCancel"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Annuler et revenir à la connexion</button>
+        </form>
+
+        <p id="authMessage" class="as-message" role="status" aria-live="polite"></p>
+        <p class="as-foot"><i class="fa-solid fa-lock" aria-hidden="true"></i> Accès réservé au personnel autorisé. Connexion sécurisée.</p>
+        <a class="auth-client-link" href="/marinade">Vous êtes client ? Découvrir la Marinade Universelle <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </section>
   </div>
 
   <div id="appView" class="app hidden">
@@ -292,6 +348,7 @@
   <script src="js/ext/produits-plus.js"></script>
   <script src="js/ext/visites.js"></script>
   <script src="js/ext/menu-perso.js"></script>
+  <script src="js/connexion.js"></script>
   <script src="js/app.js"></script>
   <script src="js/shell.js"></script>
 </body>
