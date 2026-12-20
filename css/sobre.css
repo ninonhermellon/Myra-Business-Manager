@@ -67,3 +67,6 @@
 .boot-story .ob-photo{transform:none!important;animation:none!important;border-radius:20px!important;box-shadow:0 12px 32px rgba(0,0,0,.18)!important}
 .boot-story .ob-scene,.boot-story .ob-illu{animation:none!important;perspective:none!important}
 .boot-story .ob-phone{box-shadow:0 20px 50px rgba(3,49,2,.14)!important}
+
+/* 12. Titres de groupe du menu : casse de phrase, taille lisible */
+#appView .nav-section .nav-group,#appView .nav-group{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:600!important;color:#6f7d73!important}

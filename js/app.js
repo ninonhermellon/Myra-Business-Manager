@@ -360,7 +360,7 @@
     const seg=[
       {k:'paid',label:'Payées',color:'#054D05',rows:salesP.filter(x=>x.status==='paid')},
       {k:'partial',label:'Partielles',color:'#E49B12',rows:salesP.filter(x=>x.status==='partially_paid')},
-      {k:'unpaid',label:'Confirmées',color:'#3b82c4',rows:salesP.filter(x=>x.status==='confirmed')},
+      {k:'unpaid',label:'Confirmées',color:'#F5820B',rows:salesP.filter(x=>x.status==='confirmed')},
       {k:'draft',label:'Brouillons',color:'#b9c3bc',rows:salesP.filter(x=>x.status==='draft')}
     ];
     const totalSales=seg.reduce((a,s)=>a+s.rows.length,0);const R=50,C=2*Math.PI*R;let off=0;
@@ -369,9 +369,9 @@
     const lateRows=salesP.filter(x=>['confirmed','partially_paid'].includes(x.status)&&balOf(x)>0&&ageOf(x)>30);
     const lateIds=new Set(lateRows.map(x=>x.id));
     const inv=[
-      {label:'En retard (+30 j)',color:'#8b2fc9',rows:lateRows,amt:r=>balOf(r)},
-      {label:'Non payées',color:'#CA1704',rows:salesP.filter(x=>x.status==='confirmed'&&!lateIds.has(x.id)),amt:r=>balOf(r)},
-      {label:'Partiellement payées',color:'#3b82c4',rows:salesP.filter(x=>x.status==='partially_paid'&&!lateIds.has(x.id)),amt:r=>balOf(r)},
+      {label:'En retard (+30 j)',color:'#CA1704',rows:lateRows,amt:r=>balOf(r)},
+      {label:'Non payées',color:'#F5820B',rows:salesP.filter(x=>x.status==='confirmed'&&!lateIds.has(x.id)),amt:r=>balOf(r)},
+      {label:'Partiellement payées',color:'#E49B12',rows:salesP.filter(x=>x.status==='partially_paid'&&!lateIds.has(x.id)),amt:r=>balOf(r)},
       {label:'Payées',color:'#054D05',rows:salesP.filter(x=>x.status==='paid'),amt:r=>Number(r.total||0)},
       {label:'Brouillons',color:'#E49B12',rows:salesP.filter(x=>x.status==='draft'),amt:r=>Number(r.total||0)}
     ].map(g=>({...g,sum:g.rows.reduce((a,r)=>a+g.amt(r),0)}));
