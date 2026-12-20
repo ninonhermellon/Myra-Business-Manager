@@ -134,3 +134,5 @@
     }
   };
 })();
+/* APERÇU SEULEMENT (branche claude/connexion-v92-apercu, jamais en production) : ?apercu=newpw montre le formulaire du nouveau mot de passe */
+if (/apercu=newpw/.test(location.search)) setTimeout(() => { document.querySelectorAll('#authView [data-view]').forEach(el => el.classList.toggle('hidden', el.dataset.view !== 'newpw')); const m = document.querySelector('#authMessage'); m.textContent = 'Compte : vous@exemple.com'; m.dataset.kind = 'info'; }, 1500);
