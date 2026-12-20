@@ -1,0 +1,5 @@
+/* V97 : petits réglages lus avant le premier affichage de la gestion.
+   Ils étaient écrits dans index.html ; les sortir de la page permet d'interdire tout script écrit dans la page
+   (politique de contenu sans 'unsafe-inline'), ce qui bloque un script glissé dans un nom, une note ou un avis. */
+/* V92 : lien de réinitialisation du mot de passe repéré avant que Supabase ne nettoie l’adresse */try{var mh=location.hash+'&'+location.search;if(/type=recovery/.test(mh))sessionStorage.setItem('myra_recovery','1');else if(/error_code=|error_description=/.test(mh))sessionStorage.setItem('myra_recovery_error','1')}catch(e){}
+/* Affichage choisi sur cet appareil (thème, taille du texte), appliqué avant le premier affichage */try{var d=JSON.parse(localStorage.getItem('myra_display')||'{}'),r=document.documentElement;if(d.theme==='dark'||(d.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))r.classList.add('theme-dark');if(d.size==='lg'||d.size==='xl')r.classList.add('text-'+d.size)}catch(e){}

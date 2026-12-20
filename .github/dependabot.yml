@@ -1,0 +1,8 @@
+# V97 : mises à jour de sécurité proposées automatiquement pour les actions GitHub (sauvegarde.yml).
+# Le site n'a pas de package.json : les bibliothèques du dossier vendor sont mises à jour à la main.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

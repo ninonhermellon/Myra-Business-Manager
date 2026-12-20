@@ -14,3 +14,5 @@
 # Base : seul le script d'installation lu par l'écran « Activation » (propriétaire) reste publié.
 /supabase/*
 !/supabase/myra_v29_extensions.sql
+/CLAUDE.md
+/AGENTS.md
