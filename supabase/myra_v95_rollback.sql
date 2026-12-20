@@ -17,3 +17,6 @@ alter function private.myra_ean13(text) reset search_path;
 alter function private.myra_is_gtin(text) reset search_path;
 alter function private.myra_phone_key(text) reset search_path;
 create index if not exists audit_logs_user_idx on public.audit_logs using btree (user_id);
+-- Réglages changés en V95 (valeurs d'avant)
+update public.shop_settings set saspay_enabled = true, announcement = 'Livraison gratuite à partir de 30.000 FCFA' where id = true;
+update public.user_ui_prefs set menu = jsonb_set(menu, '{hidden}', '[]'::jsonb) where user_id = 'ae636736-befa-4faf-b191-cf6b7c952d83';
