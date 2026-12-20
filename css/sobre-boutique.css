@@ -71,3 +71,13 @@ body:has(#cartBar:not([hidden])) .wa-float{display:none}
 .marque .mq-ico{width:auto;height:auto;background:none;border-radius:0;color:var(--green);font-size:18px;justify-content:start;margin-bottom:10px}
 .marque .mq-recipe{border-top:0;border:1px solid var(--line);border-radius:12px}
 .marque .mq-r-ico{background:none;box-shadow:none;width:auto;height:auto;border-radius:0;justify-content:start;font-size:18px}
+.bq.un-produit .top-row .acts{margin-left:auto}
+.bq .cd-card .promo-chip{background:none!important;border:0!important;padding:0!important;color:#F2B544!important;font-weight:600;font-size:14px;letter-spacing:0;text-transform:none}
+.bq .sv-facts li{border-radius:12px!important}
+.bq .sv-facts li i{background:none!important;box-shadow:none!important;width:auto!important;height:auto!important;color:var(--bq-green)!important}
+@media (min-width:1024px){
+  .bq .steps{grid-template-columns:repeat(3,1fr)!important}
+  .bq .step:nth-child(4){grid-column:1/-1;border-left:0!important;border-top:1px solid #E4E6DD;display:grid;grid-template-columns:28px 160px 1fr;column-gap:14px;align-items:baseline}
+  .bq .step:nth-child(4) .n{margin:0}
+  .bq .step:nth-child(4) p{margin:0}
+}
