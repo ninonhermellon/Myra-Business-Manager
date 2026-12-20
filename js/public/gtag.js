@@ -33,14 +33,40 @@
 
   /* ---------- Mesure interne + événements Google (si accord) ---------- */
   var GA = { ajout_panier: 'add_to_cart', debut_commande: 'begin_checkout', commande_envoyee: 'purchase', clic_whatsapp: 'whatsapp_click', clic_appel: 'phone_click', suivi_commande: 'track_order' };
-  function count(ev) {
+  /* V91 : un appareil connecté à la gestion (vous ou l'équipe) n'est pas compté : les chiffres ne montrent que les clients. */
+  function staff() {
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^sb-.+-auth-token$/.test(k) && localStorage.getItem(k)) return true; } } catch (e) {}
+    return false;
+  }
+  var STAFF = staff();
+  function count(ev, page) {
     var c = window.MYRA_CONFIG;
-    if (!c || !c.SUPABASE_URL || !c.SUPABASE_PUBLISHABLE_KEY || !window.fetch) return;
+    if (STAFF || !c || !c.SUPABASE_URL || !c.SUPABASE_PUBLISHABLE_KEY || !window.fetch) return;
     try {
       fetch(c.SUPABASE_URL + '/rest/v1/rpc/track_site_event', { method: 'POST', keepalive: true,
         headers: { 'Content-Type': 'application/json', apikey: c.SUPABASE_PUBLISHABLE_KEY },
-        body: JSON.stringify({ p_event: ev, p_page: PAGE }) }).catch(function () {});
+        body: JSON.stringify({ p_event: ev, p_page: page || PAGE }) }).catch(function () {});
     } catch (e) {}
+  }
+  /* V91 : provenance de la visite, comptée une fois par visite (onglet) : lien suivi (?s=facebook, ?s=tiktok…, ou utm_source)
+     sinon le site d'où vient le visiteur. Aucun identifiant, juste un compteur par réseau et par jour. */
+  var SRC = { facebook: 'facebook', fb: 'facebook', instagram: 'instagram', ig: 'instagram', tiktok: 'tiktok', tt: 'tiktok', whatsapp: 'whatsapp', wa: 'whatsapp', google: 'google' };
+  function source() {
+    var q = new URLSearchParams(location.search), s = String(q.get('s') || q.get('utm_source') || '').toLowerCase().trim();
+    if (s) return SRC[s] || 'autre';
+    var r = ''; try { r = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) { r = ''; }
+    if (!r) return 'direct';
+    if (r === location.hostname) return '';
+    if (/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/.test(r)) return 'facebook';
+    if (/(^|\.)instagram\.com$/.test(r)) return 'instagram';
+    if (/(^|\.)tiktok\.com$/.test(r)) return 'tiktok';
+    if (/(^|\.)(whatsapp\.com|wa\.me)$/.test(r)) return 'whatsapp';
+    if (/(^|\.)google\.[a-z.]+$/.test(r)) return 'google';
+    return 'autre';
+  }
+  function arrival() {
+    try { if (sessionStorage.getItem('myra_arrivee')) return; sessionStorage.setItem('myra_arrivee', '1'); } catch (e) { return; }
+    var s = source(); if (s) count('arrivee', s);
   }
   /* myraTrack('ajout_panier', { value: 3500, items: [{ item_id, item_name, price, quantity }] })
      Seuls montants, produits et numéro de commande partent chez Google ; jamais de coordonnées. */
@@ -104,6 +130,6 @@
   window.MyraConsent = { open: function () { openBar(true); }, choice: choice };
 
   if (choice() === 'accord') loadGoogle();
-  function start() { if (!choice()) openBar(false); window.myraTrack('page_vue'); }
+  function start() { if (!choice()) openBar(false); window.myraTrack('page_vue'); arrival(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -306,3 +306,24 @@
 .scan-torch:focus-visible{outline:none;box-shadow:var(--ds-ring-gold)}
 .scan-torch-note{margin-top:-4px;font-size:13px}
 html.theme-dark .scan-torch{filter:invert(1) hue-rotate(180deg)}
+
+/* V91 : provenance des visiteurs et liste de contrôle avant la clôture */
+.v91-src{display:grid;gap:10px}
+.v91-src-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;align-items:center;gap:12px;font-size:14px}
+.v91-src-row i{width:18px;text-align:center;color:#054D05}
+.v91-bar{height:10px;border-radius:999px;background:#ECEEE8;overflow:hidden}
+.v91-bar>span{display:block;height:100%;border-radius:999px;background:#033102}
+.v91-h{margin:16px 0 8px;font-size:15px}
+.v91-links{display:grid;gap:8px}
+.v91-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #E2E5DD;border-radius:12px}
+.v91-link span{display:grid;min-width:0}
+.v91-link small{color:#5B675F;overflow-wrap:anywhere;font-size:12.5px}
+.fy-checks .fy-check-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fy-check-list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#F6F7F3}
+.fy-check-list li>i{font-size:18px;flex:none}
+.fy-check-list li.ok>i{color:#054D05}
+.fy-check-list li.todo{background:#FFF6E6}
+.fy-check-list li.todo>i{color:#CA1704}
+.fy-check-list li>span{flex:1;display:grid;gap:2px;min-width:0}
+.fy-check-list small{color:#5B675F;font-size:13px;line-height:1.4}
+@media (max-width:560px){.v91-src-row{grid-template-columns:1fr auto}.v91-bar{grid-column:1/-1;order:3}.fy-check-list li{flex-wrap:wrap}.fy-check-list li .btn{margin-left:30px}}

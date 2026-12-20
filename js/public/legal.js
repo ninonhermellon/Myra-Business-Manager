@@ -1,9 +1,11 @@
 /* Pages légales (mentions légales, conditions de vente) : les informations viennent de la base, jamais du code.
-   Mentions légales : get_public_legal() (paramètres de l'entreprise). Une information absente s'affiche « Non renseigné ».
+   Mentions légales : get_public_legal() (paramètres de l'entreprise). V91 : une information absente n'est plus affichée (plus de « Non renseigné »).
    Conditions de vente : get_public_catalog() (minimum de commande, livraison, retrait, horaires, moyens de paiement). */
 (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => new Intl.NumberFormat('fr-FR').format(Math.round(Number(n) || 0)).replace(/ | /g, ' ') + ' FCFA';
+  const phoneFr = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('242') && d.length === 12) d = d.slice(3);
+    return d.length === 9 ? `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7)}` : String(ph || ''); };
   const tel = p => { const d = String(p || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d : d.startsWith('00') ? '+' + d.slice(2) : d.startsWith('242') ? '+' + d : '+242' + d; };
   const cfg = window.MYRA_CONFIG || {};
   const sb = window.supabase && cfg.SUPABASE_URL ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
@@ -20,12 +22,12 @@
         ['RCCM', esc(d.rccm)],
         ['NIU', esc(d.niu)],
         ['Adresse', esc(d.address)],
-        ['Téléphone', d.phone ? `<a href="tel:${esc(tel(d.phone))}">${esc(d.phone)}</a>` : ''],
-        ['WhatsApp', d.whatsapp ? `<a href="https://wa.me/${esc(String(d.whatsapp).replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(d.whatsapp)}</a>` : ''],
+        ['Téléphone', d.phone ? `<a href="tel:${esc(tel(d.phone))}">${esc(phoneFr(d.phone))}</a>` : ''],
+        ['WhatsApp', d.whatsapp ? `<a href="https://wa.me/${esc(String(d.whatsapp).replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(phoneFr(d.whatsapp))}</a>` : ''],
         ['E-mail', d.email ? `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : ''],
         ['Directeur de la publication', esc(d.director)],
         ['Horaires', esc(d.hours)]];
-      id.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v || NR}</dd>`).join('');
+      id.innerHTML = rows.filter(([, v]) => v && String(v).trim()).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') || `<dt>Informations</dt><dd>${NR}</dd>`;
     };
     const fail = () => { id.innerHTML = '<dt>Informations</dt><dd>Momentanément indisponibles. Nos coordonnées sont en bas de la page.</dd>'; };
     if (!sb) fail();

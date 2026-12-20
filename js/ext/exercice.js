@@ -30,6 +30,38 @@
   };
   document.addEventListener('click', e => { if (e.target.closest('[data-fy-open]')) A()?.navigate('fiscal'); });
 
+  /* V91 : liste de contrôle avant la clôture. Lecture seule : chaque ligne dit ce qui manque et ouvre l'écran où le faire.
+     Rien n'est modifié ici. */
+  async function closingChecks(app, y, box) {
+    if (!box) return;
+    box.innerHTML = '<section class="card fy-checks"><p class="muted">Vérification des pièces de l’exercice…</p></section>';
+    const from = `${y}-01-01`, to = `${y}-12-31`, sb = app.sb;
+    const q = await Promise.all([
+      sb.from('sales').select('sale_date').neq('status', 'cancelled').gte('sale_date', from).lte('sale_date', to + 'T23:59:59').order('sale_date', { ascending: false }).limit(1),
+      sb.from('expenses').select('id', { count: 'exact', head: true }).gte('expense_date', from).lte('expense_date', to).or('receipt_url.is.null,receipt_url.eq.'),
+      sb.from('sales').select('total,amount_paid,status').in('status', ['draft', 'confirmed', 'partially_paid']).gte('sale_date', from).lte('sale_date', to + 'T23:59:59'),
+      sb.from('customer_orders').select('id', { count: 'exact', head: true }).not('status', 'in', '(delivered,cancelled,converted)'),
+      sb.from('inventory_sessions').select('status,applied_at,created_at').order('created_at', { ascending: false }).limit(20)]);
+    const failed = q.find(r => r.error);
+    if (failed) { box.innerHTML = `<section class="card fy-checks"><p class="muted">La liste de contrôle n’a pas pu être lue : ${esc(X.explain(failed.error))}</p></section>`; return; }
+    const [last, noReceipt, open, orders, inv] = q.map(r => r);
+    const lastDay = last.data?.[0]?.sale_date, daysSince = lastDay ? Math.floor((Date.now() - new Date(lastDay).getTime()) / 864e5) : null;
+    const due = (open.data || []).reduce((n, r) => n + Math.max(0, Number(r.total || 0) - Number(r.amount_paid || 0)), 0);
+    const drafts = (open.data || []).filter(r => r.status === 'draft').length, unpaid = (open.data || []).length - drafts;
+    const sess = inv.data || [], invOpen = sess.some(s => s.status === 'open'), invDec = sess.some(s => s.status === 'applied' && String(s.applied_at || '') >= `${y}-12-01`);
+    const rows = [
+      [daysSince != null && daysSince <= 7, 'Ventes saisies', lastDay ? `Dernière vente saisie le ${esc(fdate(lastDay))}${daysSince > 7 ? ' : saisissez les ventes faites depuis, s’il y en a.' : '.'}` : `Aucune vente saisie en ${y}.`, 'sales', 'Ventes'],
+      [!noReceipt.count, 'Reçus des dépenses', noReceipt.count ? `${noReceipt.count} dépense${noReceipt.count > 1 ? 's' : ''} de ${y} sans photo du reçu : joignez les photos que vous avez.` : 'Toutes les dépenses ont leur reçu.', 'expenses', 'Dépenses'],
+      [!unpaid && !drafts, 'Ventes soldées', unpaid || drafts ? [unpaid && `${unpaid} vente${unpaid > 1 ? 's' : ''} pas entièrement payée${unpaid > 1 ? 's' : ''} (${money(due)} à encaisser)`, drafts && `${drafts} vente${drafts > 1 ? 's' : ''} en brouillon`].filter(Boolean).join(', ') + '.' : 'Aucune vente en attente de paiement.', 'sales', 'Ventes'],
+      [!orders.count, 'Commandes en cours', orders.count ? `${orders.count} commande${orders.count > 1 ? 's' : ''} ni livrée${orders.count > 1 ? 's' : ''} ni annulée${orders.count > 1 ? 's' : ''} : mettez-les à jour.` : 'Aucune commande en attente.', 'commandes', 'Commandes'],
+      [invDec && !invOpen, 'Inventaire de fin d’année', invOpen ? 'Un inventaire est ouvert : terminez le comptage puis appliquez-le, ou annulez-le.' : invDec ? 'Inventaire de décembre appliqué.' : 'Comptez vos pots et appliquez un inventaire avant le 31 décembre.', 'inventory', 'Inventaire']];
+    const todo = rows.filter(r => !r[0]).length;
+    box.innerHTML = `<section class="card fy-checks"><div class="card-head"><h3><i class="fa-solid fa-list-check"></i> Avant la clôture du ${day(y)}</h3><span class="tm-state ${todo ? 'off' : 'on'}">${todo ? todo + ' à faire' : 'Tout est prêt'}</span></div>
+      <ul class="fy-check-list">${rows.map(([ok, t, d, page, btn]) => `<li class="${ok ? 'ok' : 'todo'}"><i class="fa-solid ${ok ? 'fa-circle-check' : 'fa-circle-exclamation'}" aria-hidden="true"></i><span><b>${esc(t)}</b><small>${d}</small></span>${ok ? '' : `<button type="button" class="btn light sm" data-go="${page}">${esc(btn)}</button>`}</li>`).join('')}</ul>
+      <p class="muted small">Cette liste ne modifie rien : elle relit vos données à chaque ouverture de la page.</p></section>`;
+    box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => (app.navigate || A()?.navigate)?.(b.dataset.go));
+  }
+
   EXT.pages.fiscal = {
     title: 'Exercices comptables',
     async render(host, app, st = { year: null }) {
@@ -50,7 +82,7 @@
           ? `<p class="ext-alert warn"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b>Exercice ${y} en clôture</b><small>La clôture automatique de minuit n’a pas pu se faire. Les opérations datées de ${y} restent modifiables jusqu’à ce que vous clôturiez l’exercice.</small></span>${fy.can_close ? `<button type="button" class="btn primary sm" id="fyClose"><i class="fa-solid fa-lock"></i> Clôturer ${y}</button>` : ''}</p>`
           : `<p class="ext-alert info"><i class="fa-solid fa-lock" aria-hidden="true"></i><span><b>Exercice ${y} clôturé${fy.closed_at ? ' le ' + fdate(fy.closed_at) : ''}${fy.closed_by ? ' par ' + esc(fy.closed_by) : ' automatiquement'}</b><small>Ses chiffres sont figés. Plus aucune opération datée de ${y} ne peut être ajoutée, modifiée ou supprimée ; une correction se fait sur l’exercice en cours.</small></span></p>`;
 
-      body.innerHTML = notice
+      body.innerHTML = notice + (fy.status === 'open' ? '<div id="fyChecks"></div>' : '')
         + X.kpis([['fa-arrow-right-to-bracket', 'Solde reporté au 1er janvier', sign(fy.carried_total), y > 2026 ? 'report à nouveau de ' + (y - 1) : 'premier exercice suivi', 'k-blue'],
           ['fa-arrow-down', 'Entrées de l’exercice', money(fy.in_total), 'tous comptes', 'k-green'],
           ['fa-arrow-up', 'Sorties de l’exercice', money(fy.out_total), 'tous comptes', 'k-amber'],
@@ -64,6 +96,7 @@
         + '</section>'
         + `<p class="muted small">Rien n’est effacé d’un exercice à l’autre : l’historique reste consultable ici, dans Trésorerie et dans Comptabilité (période « Exercice ${y} »). Les ventes à crédit d’un exercice restent encaissables l’année suivante, et les factures sont numérotées par année.</p>`;
 
+      if (fy.status === 'open') closingChecks(app, y, body.querySelector('#fyChecks'));
       host.querySelector('#fyPdf').onclick = () => X.printDoc({ title: 'Exercice ' + y, kicker: 'Exercice comptable', subtitle: `Du 01/01/${y} au ${day(y)}, ${s[0].toLowerCase()}`, wide: true,
         blocks: [['Solde reporté', sign(fy.carried_total)], ['Entrées', money(fy.in_total)], ['Sorties', money(fy.out_total)], ['Solde ' + endLabel, sign(fy.balance_total)]],
         sections: [{ title: 'Comptes', table: { head: ['Compte', 'Solde de départ', 'Entrées', 'Sorties', 'Solde'], align: ['', 'r', 'r', 'r', 'r'], rows: accounts.map(a => [a.name, sign(Number(a.carried) + Number(a.opening || 0)), money(a.in), money(a.out), sign(a.balance)]) } },
