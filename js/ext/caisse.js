@@ -58,7 +58,7 @@
       }
       async function loadTeam() {
         const box = host.querySelector('#ccTeam'); if (!box) return;
-        const { data, error } = await app.sb.from('cash_closings').select('*').gte('closing_date', new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).order('closing_date', { ascending: false }).limit(200);
+        const { data, error } = await app.sb.from('cash_closings').select('*').gte('closing_date', new Date(Date.now() - 30 * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)).order('closing_date', { ascending: false }).limit(200);
         if (error) return X.errorPanel(box, error);
         const { data: people } = await app.sb.rpc('get_team_members').then(r => r, () => ({ data: [] }));
         const nm = id => (people || []).find(p => p.id === id)?.full_name || (id === app.state.user?.id ? app.state.profile?.full_name : 'Membre');

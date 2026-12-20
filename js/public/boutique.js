@@ -23,7 +23,10 @@
   /* Frais de livraison : zone A / B / C selon le quartier (le serveur refait le même calcul) */
   const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’\-_.]/g, ' ').replace(/\s+/g, ' ').trim();
   const zoneOf = area => { const n = norm(area); if (!n) return null; return S.zones.find(z => norm(z.name) === n || (z.areas || []).some(a => norm(a) === n)) || null; };
-  const freeNow = () => { const free = Number(S.shop.free_delivery_from || 0); return free && cartTotal() >= free; };
+  /* V95 : la remise du moment (code saisi ou offre appliquée d'office) est déduite avant de comparer au seuil de livraison offerte, comme le fait le serveur */
+  const offNow = () => { if (S.promo && Number(S.promo.discount) > 0) return Number(S.promo.discount); const pr = dealPromo(), sub = cartTotal(); return pr && sub >= Number(pr.min_order || 0) ? dealOff(pr, sub) : 0; };
+  const netTotal = () => Math.max(0, cartTotal() - offNow());
+  const freeNow = () => { const free = Number(S.shop.free_delivery_from || 0); return free && netTotal() >= free; };
   const zoneFee = area => { const z = zoneOf(area); if (!z) return null; return freeNow() ? 0 : Number(z.fee || 0); };
   const ZDOT = { green: '', orange: '', red: '' };
   const zoneLabel = z => `${z.name}, ${Number(z.fee) ? money(z.fee) : 'offerte'}`;
@@ -43,7 +46,7 @@
   function openTariffs() {
     sheet(`${closeBtn}<h2 class="sh-title">Nos tarifs de livraison à Brazzaville</h2>
       <div class="tz-list tz-full">${S.zones.map(z => zoneCard(z, true)).join('')}${canPickup() ? pickupCard() : ''}</div>
-      ${Number(S.shop.free_delivery_from) ? `<p class="hint center"><i class="fa-solid fa-gift" aria-hidden="true"></i> Livraison offerte dès ${money(S.shop.free_delivery_from)} d’achats.</p>` : ''}
+      ${Number(S.shop.free_delivery_from) ? `<p class="hint center"><i class="fa-solid fa-gift" aria-hidden="true"></i> Livraison offerte dès ${money(S.shop.free_delivery_from)} d’achats, remise déduite.</p>` : ''}
       <p class="hint center">Votre quartier n’est pas dans la liste ? Choisissez « Autre quartier » à la commande : nous vous confirmons les frais par téléphone.</p>`, 'side');
   }
   // V54 : moyens payables en ligne par SasPay (choisis dans Paiements en ligne ; vide tant que le paiement en ligne est désactivé)
@@ -57,7 +60,7 @@
   // Façons de payer un Mobile Money : en ligne (SasPay), demande sur le téléphone (API), ou code marchand + référence
   const modesOf = k => [onlineOn(k) && 'online', apiOn(k) && 'api', (k === 'mtn_momo' ? S.shop.momo_code : S.shop.airtel_code) && 'manual'].filter(Boolean);
   const byId = id => S.products.find(p => p.id === id);
-  const unitLabel = p => p.unit ? ` / ${esc(p.unit)}` : '';
+  const unitLabel = p => p.unit ? ` le ${esc(String(p.unit).toLowerCase())}` : '';
   const stars = r => { const n = Math.round(Number(r) || 0); return '<span class="stars" aria-label="' + Number(r).toFixed(1) + ' sur 5">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>'; };
   /* V64 (audit) : copie réduite (360 px) choisie par le navigateur selon la taille affichée ; dimensions indiquées */
   const SIZES = { 'ln-img': '64px', 'card-img': '(min-width:1100px) 240px, (min-width:700px) 30vw, 44vw', 'pd-img': '(min-width:960px) 420px, 80vw' };
@@ -93,7 +96,7 @@
     $('#cartCount').hidden = !n; $('#cartCount').textContent = n;
     $('#cartBar').hidden = !n || !open || !!layer.firstChild;
     $('#cartBarCount').textContent = n + ' article' + (n > 1 ? 's' : '');
-    $('#cartBarTotal').textContent = money(cartTotal());
+    $('#cartBarTotal').textContent = money(netTotal());
     document.body.classList.toggle('has-cartbar', !$('#cartBar').hidden);
   }
 
@@ -277,7 +280,7 @@
             <label class="opt zother"><input type="radio" name="zone" value="__other" ${meOther ? 'checked' : ''}><span class="opt-ico"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i></span><span class="opt-txt"><span class="opt-t"><b>Mon quartier n’est pas dans la liste</b></span><small>Autre quartier : frais de livraison confirmés par téléphone</small></span>${pick}</label></div>
           <label class="fld" id="otherFld" hidden><span>Nom de votre quartier *</span><input name="other" maxlength="60" value="${esc(meOther ? String(me.zone).replace(/^Autre\s*:\s*/, '') : '')}" placeholder="Ex. : Djiri"></label>
           <p class="zone-fee" id="zoneFee" aria-live="polite" hidden></p>
-          ${Number(S.shop.free_delivery_from) ? `<p class="hint"><i class="fa-solid fa-gift" aria-hidden="true"></i> Livraison offerte dès ${money(S.shop.free_delivery_from)} d’achats.</p>` : ''}
+          ${Number(S.shop.free_delivery_from) ? `<p class="hint"><i class="fa-solid fa-gift" aria-hidden="true"></i> Livraison offerte dès ${money(S.shop.free_delivery_from)} d’achats, remise déduite.</p>` : ''}
         </section>` : '';
     const el = sheet(`${closeBtn}<h2 class="sh-title">Finaliser ma commande</h2><p class="sh-sub" id="ckSub"></p>
       <ol class="ck-steps" id="ckSteps" aria-label="Étapes de la commande"></ol>
@@ -475,7 +478,7 @@
       if (!code) { S.promo = null; promoMsg(''); return paintRecap(); }
       const { data, error } = await sb.rpc('check_public_promo', { p_code: code, p_subtotal: cartTotal() });
       if (error || !data) { S.promo = null; if (!silent) promoMsg(/^[A-ZÀ-Ü]/.test(error?.message || '') && !/function|permission/i.test(error.message) ? error.message : 'Code promo indisponible pour le moment.', false); return paintRecap(); }
-      S.promo = { code: data.code, name: data.name, discount: Number(data.discount || 0) }; promoMsg(`Code appliqué : − ${money(S.promo.discount)}`, true); paintRecap();
+      S.promo = { code: data.code, name: data.name, discount: Number(data.discount || 0) }; promoMsg(`Code appliqué : ${money(S.promo.discount)} de remise`, true); paintRecap();
     }
     el.querySelector('#promoApply').onclick = () => applyPromo(false);
     el.querySelector('#promoCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(false); } });
@@ -700,7 +703,7 @@
         ${p.reviews ? `<p class="card-rate">${stars(p.rating)} <span>${fr1(p.rating)}, ${p.reviews} avis</span></p>` : ''}
         ${rank ? '' : metaHtml(p, 'card-meta')}
         ${p.description && !rank ? `<p class="card-desc">${esc(p.description)}</p>` : ''}
-        <p class="price">${money(p.price)}<small>${p.unit ? '/ ' + esc(p.unit) : ''}</small></p>
+        <p class="price">${money(p.price)}<small>${unitLabel(p)}</small></p>
         ${rank ? '' : packHtml(p)}
         ${S.shop.open !== false ? `<div class="card-acts"><button type="button" class="add" data-add="${esc(p.id)}"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ajouter au panier</button>${!rank && S.wa ? `<a class="card-wa" href="${esc(waLink(`Bonjour, je souhaite commander : ${p.name}`))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander sur WhatsApp</a>` : ''}</div>` : ''}
       </div></article>`;

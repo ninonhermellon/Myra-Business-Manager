@@ -27,7 +27,8 @@
   const num = v => Number(v || 0);
   const amt = n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(Math.abs(num(n))));
   const fcfa = n => amt(n) + ' FCFA';
-  const signed = (n, dir) => (dir === 'out' ? '− ' : dir === 'in' ? '+ ' : (num(n) < 0 ? '− ' : '')) + fcfa(n);
+  /* V95 : plus de signe moins devant les sorties, la couleur et le libellé disent déjà le sens */
+  const signed = (n, dir) => (dir === 'in' ? '+ ' : (dir !== 'out' && num(n) < 0 ? '− ' : '')) + fcfa(n);
   const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const longDate = d => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());

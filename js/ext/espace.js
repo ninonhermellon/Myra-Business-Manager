@@ -153,7 +153,7 @@
         const out = { app: 'LSM Business Manager', version: VERSION, exported_at: new Date().toISOString(), tables: {} };
         for (const t of tables) { const r = await app.fetchAll(() => app.sb.from(t).select('*').order('created_at'), 50000).catch(e => ({ error: e })); out.tables[t] = r.error ? { erreur: X.explain(r.error) } : r.data; }
         const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
-        const a = Object.assign(document.createElement('a'), { href: url, download: `myra-sauvegarde-${new Date().toISOString().slice(0, 10)}.json` }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        const a = Object.assign(document.createElement('a'), { href: url, download: `myra-sauvegarde-${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}.json` }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
         b.disabled = false; b.innerHTML = '<i class="fa-solid fa-download"></i> Télécharger'; app.toast('Sauvegarde téléchargée.');
       };
       host.querySelectorAll('[data-csv]').forEach(b => b.onclick = async () => { const t = b.dataset.csv; const r = await app.fetchAll(() => app.sb.from(t).select('*').order('created_at'), 50000); if (r.error) return app.toast(X.explain(r.error), true); app.exportCsv(t, r.data || []); });

@@ -327,3 +327,37 @@ html.theme-dark .scan-torch{filter:invert(1) hue-rotate(180deg)}
 .fy-check-list li>span{flex:1;display:grid;gap:2px;min-width:0}
 .fy-check-list small{color:#5B675F;font-size:13px;line-height:1.4}
 @media (max-width:560px){.v91-src-row{grid-template-columns:1fr auto}.v91-bar{grid-column:1/-1;order:3}.fy-check-list li{flex-wrap:wrap}.fy-check-list li .btn{margin-left:30px}}
+
+/* ---------- V94 : barre du haut sans débordement sur tablette ---------- */
+/* Les onglets de période de la barre du haut ne s'affichent que sur le tableau de bord, sur grand écran
+   (règle d'origine) : ailleurs ils élargissaient la barre et toute la page glissait de côté sur tablette. */
+#appView .topbar .period-tabs.top{display:none!important}
+@media (min-width:1360px){body[data-page="dashboard"] #appView .topbar .period-tabs.top{display:inline-flex!important}}
+/* Tablette (761 à 1100 px) : la recherche devient un bouton rond et le fil d'Ariane se raccourcit,
+   pour que tous les boutons de la barre tiennent dans la largeur de l'écran. */
+@media (min-width:761px) and (max-width:1100px){
+  #appView .topbar .top-search{min-width:42px!important;width:42px!important;padding:0!important;justify-content:center!important}
+  #appView .topbar .top-search span,#appView .topbar .top-search kbd{display:none!important}
+  #appView .topbar>div:not(.topbar-right):not(.period-tabs){flex:1 1 auto;min-width:0}
+  #appView .topbar .crumb,#appView .topbar .welcome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* Fil d'Ariane : seul le nom de la page reste, le nom de la boutique est déjà dans le menu */
+  #appView .topbar .crumb{font-size:0!important}
+  #appView .topbar .crumb>i{display:none}
+  #appView .topbar .crumb b{font-size:14px}
+  /* Bouton « Installer » : l'icône seule, le mot reste lu par les lecteurs d'écran */
+  #appView .topbar #installAppBtn{font-size:0!important;width:42px!important;min-width:42px!important;height:42px;padding:0!important;justify-content:center!important;border-radius:50%!important}
+  #appView .topbar #installAppBtn i{font-size:15px;margin:0!important}
+  /* Profil : le bouton « Enregistrer les modifications » passe à la ligne au lieu de dépasser */
+  #appView .profile-form .actions .btn{white-space:normal;max-width:100%;text-align:center}
+}
+
+/* ---------- V95 : finitions relevées à l'analyse du 20/12 ---------- */
+/* Ordinateur : sur le tableau de bord, les onglets de période ne s'affichent qu'une fois (dans la barre du haut) */
+@media (min-width:1360px){body[data-page="dashboard"] #appView .period-tabs.in-page{display:none!important}}
+/* Liste des exercices : « en cours » reste en minuscules (la majuscule automatique sert aux noms de mois) */
+#fyYear{text-transform:none}
+/* Téléphone : « Installer » devient un bouton rond pour laisser la place au titre de l'écran */
+@media (max-width:760px){
+  #appView .topbar #installAppBtn{font-size:0!important;width:40px!important;min-width:40px!important;height:40px;padding:0!important;justify-content:center!important;border-radius:50%!important}
+  #appView .topbar #installAppBtn i{font-size:15px;margin:0!important}
+}
