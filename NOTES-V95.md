@@ -13,3 +13,7 @@ Accord : « Applique toutes les corrections » (20/12/2026, 22 h 15 à Brazzavil
 - myra_fy_rollover : pas de verrou automatique s'il reste un inventaire ouvert ou une vente en brouillon datée de l'exercice ; l'exercice passe « en clôture » et une notification prévient.
 - search_path fixé sur myra_ean13, myra_is_gtin, myra_phone_key ; index en double audit_logs_user_idx retiré.
 - Testé dans une transaction annulée sur la base réelle : 20 pots avec NOEL26 en zone C donnent 2 000 FCFA de livraison, 40 pots avec NOEL26 la livraison offerte, 20 pots sans code la livraison offerte ; passage au 1/1/2027 avec inventaire ouvert donne « en clôture » et 1 notification, puis « clôturé » une fois l'inventaire réglé. Retour arrière vérifié : définitions identiques à l'origine.
+
+## Complément (même soir)
+- Bouton retour du téléphone : l’écran précédent restait affiché pendant le chargement de la page demandée. Le défilement n’est maintenant gardé que lorsqu’on recharge la même page (après un enregistrement).
+- Cache hors ligne v91.
