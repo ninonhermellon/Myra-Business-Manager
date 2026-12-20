@@ -361,3 +361,6 @@ html.theme-dark .scan-torch{filter:invert(1) hue-rotate(180deg)}
   #appView .topbar #installAppBtn{font-size:0!important;width:40px!important;min-width:40px!important;height:40px;padding:0!important;justify-content:center!important;border-radius:50%!important}
   #appView .topbar #installAppBtn i{font-size:15px;margin:0!important}
 }
+/* V95 : « À préparer / En livraison » du tableau de bord sur toute la largeur de la carte, libellés lisibles */
+#appView .seg.dark{display:flex!important;width:100%}
+#appView .seg.dark>button{flex:1 1 0;width:auto!important;height:auto;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
