@@ -224,8 +224,8 @@
       <div class="sum"><span>Sous-total</span><b id="cartSum">${money(cartTotal())}</b></div>
       <div id="cartDeal">${dealBox()}</div>
       <p class="hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> ${S.zones.length ? `Livraison : ${S.zones.map(z => `${esc(z.name)} ${money(z.fee)}`).join(', ')}${canPickup() ? ', ou retrait gratuit' : ''}${Number(S.shop.free_delivery_from) ? `, offerte dès ${money(S.shop.free_delivery_from)} d’achats` : ''}. <button type="button" class="linkish" id="seeTariffs">Voir les quartiers</button>` : 'Frais de livraison confirmés par téléphone.'}</p>
-      <div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close>Continuer mes achats</button><button type="button" class="btn btn-green" id="toCheckout">Passer la commande <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>
-      ${S.wa && S.shop.open !== false ? `<div class="wa-order"><button type="button" class="btn btn-line full" id="toWa"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander par WhatsApp</button><small>Indiquez votre nom et votre quartier : votre commande est enregistrée, puis WhatsApp s’ouvre avec tout le détail.</small></div>` : ''}`, 'side');
+      ${S.wa && S.shop.open !== false ? `<div class="wa-order"><button type="button" class="btn btn-line full" id="toWa"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Commander par WhatsApp</button><small>Indiquez votre nom et votre quartier : votre commande est enregistrée, puis WhatsApp s’ouvre avec tout le détail.</small></div>` : ''}
+      <div class="sheet-foot"><button type="button" class="btn btn-ghost" data-close>Continuer mes achats</button><button type="button" class="btn btn-green" id="toCheckout">Passer la commande <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>`, 'side');
     const bindDeal = () => { const d = el.querySelector('#cartDeal'); d.innerHTML = dealBox(); d.querySelector('[data-dealadd]')?.addEventListener('click', b => { const t = b.currentTarget; addPack(t.dataset.dealadd, Number(t.dataset.n)); openCart(); }); };
     bindDeal();
     bindStepper(el, (v, id) => { const l = S.cart.find(x => x.id === id); if (l) l.qty = v; saveCart(); const row = el.querySelector(`.line[data-id="${id}"]`); row.querySelector('.ln-sum').textContent = money(byId(id).price * v); el.querySelector('#cartSum').textContent = money(cartTotal()); bindDeal(); });
@@ -563,7 +563,7 @@
         <label class="fld"><span>Téléphone *</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(me.phone || '')}" placeholder="06 123 45 67"></label>
         ${zoneSel}
         <label class="fld"><span>Adresse ou repère *</span><input name="address" autocomplete="street-address" required maxlength="300" value="${esc(me.address || '')}" placeholder="N°, rue, repère (ex. : près de l’église…)"></label>
-        ${dealBox()}
+        ${dealBox(false)}
         <p class="form-err" id="waErr" role="alert" hidden></p>
         <button type="submit" class="btn btn-wa full" id="waSend"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Continuer sur WhatsApp</button>
         <button type="button" class="btn btn-ghost full" id="waBack">Retour au panier</button>
@@ -784,14 +784,15 @@
     addToCart(p.id, n); if (pr && cartTotal() >= Number(pr.min_order || 0)) S.promoCode = pr.code;
     toast(pr ? `${n} ${unitWord(p, n)} ajoutés, le code ${pr.code} s’applique à votre commande` : `${p.name} ajouté au panier`);
   }
-  function dealBox() {
+  const dealWords = pr => pr.type === 'percent' ? `${Number(pr.value)} % de remise` : `${money(pr.value)} de remise`;
+  function dealBox(withBtn = true) {
     const pr = dealPromo(), lines = cartLines(); if (!pr || !lines.length) return '';
     const sub = cartTotal(), min = Number(pr.min_order || 0);
-    if (sub >= min) { S.promoCode = pr.code; return `<p class="deal ok"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Code <b>${esc(pr.code)}</b> appliqué à votre commande : − ${money(dealOff(pr, sub))}.</span></p>`; }
+    if (sub >= min) { S.promoCode = pr.code; return `<p class="deal ok"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Code <b>${esc(pr.code)}</b> appliqué à votre commande : ${money(dealOff(pr, sub))} de remise.</span></p>`; }
     if (S.promoCode === pr.code) S.promoCode = '';
     const p = lines.map(l => l.p).sort((a, b) => a.price - b.price)[0], need = Math.ceil((min - sub) / Number(p.price || 1));
     if (!(need > 0) || need > 50) return '';
-    return `<div class="deal"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Plus que ${need} ${esc(unitWord(p, need))} pour profiter de ${esc(promoLabel(pr))} avec le code <b>${esc(pr.code)}</b>.</span><button type="button" class="pack-add" data-dealadd="${esc(p.id)}" data-n="${need}">Ajouter ${need} ${esc(unitWord(p, need))}</button></div>`;
+    return `<div class="deal"><i class="fa-solid fa-gift" aria-hidden="true"></i><span>Plus que ${need} ${esc(unitWord(p, need))} pour profiter de ${esc(dealWords(pr))} avec le code <b>${esc(pr.code)}</b>.</span>${withBtn ? `<button type="button" class="pack-add" data-dealadd="${esc(p.id)}" data-n="${need}">Ajouter ${need} ${esc(unitWord(p, need))}</button>` : ''}</div>`;
   }
   function paintPromos() {
     const imgs = S.products.filter(p => p.image).map(p => p.image), shown = cdPromo();

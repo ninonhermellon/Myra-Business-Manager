@@ -1153,7 +1153,7 @@ button.tz:focus-visible{outline:2px solid var(--tz-pill);outline-offset:3px}
 .bq .deal>span{flex:1;min-width:0}
 .bq .deal.ok{background:#EEF6EE;border-color:#CFE3CF;color:#1F411F}
 .bq .deal.ok>i{color:#054D05}
-.bq .wa-order{margin-top:12px;display:grid;gap:6px}
+.bq .wa-order{margin:4px 0 12px;display:grid;gap:6px}
 .bq .wa-order small{font-size:12.5px;color:var(--bq-muted,#5B675F);text-align:center;line-height:1.4}
 #waForm{display:grid;gap:2px}
 #waForm .btn{margin-top:6px}
