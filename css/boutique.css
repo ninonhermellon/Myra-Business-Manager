@@ -1147,7 +1147,7 @@ button.tz:focus-visible{outline:2px solid var(--tz-pill);outline-offset:3px}
 .bq .pack-add{flex:none;border:0;border-radius:999px;padding:8px 12px;font:600 13px/1.1 var(--body,inherit);background:var(--bq-green,#033102);color:#fff;cursor:pointer;white-space:nowrap}
 .bq .pack-add:hover{background:#054D05}
 .bq .pack-add:focus-visible{outline:3px solid #E49B12;outline-offset:2px}
-.bq .card .pack{margin:6px 0 10px}
+.bq .card .pack{margin:6px 0 10px;position:relative;z-index:2}
 .bq .deal{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#FFF6E6;border:1px solid #F3D9A6;font-size:13.5px;line-height:1.4;color:#3A2A08}
 .bq .deal>i{color:#CA1704}
 .bq .deal>span{flex:1;min-width:0}
