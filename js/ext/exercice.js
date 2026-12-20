@@ -38,13 +38,13 @@
     const from = `${y}-01-01`, to = `${y}-12-31`, sb = app.sb;
     const q = await Promise.all([
       sb.from('sales').select('sale_date').neq('status', 'cancelled').gte('sale_date', from).lte('sale_date', to + 'T23:59:59').order('sale_date', { ascending: false }).limit(1),
-      sb.from('expenses').select('id', { count: 'exact', head: true }).gte('expense_date', from).lte('expense_date', to).or('receipt_url.is.null,receipt_url.eq.'),
+      sb.from('expenses').select('receipt_url').gte('expense_date', from).lte('expense_date', to).limit(5000),
       sb.from('sales').select('total,amount_paid,status').in('status', ['draft', 'confirmed', 'partially_paid']).gte('sale_date', from).lte('sale_date', to + 'T23:59:59'),
       sb.from('customer_orders').select('id', { count: 'exact', head: true }).not('status', 'in', '(delivered,cancelled,converted)'),
       sb.from('inventory_sessions').select('status,applied_at,created_at').order('created_at', { ascending: false }).limit(20)]);
     const failed = q.find(r => r.error);
     if (failed) { box.innerHTML = `<section class="card fy-checks"><p class="muted">La liste de contrôle n’a pas pu être lue : ${esc(X.explain(failed.error))}</p></section>`; return; }
-    const [last, noReceipt, open, orders, inv] = q.map(r => r);
+    const [last, exp, open, orders, inv] = q.map(r => r), noReceipt = { count: (exp.data || []).filter(e => !String(e.receipt_url || '').trim()).length };
     const lastDay = last.data?.[0]?.sale_date, daysSince = lastDay ? Math.floor((Date.now() - new Date(lastDay).getTime()) / 864e5) : null;
     const due = (open.data || []).reduce((n, r) => n + Math.max(0, Number(r.total || 0) - Number(r.amount_paid || 0)), 0);
     const drafts = (open.data || []).filter(r => r.status === 'draft').length, unpaid = (open.data || []).length - drafts;
