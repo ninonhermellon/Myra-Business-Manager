@@ -11,7 +11,7 @@ const near = (a, b, t = 2) => Math.abs(a - b) <= t;
 
 srv.listen(0, async () => {
   const base = `http://localhost:${srv.address().port}/`;
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const run = async (label, scale, panX, panY) => {
     const ctx = await b.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
     await setup(ctx, true);
