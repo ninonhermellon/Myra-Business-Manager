@@ -1,0 +1,83 @@
+/* V96 : boutique sobre, propre aux Saveurs de Myra (direction validée le 20/12/2026).
+   Vert profond pour la marque et les titres, or réservé à l'achat et à la promo de Noël,
+   fonds crème unis, vraies photos du pot. Chargé après boutique.css, avis.css et marque.css. */
+
+/* 1. Une seule marinade : pas de recherche ni de choix de catégorie, menu sans doublons */
+.bq.un-produit .search,.bq.un-produit #searchToggle,.bq.un-produit #navCats{display:none!important}
+.bq .nav a[href="#top"]{display:none}
+@media (min-width:861px){.bq .nav a[href="commande.html"]{display:none}}
+.bq #catSub:empty{display:none}
+
+/* 2. Bandeau d'accueil : vert uni, sans rond décoratif */
+.bq .hero-pro .hero-grid::after,.bq .hero-pro .hero-grid::before{display:none}
+.bq .hero-pro .trust i{background:none;width:auto;height:auto;border-radius:0;font-size:15px}
+
+/* 3. Engagements : une seule bande, filets fins, plus de cartes avec icône dans un rond */
+.bq .assure .as-list{gap:0;background:#fff;border:1px solid #E4E6DD;border-radius:16px;overflow:hidden}
+.bq .as-list li{border-radius:0!important;box-shadow:none;background:none;padding:16px 20px}
+.bq .as-list li+li{border-left:1px solid #E4E6DD}
+.bq .as-list li i{background:none!important;width:auto!important;height:auto!important;font-size:16px;color:var(--bq-green)}
+@media (max-width:860px){.bq .as-list li+li{border-left:0;border-top:1px solid #E4E6DD}.bq .as-list{grid-template-columns:1fr 1fr}.bq .as-list li:nth-child(even){border-left:1px solid #E4E6DD}.bq .as-list li:nth-child(2){border-top:0}}
+@media (max-width:520px){.bq .as-list{grid-template-columns:1fr;gap:0}.bq .as-list li:nth-child(even){border-left:0}.bq .as-list li:nth-child(2){border-top:1px solid #E4E6DD}.bq .as-list li{padding:12px 16px}}
+
+/* 4. Produit : pas de badge « Nouveau » sur l'unique marinade */
+.bq .tag.new{display:none}
+
+/* 5. Grand vide avant la bannière de marque */
+.bq #produits{padding-bottom:24px}
+.bq .brand-banner{margin-top:16px}
+
+/* 6. Promo de Noël : jours et heures, code dans la police du site */
+.bq .promo-code,.bq .cd-card .promo-code{font:600 14px/1.2 var(--body);letter-spacing:.02em;border:1px solid currentColor;border-radius:8px}
+.bq .cd div{border-radius:12px}
+
+/* 7. Recettes : photos réelles, cartes plates */
+.bq .tile-img.tile-pot{background:#F6F1E6}
+.bq .tile-img.tile-pot img{object-fit:cover}
+.bq .tile{box-shadow:none;border:1px solid #E4E6DD}
+
+/* 8. Avis clients : vert uni, titre simple, plus d'écriture manuscrite ni de cercles */
+.bq .avb{background:#033102!important;padding:56px 0 48px}
+.bq .avb::before,.bq .avb::after,.bq .avb-ghost{display:none!important}
+.bq .avb-head h2{flex-direction:row;gap:.3em;font:700 clamp(26px,3vw,36px)/1.15 var(--head,var(--body));letter-spacing:-.01em}
+.bq .avb-head h2 span,.bq .avb-head h2 em{font:inherit;color:#fff;transform:none;margin:0;padding:0;text-shadow:none;letter-spacing:inherit}
+.bq .avb-score{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:12px;background:rgba(255,255,255,.06)}
+.bq .avb-score>b{border-radius:8px;background:none;font-weight:700}
+.bq .avb-paper{border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.bq .avb-av{box-shadow:none}
+.bq .avb-btn{border-radius:10px}
+
+/* 9. Comment commander : étapes en liste numérotée, sans cartes étirées */
+.bq .steps{gap:0;background:#fff;border:1px solid #E4E6DD;border-radius:16px;overflow:hidden;align-items:start}
+.bq .step{border-radius:0!important;background:none;box-shadow:none;padding:20px 22px;align-self:stretch}
+.bq .step+.step{border-left:1px solid #E4E6DD}
+.bq .step b{font-weight:700;font-size:16px}
+.bq .step .n{width:28px;height:28px;border-radius:50%;font-size:13px;font-weight:600;background:none;color:var(--bq-green);border:1.5px solid var(--bq-green)}
+@media (max-width:1023px){.bq .step+.step{border-left:0;border-top:1px solid #E4E6DD}}
+
+/* 10. Pied de page : titres en casse normale, sans trait de couleur */
+.foot h2{text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;padding-bottom:0;margin-bottom:12px}
+.foot h2::after,.foot h2::before{display:none!important}
+.foot .news-row button{text-transform:none;letter-spacing:0;font-weight:600}
+
+/* 11. Un seul bouton flottant : quand le panier est ouvert, WhatsApp reste dans l'en-tête */
+body:has(#cartBar:not([hidden])) .wa-float{display:none}
+
+/* 12. Mouvement : pas de cartes qui montent au survol */
+.bq .card:hover,.bq .tile:hover,.bq .tile:hover .tile-img,.bq .promo:hover{transform:none!important}
+
+/* 13. Page /marinade : « Pourquoi la choisir » en liste sobre, recettes sans pastille décorative */
+.marque .mq-why-item{border-radius:12px;box-shadow:none}
+.marque .mq-ico{width:auto;height:auto;background:none;border-radius:0;color:var(--green);font-size:18px;justify-content:start;margin-bottom:10px}
+.marque .mq-recipe{border-top:0;border:1px solid var(--line);border-radius:12px}
+.marque .mq-r-ico{background:none;box-shadow:none;width:auto;height:auto;border-radius:0;justify-content:start;font-size:18px}
+.bq.un-produit .top-row .acts{margin-left:auto}
+.bq .cd-card .promo-chip{background:none!important;border:0!important;padding:0!important;color:#F2B544!important;font-weight:600;font-size:14px;letter-spacing:0;text-transform:none}
+.bq .sv-facts li{border-radius:12px!important}
+.bq .sv-facts li i{background:none!important;box-shadow:none!important;width:auto!important;height:auto!important;color:var(--bq-green)!important}
+@media (min-width:1024px){
+  .bq .steps{grid-template-columns:repeat(3,1fr)!important}
+  .bq .step:nth-child(4){grid-column:1/-1;border-left:0!important;border-top:1px solid #E4E6DD;display:grid;grid-template-columns:28px 160px 1fr;column-gap:14px;align-items:baseline}
+  .bq .step:nth-child(4) .n{margin:0}
+  .bq .step:nth-child(4) p{margin:0}
+}

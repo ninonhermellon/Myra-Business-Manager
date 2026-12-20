@@ -85,7 +85,7 @@
         + X.table(['N° commande', 'Client', 'Livraison', 'Total', 'Statut', ''], orders.slice(0, 50).map(o => {
           const n = X.waNumber(o.customer_whatsapp || o.customers?.phone);
           return `<tr><td data-role="title"><b>${esc(o.order_number)}</b><br><small class="muted">${fdate(o.order_date)}</small></td><td data-role="meta">${esc(o.customers?.full_name || 'Non renseigné')}<br><small class="muted">${esc(o.customers?.phone || '')}</small></td><td data-role="meta">${esc(o.delivery_zone || o.delivery_address || 'Non renseigné')}</td><td data-role="meta"><b>${money(o.total)}</b></td><td data-role="meta">${app.status(o.status)}</td><td>${n ? `<a class="btn light sm" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(`Bonjour ${(o.customers?.full_name || '').split(' ')[0]}, nous avons bien reçu votre commande ${o.order_number} (${money(o.total)}). `)}"><i class="fa-brands fa-whatsapp"></i> Répondre</a>` : ''}</td></tr>`;
-        }), 'Aucune commande en ligne pour le moment. Partagez le lien de votre boutique !')
+        }), 'Aucune commande en ligne pour le moment. Partagez le lien de votre boutique.')
         + `<p class="muted" style="margin-top:8px">Les commandes en ligne arrivent en <b>Brouillon</b> dans <b>Commandes</b> : appelez le client, ajoutez les frais de livraison si besoin, puis confirmez.</p>`;
       host.querySelector('#shopCopy').onclick = () => copy(url);
       host.querySelector('#feedCopy').onclick = () => copy(host.querySelector('#feedUrl').textContent);

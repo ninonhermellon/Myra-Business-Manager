@@ -38,7 +38,7 @@
         grand: ['Total', m(s.total)], rest: due > 0 ? ['Reste à payer', m(due), 'due'] : ['Facture soldée', '✓', 'ok'],
         after: Number(s.shipping) ? [['Livraison (à régler au livreur)', m(s.shipping), 'Payée directement au livreur, non comprise dans le total']] : [],
         pill: due > 0 ? 'Reste à payer, ' + m(due) : 'Total, ' + m(s.total),
-        status: due > 0 ? ['Facture, en attente de paiement', 'warn'] : ['Facture payée, merci !', 'ok'] });
+        status: due > 0 ? ['Facture, en attente de paiement', 'warn'] : ['Facture payée, merci', 'ok'] });
     });
   });
 })();

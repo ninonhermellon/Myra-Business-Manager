@@ -11,7 +11,7 @@
   const cfg = window.MYRA_CONFIG || {};
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const STEPS = [['draft', 'Commande reçue', 'fa-receipt'], ['confirmed', 'Confirmée', 'fa-circle-check'], ['processing', 'En préparation', 'fa-kitchen-set'], ['ready', 'Prête', 'fa-box'], ['out_for_delivery', 'En livraison', 'fa-motorcycle'], ['delivered', 'Livrée', 'fa-house-circle-check']];
-  const HEAD = { draft: ['Commande bien reçue', 'Nous vous appelons très vite pour la confirmer.', 'fa-receipt'], confirmed: ['Commande confirmée', 'Elle sera préparée très bientôt.', 'fa-circle-check'], processing: ['En préparation', 'Nos marmites sont au travail !', 'fa-kitchen-set'], ready: ['Commande prête', 'Elle part bientôt en livraison.', 'fa-box'], out_for_delivery: ['Votre commande est en route', 'Le livreur arrive bientôt chez vous.', 'fa-motorcycle'], delivered: ['Commande livrée', 'Merci et bonne dégustation !', 'fa-house-circle-check'], cancelled: ['Commande annulée', 'Contactez-nous pour toute question.', 'fa-circle-xmark'] };
+  const HEAD = { draft: ['Commande bien reçue', 'Nous vous appelons très vite pour la confirmer.', 'fa-receipt'], confirmed: ['Commande confirmée', 'Elle sera préparée très bientôt.', 'fa-circle-check'], processing: ['En préparation', 'Votre marinade est en préparation.', 'fa-kitchen-set'], ready: ['Commande prête', 'Elle part bientôt en livraison.', 'fa-box'], out_for_delivery: ['Votre commande est en route', 'Le livreur arrive bientôt chez vous.', 'fa-motorcycle'], delivered: ['Commande livrée', 'Merci, et bonne dégustation.', 'fa-house-circle-check'], cancelled: ['Commande annulée', 'Contactez-nous pour toute question.', 'fa-circle-xmark'] };
 
   const form = $('#trackForm'), out = $('#result'), err = $('#trackErr');
   const params = new URLSearchParams(location.search); const me = store.get('myra_shop_me', {});
@@ -25,7 +25,7 @@
     const st = o.status === 'converted' ? (o.sale_status === 'paid' ? 'delivered' : 'confirmed') : (alias[o.status] || o.status);
     const pick = o.fulfillment === 'pickup';
     const steps = pick ? STEPS.filter(s => s[0] !== 'out_for_delivery').map(s => s[0] === 'delivered' ? ['delivered', 'Récupérée', 'fa-store'] : s) : STEPS;
-    const heads = pick ? { ...HEAD, ready: ['Votre commande vous attend', 'Elle est prête : vous pouvez venir la récupérer.', 'fa-store'], delivered: ['Commande récupérée', 'Merci et bonne dégustation !', 'fa-store'] } : HEAD;
+    const heads = pick ? { ...HEAD, ready: ['Votre commande vous attend', 'Elle est prête : vous pouvez venir la récupérer.', 'fa-store'], delivered: ['Commande récupérée', 'Merci, et bonne dégustation.', 'fa-store'] } : HEAD;
     const [h, sub, ico] = heads[st] || heads.draft; const idx = steps.findIndex(s => s[0] === st); const cancelled = st === 'cancelled';
     const wa = window.MyraSite?.wa; const help = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Bonjour, je souhaite des nouvelles de ma commande ${o.number}.`)}` : '';
     /* V66 : carte de commande (numéro à copier, barre d'avancement) et frise verticale des étapes */
@@ -120,7 +120,7 @@
     const d = t.driver;
     if (!d) return '<span class="ill"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i></span><div><b>Votre commande est en route</b><small>La position du livreur s’affichera ici dès qu’il partagera sa localisation.</small></div>';
     const who = d.name || 'Votre livreur', near = d.distance_m != null && d.distance_m < 200;
-    const title = near ? `${who} est tout près de chez vous !` : d.eta_min ? `Arrivée estimée dans ≈ ${d.eta_min} min` : `${who} est en route`;
+    const title = near ? `${who} est tout près de chez vous` : d.eta_min ? `Arrivée estimée dans ≈ ${d.eta_min} min` : `${who} est en route`;
     const sub = [near || !d.eta_min ? '' : who, d.distance_m != null ? 'à ' + fmtDist(d.distance_m) : '', 'position mise à jour ' + fmtAge(d.age_s)].filter(Boolean).join(', ');
     return `<span class="ill"><i class="fa-solid fa-${near ? 'bell' : 'motorcycle'}" aria-hidden="true"></i></span><div><b>${esc(title)}</b><small>${esc(sub)}</small></div>`;
   }
