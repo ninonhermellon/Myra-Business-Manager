@@ -4,7 +4,7 @@
 
 /* ---------- Panneau de marque ---------- */
 .as-brand{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:calc(100dvh - 28px);padding:30px 34px 26px;border-radius:26px;color:#fff;
-  background:radial-gradient(120% 80% at 100% 100%,rgba(228,155,18,.30),transparent 52%),radial-gradient(90% 60% at 0% 0%,rgba(10,99,10,.35),transparent 60%),linear-gradient(165deg,#011407 0%,#022a0c 38%,#054D05 100%)}
+  background:radial-gradient(70% 45% at 100% 100%,rgba(228,155,18,.16),transparent 70%),radial-gradient(110% 70% at 85% 105%,rgba(38,150,44,.55),transparent 62%),linear-gradient(165deg,#011006 0%,#022a0c 40%,#065a08 100%)}
 .as-brand::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 100%);mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 100%)}
 .as-brand-top{display:flex;align-items:center;gap:11px}
 .as-brand-top img{width:34px;height:34px;object-fit:contain}

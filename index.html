@@ -149,7 +149,7 @@
           <p>Retrouvez vos ventes, vos commandes et vos comptes du jour en vous connectant à votre espace.</p>
         </div>
         <form id="loginForm" class="as-fields" data-view="login" novalidate>
-          <label for="email">Adresse électronique <em>*</em>
+          <label for="email"><span>Adresse électronique <em>*</em></span>
             <input type="email" id="email" name="email" placeholder="vous@exemple.com" autocomplete="username" required>
           </label>
           <label for="password"><span class="as-label-row"><span>Mot de passe <em>*</em></span><button type="button" class="as-link" data-goto-view="forgot">Mot de passe oublié ?</button></span>
@@ -167,7 +167,7 @@
           <p>Indiquez l’adresse de votre compte. Nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
         </div>
         <form id="forgotForm" class="as-fields hidden" data-view="forgot" novalidate>
-          <label for="forgotEmail">Adresse électronique <em>*</em>
+          <label for="forgotEmail"><span>Adresse électronique <em>*</em></span>
             <input type="email" id="forgotEmail" name="email" placeholder="vous@exemple.com" autocomplete="email" required>
           </label>
           <button class="as-btn" type="submit" id="forgotBtn"><span>Recevoir le lien</span></button>
@@ -179,7 +179,7 @@
           <p>Choisissez un mot de passe que vous n’utilisez pas ailleurs. Il remplacera l’ancien sur tous vos appareils.</p>
         </div>
         <form id="newPwForm" class="as-fields hidden" data-view="newpw" novalidate>
-          <label for="newPw">Nouveau mot de passe <em>*</em>
+          <label for="newPw"><span>Nouveau mot de passe <em>*</em></span>
             <span class="pw-field">
               <input type="password" id="newPw" name="pw" placeholder="Créez un mot de passe" autocomplete="new-password" required>
               <button type="button" class="pw-toggle" data-toggle-for="newPw" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
@@ -189,7 +189,7 @@
             <li data-rule="len"><i class="fa-regular fa-circle" aria-hidden="true"></i> 8 caractères minimum</li>
             <li data-rule="mix"><i class="fa-regular fa-circle" aria-hidden="true"></i> Au moins une lettre et un chiffre</li>
           </ul>
-          <label for="newPw2">Confirmer le mot de passe <em>*</em>
+          <label for="newPw2"><span>Confirmer le mot de passe <em>*</em></span>
             <span class="pw-field">
               <input type="password" id="newPw2" name="pw2" placeholder="Saisissez le même mot de passe" autocomplete="new-password" required>
               <button type="button" class="pw-toggle" data-toggle-for="newPw2" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
