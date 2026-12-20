@@ -41,8 +41,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Myra Manager">
-  <script>/* V92 : lien de réinitialisation du mot de passe repéré avant que Supabase ne nettoie l’adresse */try{var mh=location.hash+'&'+location.search;if(/type=recovery/.test(mh))sessionStorage.setItem('myra_recovery','1');else if(/error_code=|error_description=/.test(mh))sessionStorage.setItem('myra_recovery_error','1')}catch(e){}</script>
-  <script>/* Affichage choisi sur cet appareil (thème, taille du texte), appliqué avant le premier affichage */try{var d=JSON.parse(localStorage.getItem('myra_display')||'{}'),r=document.documentElement;if(d.theme==='dark'||(d.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))r.classList.add('theme-dark');if(d.size==='lg'||d.size==='xl')r.classList.add('text-'+d.size)}catch(e){}</script>
+  <script src="js/avant-affichage.js"></script>
   <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fontawesome-6.5.2/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>

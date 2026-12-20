@@ -63,6 +63,7 @@ Les 342 règles d'accès de la base ne bougent pas : chaque rôle métier repose
 
 ## Déploiement (dans cet ordre, avec l'accord de l'utilisatrice)
 1. Migration : `supabase/myra_v67_personnel.sql` (apply_migration `myra_v67_personnel`).
+   Retour arrière : `supabase/myra_v67_rollback.sql` (testé : retour à l’état d’avant puis nouvelle application, 72/72).
    (La migration s’appelle v67 car le nom « v66 » est déjà pris en production par `myra_v66_mesure_site`.)
 2. Fonction : déployer `myra-team` (vérification du jeton activée, comme aujourd'hui).
 3. Site : déployer la branche sur Vercel (production).
