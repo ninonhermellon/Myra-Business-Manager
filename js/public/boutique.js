@@ -762,7 +762,7 @@
     if (S.shop.hero_image) { if (bn.dataset.src !== S.shop.hero_image) { bn.innerHTML = `<img src="${esc(S.shop.hero_image)}" width="1600" height="533" alt="${esc(S.company.name || 'Les Saveurs de Myra')}, la Marinade Universelle" loading="lazy" decoding="async">`; bn.dataset.src = S.shop.hero_image; } bn.hidden = false; }
     else { bn.hidden = true; bn.innerHTML = ''; delete bn.dataset.src; }
   }
-  const promoLabel = pr => pr.type === 'percent' ? `− ${Number(pr.value)} %` : `− ${money(pr.value)}`;
+  const promoLabel = pr => pr.type === 'percent' ? `${Number(pr.value)} % de remise` : `${money(pr.value)} de remise`;
   function usePromo(code) { S.promoCode = code; toast(`Code ${code} : il sera appliqué à votre commande`); $('#produits').scrollIntoView({ behavior: 'smooth' }); }
   /* V65 : l'offre à durée limitée a son propre bandeau (compte à rebours) : elle n'est pas répétée dans les bannières */
   const cdPromo = () => S.promos.filter(x => x.ends_at && new Date(x.ends_at) - Date.now() < 100 * 864e5).sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
