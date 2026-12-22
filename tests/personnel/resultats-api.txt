@@ -2,10 +2,10 @@ OK  | Préparation : rôles d’accès dérivés des rôles métiers |
 OK  | Sans connexion : refusé (401) | {"status":401,"body":{"error":"Connexion requise"}}
 OK  | Caissier : création refusée (403) | {"status":403,"body":{"error":"Réservé au super administrateur et aux administrateurs."}}
 OK  | Clé publique seule : refusé | {"status":401,"body":{"error":"Connexion requise"}}
-OK  | Création d’un employé : compte + fiche | {"status":200,"body":{"id":"5ced3f79-47ad-4c5d-b03f-e119b726a9a3","employee_id":"ea4ad98d-1740-402a-8762-36c92c23696c","login":"jean.eric.dupont","email":"jean.eric.dupont@lsm.invalid","password":"Wv9zu8q%KzmD","full_name":"Jean-Éric Dupont"}}
+OK  | Création d’un employé : compte + fiche | {"status":200,"body":{"id":"99ff1422-1a9a-49bb-aff4-26c3fafb0dad","employee_id":"0c98092c-150e-496e-8c27-9f403c3899a8","login":"jean.eric.dupont","email":"jean.eric.dupont@lsm.invalid","password":"yC?6SXerBZzU","full_name":"Jean-Éric Dupont"}}
 OK  | Mot de passe provisoire robuste (maj., min., chiffre, symbole) | 
 OK  | Pas d’alerte « compte à activer » pour les comptes créés par l’administrateur | 
-OK  | Fiche reliée : matricule, site, contrat, rôle, mot de passe à changer | LSM-0513|true|cdi|2026-01-15|cashier|sales|true|jean.eric.dupont
+OK  | Fiche reliée : matricule, site, contrat, rôle, mot de passe à changer | LSM-0678|true|cdi|2026-01-15|cashier|sales|true|jean.eric.dupont
 OK  | Connexion avec l’identifiant et le mot de passe provisoire | 
 OK  | Aucun mot de passe enregistré dans les tables de l’application | 
 OK  | Journal : création tracée au nom de l’administrateur | 
@@ -25,7 +25,7 @@ OK  | Serveur : lignes valides créées | [[2,"ok",null],[3,"ok",null],[4,"error
 OK  | Serveur : doublons écartés sans créer de compte | 
 OK  | Serveur : erreurs signalées ligne par ligne | [{"row_no":4,"status":"error","error":"Prénom manquant.","code":400,"full_name":"KIMBEMBE"},{"row_no":5,"status":"error","error":"Rôle inconnu : « Magicien ».","code":400,"full_name":"Sylvie BOUKA"},{"row_no":9,"status":"error","error":"Site inconnu : « Dépôt Bacongo ».","code":400,"full_name":"Rachel NSONDE"}]
 OK  | Suivi du lot enregistré (8 lignes, 3 ok, 2 doublons, 3 erreurs) | 
-OK  | Reprise des seuls échecs : la ligne au site corrigé passe | {"batch_id":"620d9905-23b7-4563-8b4c-fd267d343be6","results":[{"row_no":4,"status":"error","error":"Prénom manquant.","code":400,"full_name":"KIMBEMBE"},{"row_no":5,"status":"error","error":"Rôle inconnu : « Magicien ».","code":400,"full_name":"Sylvie BOUKA"},{"row_no":9,"status":"ok","employee_id":"95743bcc-9688-4c90-81a5-76bc68968a8e","user_id":"d1c3ea83-04ea-43b6-aed9-dceeced761f7","login":"rachel.nsonde","login_email":"rachel.nsonde@lsm.invalid","password":"dJ#GCWSN6QS9","full_name":"Rachel NSONDE"}],"totals":{"ok":4,"error":2,"skipped":2,"pending":0}}
+OK  | Reprise des seuls échecs : la ligne au site corrigé passe | {"batch_id":"50042662-7cfa-4cda-afec-d6df378720c0","results":[{"row_no":4,"status":"error","error":"Prénom manquant.","code":400,"full_name":"KIMBEMBE"},{"row_no":5,"status":"error","error":"Rôle inconnu : « Magicien ».","code":400,"full_name":"Sylvie BOUKA"},{"row_no":9,"status":"ok","employee_id":"02e99977-d33e-4f57-bd01-74bbc80c8465","user_id":"b2f5184b-e2d2-4d1d-95d5-84772c867ab0","login":"rachel.nsonde","login_email":"rachel.nsonde@lsm.invalid","password":"3GEWUR4cq3n?","full_name":"Rachel NSONDE"}],"totals":{"ok":4,"error":2,"skipped":2,"pending":0}}
 OK  | Reprise : les lignes déjà créées ne sont pas recréées | 
 OK  | Doublon de téléphone refusé (409) | {"status":409,"body":{"error":"Doublon : téléphone 06 444 55 66 déjà utilisé (Jean-Éric Dupont)"}}
 OK  | Doublon d’e-mail refusé (409) | {"status":409,"body":{"error":"Doublon : e-mail caisse@test.cg déjà utilisé (caisse)"}}
@@ -56,7 +56,7 @@ OK  | Un rôle personnalisé ne peut pas avoir les droits d’administration |
 OK  | Connexion « admin » : rôle d’accès admin, fiches employés visibles | {"p":{"all":true,"role":"admin","job_role":"admin","see_costs":true,"can_delete":true,"max_discount_pct":100},"n":5}
 OK  | Connexion « site_manager » : rôle d’accès manager, fiches employés visibles | {"p":{"all":false,"role":"manager","pages":["dashboard","sales","customers","employees","products","profile"],"job_role":"site_manager","see_costs":true,"can_delete":true,"max_discount_pct":30},"n":5}
 OK  | Connexion « manager » : rôle d’accès manager, fiches employés visibles | {"p":{"all":false,"role":"manager","pages":["dashboard","sales","customers","employees","products","profile"],"job_role":"manager","see_costs":true,"can_delete":true,"max_discount_pct":30},"n":5}
-OK  | Connexion « cashier » : rôle d’accès sales, fiches employés cachées | {"p":{"all":false,"role":"sales","pages":["dashboard","sales","commandes","customers","pos","profile"],"job_role":"cashier","see_costs":false,"can_delete":false,"max_discount_pct":10},"n":0}
+OK  | Connexion « cashier » : rôle d’accès sales, fiches employés cachées | {"p":{"all":false,"role":"sales","pages":["sales","profile"],"job_role":"cashier","see_costs":false,"can_delete":false,"max_discount_pct":15},"n":0}
 OK  | Connexion « cook » : rôle d’accès employee, fiches employés cachées | {"p":{"all":false,"role":"employee","pages":["dashboard","sales","products","profile"],"job_role":"cook","see_costs":false,"can_delete":false,"max_discount_pct":5},"n":0}
 OK  | Connexion « driver » : rôle d’accès driver, fiches employés cachées | {"p":{"all":false,"role":"driver","pages":["deliveries","profile"],"job_role":"driver","see_costs":false,"can_delete":false,"max_discount_pct":0},"n":0}
 OK  | Connexion « agent » : rôle d’accès employee, fiches employés cachées | {"p":{"all":false,"role":"employee","pages":["dashboard","sales","products","profile"],"job_role":"agent","see_costs":false,"can_delete":false,"max_discount_pct":5},"n":0}

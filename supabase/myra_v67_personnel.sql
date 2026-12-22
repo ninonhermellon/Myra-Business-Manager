@@ -158,7 +158,7 @@ begin
   -- Comptes créés par un administrateur (fonction myra-team) : pas d'alerte « compte à activer ».
   -- (Supabase Auth enregistre app_metadata juste après l'insertion : la fonction complète ensuite rôle et activation.)
   if not v_active and coalesce(new.raw_user_meta_data->>'myra_staff', '') <> '1' then
-    perform private.myra_push('team', '👤 Nouveau compte à activer', coalesce(v_name, '') || ' · ' || coalesce(new.email, '') || E'\nUtilisateurs', './#/users', 'team-' || new.id, null);
+    perform private.myra_push('team', 'Nouveau compte à activer', coalesce(v_name, '') || ', ' || coalesce(new.email, '') || E'\nUtilisateurs', './#/users', 'team-' || new.id, null);
   end if;
   return new;
 exception when others then
@@ -424,8 +424,10 @@ $function$;
 
 -- Écrans, suppression, remise et coûts : réglages du rôle MÉTIER de la personne (repli sur son rôle d'accès).
 create or replace function private.perm_role() returns text language sql stable security definer set search_path to '' as $function$
-  select coalesce((select p.job_role from public.profiles p join public.role_permissions rp on rp.role = p.job_role where p.id = (select auth.uid())),
-                  private.current_staff_role())
+  -- personne inactive ou inconnue : aucun rôle (comme current_staff_role)
+  select case when private.current_staff_role() is null then null else
+    coalesce((select p.job_role from public.profiles p join public.role_permissions rp on rp.role = p.job_role where p.id = (select auth.uid())),
+             private.current_staff_role()) end
 $function$;
 do $$ declare f text; v_def text; begin
   foreach f in array array['private.myra_guard_delete()','private.myra_guard_discount()','public.get_product_costing()','public.get_profit_report(integer)'] loop
