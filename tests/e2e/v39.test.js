@@ -36,7 +36,7 @@ srv.listen(0, async () => {
   check('Utilisateurs : indicateurs et liste', await p.isVisible('#tmKpis .kpi') && (await p.$$('#tmList .tm-row')).length === DB.profiles.length);
   await p.fill('#tmSearch', 'junior'); await p.waitForTimeout(200);
   check('Utilisateurs : recherche', (await p.$$('#tmList .tm-row')).length === 1);
-  await p.fill('#tmSearch', ''); await p.selectOption('#tmRole', 'sales'); await p.waitForTimeout(200);
+  await p.fill('#tmSearch', ''); await p.selectOption('#tmRole', 'cashier'); /* V66 : « Vente » devient le rôle métier « Caissier » */ await p.waitForTimeout(200);
   check('Utilisateurs : filtre par rôle', (await p.$$('#tmList .tm-row')).length === DB.profiles.filter(x => x.role === 'sales').length);
   await p.selectOption('#tmRole', ''); await p.waitForTimeout(200);
   await p.screenshot({ path: OUT + '/utilisateurs.png', fullPage: true });
@@ -55,10 +55,10 @@ srv.listen(0, async () => {
 
   // ---------- Droits par rôle
   await go('permissions');
-  await p.click('[data-tab="sales"]'); const f = '.pm-role[data-role="sales"]';
+  await p.click('[data-tab="cashier"]'); const f = '.pm-role[data-role="cashier"]'; // V66 : droits du rôle métier « Caissier »
   await p.uncheck(`${f} [name=page][value="carts"]`); await p.fill(`${f} [name=max_discount_pct]`, '15'); await p.check(`${f} [name=can_delete]`);
   await p.click(`${f} [type=submit]`); await p.waitForTimeout(700);
-  const rs = DB.role_permissions.find(x => x.role === 'sales');
+  const rs = DB.role_permissions.find(x => x.role === 'cashier');
   check('Droits : pages, suppression et remise maximale enregistrées', !rs.pages.includes('carts') && rs.pages.includes('sales') && rs.max_discount_pct === 15 && rs.can_delete === true, JSON.stringify(rs).slice(0, 160));
   await p.screenshot({ path: OUT + '/droits.png', fullPage: true });
 

@@ -137,8 +137,8 @@
           <p>Accédez en un instant à vos ventes, vos commandes et vos comptes du jour.</p>
         </div>
         <form id="loginForm" class="as-fields" data-view="login" novalidate>
-          <label for="email"><span>Adresse électronique <em>*</em></span>
-            <input type="email" id="email" name="email" placeholder="vous@exemple.com" autocomplete="username" required>
+          <label for="email"><span>Adresse électronique ou identifiant <em>*</em></span>
+            <input type="text" inputmode="email" autocapitalize="none" spellcheck="false" id="email" name="email" placeholder="vous@exemple.com ou prenom.nom" autocomplete="username" required>
           </label>
           <label for="password"><span class="as-label-row"><span>Mot de passe <em>*</em></span><button type="button" class="as-link" data-goto-view="forgot">Mot de passe oublié ?</button></span>
             <span class="pw-field">
@@ -152,7 +152,7 @@
 
         <div class="as-head hidden" data-view="forgot">
           <h1>Mot de passe oublié</h1>
-          <p>Saisissez l’adresse de votre compte. Vous recevrez un lien pour créer un nouveau mot de passe en toute sécurité.</p>
+          <p>Saisissez l’adresse de votre compte. Vous recevrez un lien pour créer un nouveau mot de passe en toute sécurité. Si vous vous connectez avec un identifiant (prenom.nom), demandez à votre responsable de réinitialiser votre mot de passe.</p>
         </div>
         <form id="forgotForm" class="as-fields hidden" data-view="forgot" novalidate>
           <label for="forgotEmail"><span>Adresse électronique <em>*</em></span>
@@ -307,6 +307,8 @@
   <script src="js/ext/annonces.js"></script>
   <script src="js/ext/espace.js"></script>
   <script src="js/ext/admin.js"></script>
+  <script src="js/ext/personnel-import.js"></script>
+  <script src="js/ext/personnel.js"></script>
   <script src="js/ext/caisse.js"></script>
   <script src="js/ext/livraisons.js"></script>
   <script src="js/ext/carte.js"></script>
