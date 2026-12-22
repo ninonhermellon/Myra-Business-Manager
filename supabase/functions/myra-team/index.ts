@@ -111,7 +111,7 @@ function normalize(me: Me, ctx: Ctx, input: Row) {
   if (email && !EMAIL.test(email)) throw new Fail(`Adresse e-mail invalide : « ${email} ».`);
   const phone = s(input.phone ?? input.telephone, 30) || null;
   if (phone && digits(phone).length < 8) throw new Fail(`Téléphone invalide : « ${phone} ».`);
-  const salary = input.monthly_salary === undefined || input.monthly_salary === '' ? undefined : Number(String(input.monthly_salary).replace(/[\s ]/g, '').replace(',', '.'));
+  const salary = input.monthly_salary === undefined || input.monthly_salary === '' ? undefined : Number(String(input.monthly_salary).replace(/[\s\u00a0]/g, '').replace(',', '.'));
   if (salary !== undefined && (!Number.isFinite(salary) || salary < 0)) throw new Fail('Salaire invalide.');
   return {
     first_name: first || null, last_name: last || null, full_name: full, email, phone, role,
