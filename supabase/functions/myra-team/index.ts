@@ -35,7 +35,7 @@ type Result = { row_no: number; status: 'ok' | 'error' | 'skipped'; error?: stri
 class Fail extends Error { constructor(msg: string, public code = 400) { super(msg); } }
 
 const s = (v: unknown, max = 120) => String(v ?? '').trim().slice(0, max);
-const strip = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const strip = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const digits = (t: string) => t.replace(/\D/g, '');
 const phoneKey = (t: string) => digits(t).slice(-9);
 const slug = (t: string) => strip(t).replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').replace(/\.{2,}/g, '.');
@@ -333,7 +333,7 @@ Deno.serve(async req => {
     return json(await handle(me, input));
   } catch (e) {
     if (e instanceof Fail) return json({ error: e.message, ...((e as any).has_history ? { has_history: true } : {}) }, e.code);
-    console.error(e);
+    console.error(e instanceof Error ? e.message : String(e));
     return json({ error: 'Erreur du serveur. Réessayez.' }, 500);
   }
 });
