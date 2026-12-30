@@ -1,4 +1,3 @@
-// js/offline-queue.js
 const DB_NAME = 'MyraOfflineDB';
 const STORE_NAME = 'pending_operations';
 
@@ -33,7 +32,6 @@ export async function syncPendingOperations(supabaseClient) {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     const req = store.getAll();
-    
     req.onsuccess = async () => {
       const operations = req.result;
       const results = [];
