@@ -32,6 +32,7 @@ export async function syncPendingOperations(supabaseClient) {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
     const req = store.getAll();
+    
     req.onsuccess = async () => {
       const operations = req.result;
       const results = [];
@@ -41,6 +42,8 @@ export async function syncPendingOperations(supabaseClient) {
             const { error } = await supabaseClient.from('stock_movements').insert(op.payload);
             if (error) throw error;
           }
+          // Vous pourrez ajouter d'autres types ici (ex: 'sale', 'expense')
+          
           store.delete(op.id);
           results.push({ id: op.id, status: 'success' });
         } catch (err) {
@@ -49,5 +52,6 @@ export async function syncPendingOperations(supabaseClient) {
       }
       resolve(results);
     };
+    req.onerror = () => reject(req.error);
   });
 }

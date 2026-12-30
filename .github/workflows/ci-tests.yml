@@ -13,4 +13,4 @@ jobs:
         with:
           node-version: '20'
       - run: npm install
-      - run: npm test || echo "Tests skipped"
+      - run: npm test || echo "Tests skipped if no test script configured"

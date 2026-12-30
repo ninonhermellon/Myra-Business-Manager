@@ -1,4 +1,4 @@
-export function validatePersonnelRow(row, index) {
+export function validateEmployeRow(row, index) {
   const errors = [];
   if (!row.nom || row.nom.trim().length < 2) errors.push(`Ligne ${index}: Nom invalide ou trop court.`);
   if (!row.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) errors.push(`Ligne ${index}: Format d'email invalide.`);
@@ -18,7 +18,7 @@ export function processImportFile(file) {
         const data = XLSX.utils.sheet_to_json(sheet);
         const results = { valid: [], invalid: [] };
         data.forEach((row, idx) => {
-          const validation = validatePersonnelRow(row, idx + 2);
+          const validation = validateEmployeRow(row, idx + 2);
           if (validation.isValid) results.valid.push(row);
           else results.invalid.push({ row, errors: validation.errors });
         });
