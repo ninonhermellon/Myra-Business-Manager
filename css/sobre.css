@@ -80,3 +80,48 @@ html body #appView .m-explore .m-row .m-ico,html body #appView .m-explore .m-row
 html body :is(#appView,#modalRoot) :is(.m-ico,.am-ico,.kpi-ico,.qa-ico,.mc-ico):is(.i-blue,.i-purple,.i-violet,.i-pink,.k-blue,.k-pink){background:#EAF1E9!important;color:#054D05!important;border-color:#D5E3D4!important}
 @media (max-width:860px){#appView .kpi-row .kpi:last-child{grid-column:1/-1}}
 #appView .sidebar .nav-section .nav-group{text-transform:none!important;letter-spacing:0!important;font:600 12px/1.2 'DM Sans',sans-serif!important;color:#6f7d73!important}
+
+/* ==========================================================================
+   V97 : lisibilité et confort. Apparence seulement.
+   Retour arrière : supprimer ce bloc.
+   ========================================================================== */
+
+/* 9. Connexion : plus de pastilles flottantes ni d'étoile décorative */
+.as-chip,.as-spark{display:none!important}
+
+/* 10. Compteur du filtre actif toujours lisible */
+#appView .chip-row .chip.on em{background:#054D05!important;color:#fff!important}
+
+/* 11. Ordinateur : textes plus grands, un seul bouton pour le menu */
+@media (min-width:1101px){
+  #appView .nav-item{font-size:13px}
+  #appView .table-wrap th{font-size:11px;letter-spacing:0}
+  #appView .table-wrap td{font-size:13px}
+  #appView .page-head p{font-size:13px}
+  #appView .topbar #menuToggle{display:none!important}
+  /* Tableau de bord : les choses à traiter prennent moins de hauteur */
+  #appView .ext-dash{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #appView .ext-dash .ext-alert{padding:10px 12px;border-radius:12px;gap:10px;align-items:center}
+  #appView .ext-dash .ext-alert small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #appView .ext-dash .ext-alert>span{min-width:0;flex:1}
+}
+#appView .ext-dash .ext-alert.info{background:#fff;border:1px solid #E1E7E0;color:#141c16}
+#appView .ext-dash .ext-alert.info>i{color:#054D05!important;background:none!important}
+
+/* 12. Téléphone */
+@media (max-width:760px){
+  /* Le titre de la page doit toujours se lire en entier */
+  #appView #quickCreateBtn,#appView .top-avatar{display:none!important}
+  body:not([data-page="dashboard"]) #appView #installAppBtn{display:none!important}
+  #appView .topbar{gap:8px}
+  #appView .topbar>div:not(.topbar-right){min-width:0;flex:1}
+  #appView .topbar-right{flex:none;margin-left:auto}
+  #appView .welcome{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Périodes : quatre libellés entiers, sur deux rangées si l'écran est étroit */
+  #appView .period-tabs.in-page{display:grid!important;grid-template-columns:1fr 1fr;gap:4px;border-radius:14px}
+  #appView .period-tabs.in-page button{min-width:0;min-height:40px;padding:8px!important;font-size:12.5px;white-space:nowrap}
+  /* Listes : on n'affiche pas les informations vides */
+  #appView table.cards-m td[data-empty][data-role="meta"]{display:none!important}
+  /* Barre du bas plus contrastée */
+  #appView .bottom-nav button,.bottom-nav button{color:#56655a!important;font-size:11px!important}
+}
